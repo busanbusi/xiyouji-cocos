@@ -87,7 +87,10 @@ const MEM = {
 
 /** 启动预热：趁 fs 句柄有效把页面 / 章包 / 贴图读进内存 */
 function warmCache() {
-  try { MEM.studio = fs.readFileSync(STUDIO); } catch (e) { console.warn('[cache] 页面预热失败', e.message); }
+  try {
+    MEM.studio = fs.readFileSync(STUDIO);
+    STUDIO_MTIME = fs.statSync(STUDIO).mtimeMs;   // 记下来，后续按 mtime 判失效
+  } catch (e) { console.warn('[cache] 页面预热失败', e.message); }
   const file = chapterFile(DEFAULT_CHAPTER);
   try {
     if (fs.existsSync(file)) {
@@ -106,6 +109,23 @@ function warmCache() {
   MEM.stat = new Date().toISOString();
   const n = MEM.chapter && Array.isArray(MEM.chapter.levels) ? MEM.chapter.levels.length : 0;
   console.log(`[cache] 预热完成：页面 ${MEM.studio ? MEM.studio.length : 0}B · 关卡 ${n} 关 · 贴图 ${MEM.art.size} 张`);
+}
+
+/**
+ * 页面按 mtime 失效：改完 关卡搭建平台.html 直接刷新浏览器即可，
+ * 不用重启服务（重启会丢掉章包缓存，还要重新预热）。
+ */
+let STUDIO_MTIME = 0;
+function refreshStudio() {
+  try {
+    const mt = fs.statSync(STUDIO).mtimeMs;
+    if (mt === STUDIO_MTIME && MEM.studio) return;
+    MEM.studio = fs.readFileSync(STUDIO);
+    STUDIO_MTIME = mt;
+    console.log(`[cache] 页面已更新：${MEM.studio.length}B`);
+  } catch (e) {
+    console.warn('[cache] 页面重读失败，继续用旧缓存', e.message);
+  }
 }
 
 /**
@@ -362,8 +382,11 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { dir: path.relative(ROOT, ART_DIR), files });
     }
 
-    // —— 页面（走缓存） ——
+    // —— 页面（缓存 + mtime 失效） ——
+    // 以前只在启动时读一次：改完页面必须重启服务，否则浏览器拿到的还是旧版，
+    // 看起来像「改了没生效」。现在比一下 mtime，文件变了就重读，其余情况走内存。
     if (p === '/' || p === '/index.html' || p === '/关卡搭建平台.html') {
+      refreshStudio();
       if (!MEM.studio) return send(res, 404, '找不到 关卡搭建平台.html', 'text/plain; charset=utf-8');
       return send(res, 200, MEM.studio, MIME['.html']);
     }

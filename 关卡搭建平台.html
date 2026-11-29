@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>《西游记》81 难 · 关卡搭建平台 v6.34</title>
+<title>《西游记》81 难 · 关卡搭建平台 v6.40</title>
 <style>
   :root{
     --bg:#eef1f4; --panel:#fff; --line:#dde3e9; --ink:#2b2018; --dim:#7a8794;
@@ -223,7 +223,7 @@
 
 <aside class="rail">
   <h1>81 难 · 关卡搭建平台</h1>
-  <div class="ver" id="railVer">v6.29 · 门框点一键显隐（顶栏按钮 / 快捷键 M，同搜索点）· 木门材质贴图 · 平顶/圆顶弧度可调 · 81 关分十卷</div>
+  <div class="ver" id="railVer">v6.40 · 遮挡遮罩可视化编辑（拖框 / 拖角 / 方向键微调）· 门框点显隐 · 木门材质贴图 · 平顶/圆顶弧度可调</div>
   <div class="railbar">
     <button id="btnNew">＋ 新建</button>
     <button id="btnDup">复制</button>
@@ -266,6 +266,7 @@
         <button data-p="doors">门</button>
         <button data-p="theme">美术</button>
         <button data-p="ents">事件</button>
+        <button data-p="occl">遮挡</button>
       </div>
       <div class="panes">
 
@@ -400,6 +401,37 @@
           <div id="entList"></div>
         </div>
 
+        <!-- ================= 遮挡（前景遮罩 artFg） ================= -->
+        <div class="pane" data-p="occl">
+          <div class="hint">
+            <b>前景遮挡遮罩</b>：这里框住的区域会被<b>画在人物之上</b> —— 柱子、门垛、屋檐、墙垛，
+            人物走到它后面就被它盖住，走到前面就盖住它。<br>
+            坐标<b>归一化到整关底图</b>（u 横向 0→1，v 纵向 0→1），
+            写进工程 <code>ch1.json</code> 的 <code>artFg</code>：<code>[u0, v0, u1, v1, 层]</code>，
+            Cocos 侧按「层」只点亮人物所在那一层的矩形。
+          </div>
+          <div class="hint" style="margin:0 0 10px">
+            开画布右下角 <b>「▦ 遮挡」</b>（快捷键 <b>O</b>）就能在图上直接拖：<br>
+            · <b>拖框内</b> = 整体平移　· <b>拖四角</b> = 缩放　· <b>拖四边中点</b> = 只调那一条边<br>
+            · 选中后 <b>方向键</b> 微调 = 1px，<b>按住 Shift</b> 更细（0.2px），<b>按住 Alt</b> 更粗（10px）<br>
+            · <b>Delete</b> 删除选中　· <b>Esc</b> 取消选中<br>
+            调细节前先把右下角<b>「缩放」拉到 80% 以上</b>（25% 下手柄太小、拖不准）。
+            关掉「▦ 遮挡」后矩形完全不画 —— 不影响导出图，也不影响工程数据。
+          </div>
+          <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">
+            <button id="btnFgAdd" class="primary">＋ 新矩形</button>
+            <button id="btnFgDup">复制选中</button>
+            <button id="btnFgDel">删除选中</button>
+            <button id="btnFgClear">清空本关</button>
+          </div>
+          <div class="row" style="align-items:center;gap:6px;margin-bottom:8px">
+            <label>只看</label>
+            <select id="fgFilter" style="flex:1;font:inherit;font-size:12px;padding:3px 6px;border:1px solid #cbd2d9;border-radius:5px"></select>
+            <span class="mini" id="fgStat">0 个</span>
+          </div>
+          <div id="fgList"></div>
+        </div>
+
       </div>
     </div>
 
@@ -409,6 +441,7 @@
         <button id="btnSpots" class="on" title="显示 / 隐藏搜索点（快捷键 S）">◎ 搜索点</button>
         <button id="btnSpotFx" class="on" title="搜索点光晕 / 上升光点预览（对齐游戏里的 2D 粒子效果）">✧ 光晕</button>
         <button id="btnMarks" class="on" title="显示 / 隐藏门框标记点（快捷键 M）">◎ 门框点</button>
+        <button id="btnFg" title="前景遮挡遮罩：显示 / 隐藏可拖拽的遮挡矩形（快捷键 O）">▦ 遮挡</button>
         <i class="cvsep"></i>
         <button id="btnExp" title="把当前房间 / 层 / 整关导成 PNG，拿去给 AI 出完整场景图">⤓ 导出图</button>
         <button id="btnImp" title="把 AI 出好的图贴到当前选中的房间上">⤒ 导入图</button>
@@ -1481,7 +1514,7 @@ function scenery(W, H, C){
    3. 本机持久化（解决「改完一刷新就没了」）
    --------------------------------------------------------------- */
 /* ui 里只放「看」的偏好，不进关卡数据：zoom 画布缩放、spots 搜索点显隐 */
-const store = { levels: [], activeId: null, ui: { zoom: 100, spots: true, spotFx: true, baseOp: 1, baseLine: true, baseScale: 1, baseX: 0, baseY: 0, leaf: true, showMarks: true }, ok: true, err: '', seeded81: false, seedVersion: 0 };
+const store = { levels: [], activeId: null, ui: { zoom: 100, spots: true, spotFx: true, baseOp: 1, baseLine: true, baseScale: 1, baseX: 0, baseY: 0, leaf: true, showMarks: true, fgOn: false, fgFilter: -1 }, ok: true, err: '', seeded81: false, seedVersion: 0 };
 
 function storageAvailable(){
   try {
@@ -1538,6 +1571,10 @@ function loadStore(){
     // 再叠一块手画的板等于把开着的门堵上。只有显式存过 true 才画。
     store.ui.leaf = !(raw.ui && raw.ui.leaf === false);   // 默认画门扇（空门洞才是特例）
     store.ui.showMarks = !(raw.ui && raw.ui.showMarks === false);  // 点位默认常驻可编辑（只有显式关过才隐藏）
+    // 遮挡遮罩默认关：它是一层半透明编辑框，默认盖在场景上会干扰对几何
+    store.ui.fgOn = raw.ui && raw.ui.fgOn === true;
+    store.ui.fgFilter = clampInt(raw.ui && raw.ui.fgFilter, -1, MAX_LAYERS - 1, -1);
+    FG_FILTER = store.ui.fgFilter;
     store.seeded81 = raw.seeded81 === true;
     store.seedVersion = clampInt(raw.seedVersion, 0, 99, 0);
   }
@@ -1792,6 +1829,8 @@ function sceneToStored(s){
               x: s.artFit && s.artFit.x != null ? s.artFit.x : 0,
               y: s.artFit && s.artFit.y != null ? s.artFit.y : 0 },
     artDoors: (s.artDoors || []).map(serDoor),
+    // 遮挡遮罩：localStorage 里也要存，否则刷新页面就丢（工程 json 那份由 toLevelJSON 写）
+    artFg: (s.artFg || []).map(r => [r[0], r[1], r[2], r[3], Math.round(r[4] || 0)]),
     roomArt: Object.assign({}, s.roomArt || {}),
     geoLock: s.geoLock === true,
     artBase: s.artBase || '',
@@ -1887,6 +1926,15 @@ function toLevelJSON(scene){
       y: store.ui.baseY || 0
     },
     artDoors: (scene.artDoors || []).map(serDoor),
+    /**
+     * 前景遮挡遮罩（v40）：[u0, v0, u1, v1, 层]，归一化到整关底图。
+     * Cocos 侧 LevelArtForeground 拿它做 stencil，只点亮人物所在那一层。
+     * 以前平台只是「原样带回」，现在可以在「遮挡」页里拖，所以必须真的写出去 ——
+     * 不写的话，在平台里保存一次 ch1.json，柱子就又挡不住人了。
+     */
+    artFg: (scene.artFg || [])
+      .map(r => [round(r[0], 5), round(r[1], 5), round(r[2], 5), round(r[3], 5), Math.round(r[4] || 0)])
+      .filter(r => r[2] > r[0] && r[3] > r[1] && r[4] >= 0 && r[4] < scene.layerCount),
     roomArt: Object.assign({}, scene.roomArt || {}),
     geoLock: scene.geoLock === true,
     /** 整关底图：一张铺满整关的图，Cocos 侧垫在所有箱体矢量之下 */
@@ -3310,6 +3358,67 @@ function renderSVG(scene, opts){
     }
   }
 
+  /* ⑫ 前景遮挡遮罩编辑层（v40）：只在搭建平台里画，导出 PNG / Cocos 场景都不带。
+     坐标与 ch1.json 的 artFg 完全同源（都归一化到底图矩形），所以这里看到的框
+     就是游戏里那块「盖住人物」的区域 —— 量得准不准，一眼就能看出来。
+     ⚠ 必须**插到 </svg> 之前**：s 走到这里已经带着收尾标签了，
+       直接 s += 会让这些 rect 掉到 svg 外面变成 HTML 未知元素（画不出来也点不到）。 */
+  if (opts.showFg === true && scene.artFg && scene.artFg.length){
+    const BM = BASEMAP || { x: 0, y: 0, w: totalW, h: totalH };
+    let fg = '<g class="fglayer" style="pointer-events:auto">';
+    /* 归一化参照物：底图的矩形框（没底图时就是整张画布） */
+    fg += '<rect x="' + R(BM.x) + '" y="' + R(BM.y) + '" width="' + R(BM.w) + '" height="' + R(BM.h) +
+          '" fill="none" stroke="#8aa0b4" stroke-width="1" stroke-dasharray="8 6" opacity="0.55" ' +
+          'style="pointer-events:none"/>';
+    scene.artFg.forEach((r, i) => {
+      const lay = r[4] | 0;
+      if (typeof FG_FILTER === 'number' && FG_FILTER >= 0 && lay !== FG_FILTER) return;
+      const x = BM.x + r[0] * BM.w, y = BM.y + r[1] * BM.h;
+      const w = (r[2] - r[0]) * BM.w, h = (r[3] - r[1]) * BM.h;
+      if (w <= 0 || h <= 0) return;
+      const col = fgColor(lay);
+      const on = i === FG_SEL;
+      /* 填充用 8 位十六进制（带透明度）而不是 #rrggbb：底下的「底图模式抹填充」是按
+         #rrggbb 精确匹配的，带 alpha 的色值不会被误抹。 */
+      const fill = on ? (col + '4d') : (col + '2e');
+      /* 描边做「深色打底 + 亮色压线」两层：亮底图（金色墙）和暗底图（门洞）上都看得见。
+         只画一根彩色线时，浅背景上会直接糊掉 —— 遮罩对不准，往往就是先看不清边。 */
+      fg += '<rect x="' + R(x) + '" y="' + R(y) + '" width="' + R(w) + '" height="' + R(h) +
+            '" fill="none" stroke="rgba(0,0,0,0.55)" stroke-width="' + (on ? 4.2 : 3) +
+            '" stroke-dasharray="' + (on ? '0' : '5 4') + '" style="pointer-events:none"/>';
+      fg += '<rect class="fgmask" data-i="' + i + '" x="' + R(x) + '" y="' + R(y) +
+            '" width="' + R(w) + '" height="' + R(h) +
+            '" fill="' + fill + '" stroke="' + col + '" stroke-width="' + (on ? 2.2 : 1.6) +
+            '" stroke-dasharray="' + (on ? '0' : '5 4') + '" style="cursor:move"/>';
+      /* 层号角标：一屏上有好几层的矩形时，靠颜色 + 数字分清谁是谁 */
+      fg += '<text x="' + R(x + 3) + '" y="' + R(y + 12) + '" font-size="11" fill="' + col +
+            '" stroke="rgba(0,0,0,0.65)" stroke-width="2.5" paint-order="stroke" opacity="' +
+            (on ? 1 : 0.85) + '" style="pointer-events:none">' + (lay + 1) + '</text>';
+      if (!on) return;                       // 只有选中的那个才出手柄，免得满屏小圆点
+      const hu = [(r[0] + r[2]) / 2, r[2], (r[0] + r[2]) / 2, r[0]];
+      const hv = [r[1], (r[1] + r[3]) / 2, r[3], (r[1] + r[3]) / 2];
+      /* k 0..3 = 四角（左上/右上/右下/左下），4..7 = 四边中点（上/右/下/左） */
+      const pts = [
+        [r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]],
+        [hu[0], r[1]], [r[2], hv[1]], [hu[2], r[3]], [r[0], hv[3]]
+      ];
+      const CUR = ['nwse-resize', 'nesw-resize', 'nwse-resize', 'nesw-resize',
+                   'ns-resize', 'ew-resize', 'ns-resize', 'ew-resize'];
+      pts.forEach((p, k) => {
+        const cx = R(BM.x + p[0] * BM.w), cy = R(BM.y + p[1] * BM.h);
+        const rr = k < 4 ? 7 : 5.5;
+        /* 手柄两层：深色外圈保证在亮底图上不消失，白心 + 彩色描边保证点得中 */
+        fg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (rr + 1.6) +
+              '" fill="rgba(0,0,0,0.6)" style="pointer-events:none"/>';
+        fg += '<circle class="fgpt" data-i="' + i + '" data-k="' + k +
+              '" cx="' + cx + '" cy="' + cy + '" r="' + rr + '" fill="#fff" stroke="' + col +
+              '" stroke-width="2.2" style="cursor:' + CUR[k] + '"/>';
+      });
+    });
+    fg += '</g>';
+    s = s.replace(/<\/svg>\s*$/, fg + '</svg>');
+  }
+
   return { svg: s, w: totalW, h: totalH };
 }
 
@@ -3348,6 +3457,9 @@ function switchTo(id){
   if (!found) return;
   store.activeId = id;
   scene = found;
+  /* 换关：遮挡选中状态作废，层过滤按新关的层数重建（否则会选到一个不存在的层） */
+  FG_SEL = -1;
+  syncFgFilter();
   syncTopbar();
   renderAll();
   // 每关大小差很多（2 间到 5 间），沿用上一关的缩放会把新关裁掉，所以切换后重新适应
@@ -3948,10 +4060,184 @@ function renderSpotGrid(){
   });
 }
 
+/* =====================================================================
+   4.6 前景遮挡遮罩（artFg）编辑器
+   =====================================================================
+   这些矩形就是 Cocos 侧 LevelArtForeground 的 stencil 区域：
+   「画在人物之上」的那一块。以前是脚本按底图实测算出来的，量偏一点就得改代码，
+   于是这里把它变成可视、可拖、可数值微调的编辑对象。
+
+   数据形状（与 ch1.json 一一对应）：[u0, v0, u1, v1, layer]
+     u/v 归一化到整关底图矩形（BASEMAP），layer = 地形层号（0 基）。
+   ------------------------------------------------------------------- */
+let FG_SEL = -1;              // 当前选中的矩形下标（-1 = 没选）
+let FG_FILTER = -1;           // 只看某一层的矩形（-1 = 全部）
+const FG_MIN = 0.004;         // 矩形最小厚度：再小就成了线，拖不回来
+const FG_COLORS = ['#e0483c', '#3b8f8f', '#c9a23c', '#7a5cc0', '#4a8f4a',
+                   '#b0562f', '#2f6fa8', '#8a5a2b', '#a03f7a', '#5b6672'];
+function fgColor(layer){ return FG_COLORS[Math.abs(layer | 0) % FG_COLORS.length]; }
+/** 遮罩层是否显示（只影响画布观感，不进数据 / 导出） */
+function fgOn(){ return store.ui.fgOn === true; }
+/** 当前关的遮罩数组（保证存在） */
+function fgArr(){
+  if (!scene) return [];
+  if (!Array.isArray(scene.artFg)) scene.artFg = [];
+  return scene.artFg;
+}
+function fgSelected(){
+  const a = fgArr();
+  return (FG_SEL >= 0 && FG_SEL < a.length) ? a[FG_SEL] : null;
+}
+/** 夹到 [0,1] 并保证最小厚度；越界时把对边一起推进来，不让矩形被压成负数 */
+function fgFix(r){
+  if (r[0] > r[2]){ const t = r[0]; r[0] = r[2]; r[2] = t; }
+  if (r[1] > r[3]){ const t = r[1]; r[1] = r[3]; r[3] = t; }
+  r[0] = clampNum(r[0], 0, 1 - FG_MIN, 0);
+  r[1] = clampNum(r[1], 0, 1 - FG_MIN, 0);
+  r[2] = clampNum(r[2], r[0] + FG_MIN, 1, 1);
+  r[3] = clampNum(r[3], r[1] + FG_MIN, 1, 1);
+  return r;
+}
+/** 遮罩改动后的统一收尾：重画面板 + 画布 + 落盘 */
+function afterFg(touch){
+  renderFg();
+  renderCanvas();
+  if (touch !== false) markDirty();
+}
+
+function renderFg(){
+  const box = $('#fgList');
+  if (!box) return;
+  const list = fgArr();
+  const lay = FG_FILTER;
+  let shown = 0;
+  box.innerHTML = '';
+
+  const stat = $('#fgStat');
+  if (stat){
+    shown = list.filter(r => lay < 0 || (r[4] | 0) === lay).length;
+    stat.textContent = shown + ' / ' + list.length + ' 个';
+  }
+  if (FG_SEL >= list.length) FG_SEL = list.length - 1;
+  if (!list.length){
+    box.innerHTML = '<div class="hint">这一关还没有遮挡矩形。' +
+      '点「＋ 新矩形」加一个，然后把画布上的框拖到柱子上。</div>';
+    syncFgBtns();
+    return;
+  }
+
+  list.forEach((r, i) => {
+    if (lay >= 0 && (r[4] | 0) !== lay) return;
+    const col = fgColor(r[4]);
+    const on = i === FG_SEL;
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.cursor = 'pointer';
+    if (on){ card.style.borderColor = col; card.style.boxShadow = '0 0 0 2px ' + col + '33'; }
+    let layerOpt = '';
+    for (let k = 0; k < Math.max(1, scene.layerCount); k++){
+      layerOpt += '<option value="' + k + '"' + (k === (r[4] | 0) ? ' selected' : '') +
+        '>第 ' + (k + 1) + ' 层</option>';
+    }
+    card.innerHTML =
+      '<div class="hd"><b style="color:' + col + '">矩形 ' + (i + 1) + '</b>' +
+        '<span class="sp"></span><button class="delbtn" data-del="' + i + '">删除</button></div>' +
+      '<div style="font-size:11.5px;color:#5b6672;display:flex;align-items:center;gap:4px;margin-bottom:3px">' +
+        '<select class="ly">' + layerOpt + '</select>' +
+        '<span class="mini">上下 ' + Math.round((r[3] - r[1]) * 1000) / 10 + '%</span>' +
+        '<span class="mini">左右 ' + Math.round((r[2] - r[0]) * 1000) / 10 + '%</span>' +
+      '</div>' +
+      '<div style="font-size:11.5px;color:#5b6672;display:flex;align-items:center;gap:3px">' +
+        '<span style="width:10px">u</span>' +
+        '<input type="number" class="u0" min="0" max="1" step="0.002" value="' + round(r[0], 4) + '" style="width:52px">' +
+        '<span>–</span>' +
+        '<input type="number" class="u1" min="0" max="1" step="0.002" value="' + round(r[2], 4) + '" style="width:52px">' +
+      '</div>' +
+      '<div style="font-size:11.5px;color:#5b6672;display:flex;align-items:center;gap:3px;margin-top:3px">' +
+        '<span style="width:10px">v</span>' +
+        '<input type="number" class="v0" min="0" max="1" step="0.002" value="' + round(r[1], 4) + '" style="width:52px">' +
+        '<span>–</span>' +
+        '<input type="number" class="v1" min="0" max="1" step="0.002" value="' + round(r[3], 4) + '" style="width:52px">' +
+      '</div>' +
+      (on ? '<div class="mini" style="margin-top:4px;color:' + col + '">' +
+        '画布上已选中：拖框内平移 / 拖角缩放 / 拖边中点单边调 / 方向键微调</div>' : '');
+    card.addEventListener('pointerdown', () => {
+      if (FG_SEL === i) return;
+      FG_SEL = i; renderFg(); renderCanvas();
+    });
+    const q = (c) => card.querySelector('.' + c);
+    q('ly').addEventListener('change', () => { r[4] = +q('ly').value; afterFg(); });
+    const num = (key, ix) => q(key).addEventListener('input', () => {
+      r[ix] = clampNum(q(key).value, 0, 1, r[ix]);
+      fgFix(r);
+      renderCanvas(); markDirty();
+    });
+    num('u0', 0); num('u1', 2); num('v0', 1); num('v1', 3);
+    card.querySelector('[data-del]').addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      fgArr().splice(i, 1);
+      if (FG_SEL >= i) FG_SEL = Math.max(-1, FG_SEL - 1);
+      afterFg();
+    });
+    box.appendChild(card);
+  });
+  syncFgBtns();
+}
+
+/** 按钮可用性 + 画布按钮的 on 态 */
+function syncFgBtns(){
+  const has = !!fgSelected();
+  const del = $('#btnFgDel'), dup = $('#btnFgDup');
+  if (del) del.disabled = !has;
+  if (dup) dup.disabled = !has;
+  const b = $('#btnFg');
+  if (b) b.classList.toggle('on', fgOn());
+  if (!scene) return;
+  const f = $('#fgFilter');
+  if (f && f.options.length !== scene.layerCount + 1) syncFgFilter();
+}
+
+/** 「只看某层」下拉：全部 + 每一层 */
+function syncFgFilter(){
+  const sel = $('#fgFilter');
+  if (!sel || !scene) return;
+  if (FG_FILTER >= scene.layerCount) FG_FILTER = -1;
+  let html = '<option value="-1">全部层</option>';
+  for (let k = 0; k < Math.max(1, scene.layerCount); k++){
+    html += '<option value="' + k + '">第 ' + (k + 1) + ' 层</option>';
+  }
+  sel.innerHTML = html;
+  sel.value = String(FG_FILTER);
+}
+
+/** 只存偏好（显隐 / 过滤层），不推工程：和搜索点、门框点那套一致 */
+function saveFgPref(){
+  dirty = true;
+  if (typeof setSaveStat === 'function') setSaveStat('dirty');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => flush(true), 500);
+}
+
+/** 开关遮罩层：顺手把面板切到「遮挡」页，省得用户找不到在哪调 */
+function setFgVisible(on){
+  store.ui.fgOn = on === true;
+  syncFgBtns();
+  renderCanvas();
+  saveFgPref();
+  if (store.ui.fgOn){
+    const tab = document.querySelector('#tabs button[data-p="occl"]');
+    if (tab && !tab.classList.contains('on')){ tab.click(); }
+  }
+}
+
 /* ---------------- 画布 ---------------- */
 function renderCanvas(){
   if (!scene) return;
-  const out = renderSVG(scene, { showEntities: true, showMarks: store.ui.showMarks === true, showFx: true });
+  /* 调遮罩时把门框点位先藏起来：两套都是白色小圆点，同时开着根本分不清
+     哪个是门角、哪个是遮罩手柄。关掉「▦ 遮挡」点位自动回来，偏好没被改。 */
+  const out = renderSVG(scene, { showEntities: true,
+                                 showMarks: store.ui.showMarks === true && !fgOn(),
+                                 showFx: true, showFg: fgOn() });
   curSize = { w: out.w, h: out.h };
   const z = (+el.zoom.value || 100) / 100;
   el.stage.innerHTML = out.svg;
@@ -3989,6 +4275,7 @@ function renderAll(withPanels){
     renderDoors();
     renderTheme();
     renderEnts();
+    renderFg();
   }
   renderCanvas();
   renderRail();
@@ -5028,6 +5315,51 @@ function bindTopbar(){
   $('#btnSpotFx').addEventListener('click', () => setSpotFxVisible(store.ui.spotFx === false));
   // ◎ 门框点显隐：按钮 + 快捷键 M（和搜索点同一套）
   $('#btnMarks').addEventListener('click', () => setMarksVisible(store.ui.showMarks === false));
+  // ▦ 遮挡遮罩显隐：按钮 + 快捷键 O
+  $('#btnFg').addEventListener('click', () => setFgVisible(!fgOn()));
+  $('#btnFgAdd').addEventListener('click', () => {
+    if (!scene){ return; }
+    /* 新矩形先落在底图正中（宽 8% 高 32% ≈ 一根柱子的比例），再拖到位。
+       层默认跟「只看」一致，这样加完立刻看得见。 */
+    const lay = Math.min(Math.max(0, FG_FILTER), Math.max(0, scene.layerCount - 1));
+    fgArr().push([0.46, 0.34, 0.54, 0.66, lay]);
+    FG_SEL = fgArr().length - 1;
+    if (!fgOn()) setFgVisible(true);   // 加完直接能拖，不用再去点按钮
+    else afterFg();
+  });
+  $('#btnFgDup').addEventListener('click', () => {
+    const r = fgSelected();
+    if (!r) { toast('先在画布或列表里选一个矩形'); return; }
+    const c = [r[0], r[1], r[2], r[3], r[4]];
+    /* 复制体往右下挪 1.5%，避免和原件完全重叠看不出效果 */
+    const du = Math.min(1 - c[2], 0.015), dv = Math.min(1 - c[3], 0.015);
+    c[0] += du; c[2] += du; c[1] += dv; c[3] += dv;
+    fgArr().push(c);
+    FG_SEL = fgArr().length - 1;
+    afterFg();
+  });
+  $('#btnFgDel').addEventListener('click', () => {
+    if (!fgSelected()) { toast('先在画布或列表里选一个矩形'); return; }
+    fgArr().splice(FG_SEL, 1);
+    FG_SEL = Math.min(FG_SEL, fgArr().length - 1);
+    afterFg();
+  });
+  $('#btnFgClear').addEventListener('click', () => {
+    if (!scene || !fgArr().length) return;
+    if (!window.confirm('清空这一关的 ' + fgArr().length + ' 个遮挡矩形？\n' +
+      '清空后柱子/门垛就不再挡人了，人物会直接走到画面前面。')) return;
+    scene.artFg = [];
+    FG_SEL = -1;
+    afterFg();
+  });
+  $('#fgFilter').addEventListener('change', () => {
+    FG_FILTER = +$('#fgFilter').value;
+    store.ui.fgFilter = FG_FILTER;
+    FG_SEL = -1;
+    renderFg();
+    renderCanvas();
+    saveFgPref();
+  });
   document.addEventListener('keydown', (ev) => {
     if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
     const t = ev.target;
@@ -5038,6 +5370,10 @@ function bindTopbar(){
     } else if (ev.key === 'm' || ev.key === 'M'){
       ev.preventDefault();
       setMarksVisible(store.ui.showMarks === false);
+    } else if (ev.key === 'o' || ev.key === 'O'){
+      ev.preventDefault();
+      setFgVisible(!fgOn());
+      toast(fgOn() ? '遮挡遮罩已显示：拖框微调（方向键更细）' : '遮挡遮罩已隐藏（数据不动）');
     }
   });
 
@@ -5137,6 +5473,112 @@ function bindTopbar(){
     if (!dragPt) return;
     if (dragPt.moved){ markDirty(); syncMarkUI(); }
     dragPt = null;
+  });
+
+  /* ── 遮挡遮罩：拖框内平移 / 拖四角缩放 / 拖四边中点单边调（v40） ──
+     和门框点同一套坐标反算（svgXY → LAST_BASEMAP 归一化），
+     所以不管缩放、底图怎么偏移，拖到哪就是哪。 */
+  let fgDrag = null;        // {i, k, u0,v0,u1,v1, ou,ov}
+  const fgUv = (ev) => {
+    const xy = svgXY(ev);
+    if (!xy || !LAST_BASEMAP) return null;
+    const BM = LAST_BASEMAP;
+    return [ (xy[0] - BM.x) / Math.max(1, BM.w), (xy[1] - BM.y) / Math.max(1, BM.h) ];
+  };
+  el.stage.addEventListener('pointerdown', (ev) => {
+    if (!fgOn() || !scene) return;
+    const t = ev.target;
+    if (!t || !t.getAttribute || !t.classList) return;
+    const isPt = t.classList.contains('fgpt');
+    const isMask = t.classList.contains('fgmask');
+    if (!isPt && !isMask) return;
+    const i = +(t.getAttribute('data-i'));
+    const r = fgArr()[i];
+    if (!r) return;
+    FG_SEL = i;
+    fgDrag = {
+      i: i,
+      k: isPt ? (+t.getAttribute('data-k') | 0) : -1,
+      u0: r[0], v0: r[1], u1: r[2], v1: r[3]
+    };
+    const uv = fgUv(ev);
+    fgDrag.ou = uv ? uv[0] : 0;
+    fgDrag.ov = uv ? uv[1] : 0;
+    ev.preventDefault();
+    try { el.stage.setPointerCapture(ev.pointerId); } catch (e){}
+    renderFg(); renderCanvas();
+  });
+  document.addEventListener('pointermove', (ev) => {
+    if (!fgDrag || !scene) return;
+    const uv = fgUv(ev);
+    if (!uv) return;
+    const r = fgArr()[fgDrag.i];
+    if (!r) return;
+    const D = fgDrag;
+    if (D.k < 0){
+      /* 整体平移：夹住位移量而不是夹每个坐标，否则贴边时矩形会被压扁 */
+      let du = uv[0] - D.ou, dv = uv[1] - D.ov;
+      du = Math.max(-D.u0, Math.min(1 - D.u1, du));
+      dv = Math.max(-D.v0, Math.min(1 - D.v1, dv));
+      r[0] = D.u0 + du; r[2] = D.u1 + du;
+      r[1] = D.v0 + dv; r[3] = D.v1 + dv;
+    } else {
+      let u0 = D.u0, v0 = D.v0, u1 = D.u1, v1 = D.v1;
+      if (D.k === 0){ u0 = uv[0]; v0 = uv[1]; }
+      else if (D.k === 1){ u1 = uv[0]; v0 = uv[1]; }
+      else if (D.k === 2){ u1 = uv[0]; v1 = uv[1]; }
+      else if (D.k === 3){ u0 = uv[0]; v1 = uv[1]; }
+      else if (D.k === 4){ v0 = uv[1]; }
+      else if (D.k === 5){ u1 = uv[0]; }
+      else if (D.k === 6){ v1 = uv[1]; }
+      else if (D.k === 7){ u0 = uv[0]; }
+      r[0] = u0; r[1] = v0; r[2] = u1; r[3] = v1;
+      fgFix(r);
+    }
+    renderCanvas();
+  });
+  document.addEventListener('pointerup', () => {
+    if (!fgDrag) return;
+    /* 拖完才落盘：拖动过程中每帧存一次会把 localStorage 写爆 */
+    const r = fgArr()[fgDrag.i];
+    if (r){ r[0] = round(r[0], 5); r[1] = round(r[1], 5); r[2] = round(r[2], 5); r[3] = round(r[3], 5); }
+    fgDrag = null;
+    renderFg();
+    markDirty();
+  });
+
+  /* 方向键微调 / Delete 删除 / Esc 取消选中：只在遮罩层开着的时候抢这些键 */
+  document.addEventListener('keydown', (ev) => {
+    if (!fgOn() || !scene) return;
+    const t = ev.target;
+    if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    if (ev.metaKey || ev.ctrlKey) return;
+    const r = fgSelected();
+    if (ev.key === 'Escape'){
+      if (!r) return;
+      FG_SEL = -1; renderFg(); renderCanvas();
+      return;
+    }
+    if (!r) return;
+    if (ev.key === 'Delete' || ev.key === 'Backspace'){
+      ev.preventDefault();
+      fgArr().splice(FG_SEL, 1);
+      FG_SEL = Math.min(FG_SEL, fgArr().length - 1);
+      afterFg();
+      return;
+    }
+    const step = ev.altKey ? 0.01 : (ev.shiftKey ? 0.0002 : 0.001);
+    const d = ev.key === 'ArrowLeft' ? [-step, 0] : ev.key === 'ArrowRight' ? [step, 0]
+            : ev.key === 'ArrowUp' ? [0, -step] : ev.key === 'ArrowDown' ? [0, step] : null;
+    if (!d) return;
+    ev.preventDefault();
+    /* 方向键 = 平移整个矩形（和拖框内一致），贴边就停住 */
+    const du = Math.max(-r[0], Math.min(1 - r[2], d[0]));
+    const dv = Math.max(-r[1], Math.min(1 - r[3], d[1]));
+    r[0] += du; r[2] += du; r[1] += dv; r[3] += dv;
+    renderCanvas();
+    renderFg();
+    markDirty();
   });
 
   // 画布点选：屏幕坐标 → 房间

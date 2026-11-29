@@ -219,7 +219,32 @@ export function parseLevel(raw: unknown): LoadResult {
         }))
       : [],
     roomArt: (src.roomArt && typeof src.roomArt === 'object' && !Array.isArray(src.roomArt))
-      ? Object.assign({}, src.roomArt) : {}
+      ? Object.assign({}, src.roomArt) : {},
+    /*
+     * 前景遮挡矩形（搭建平台「遮挡」页签里手标的 artFg）。
+     *
+     * v41 补：这个字段此前**根本没有被解析**——LevelTypes 里声明了、LevelArt 里
+     * 也读了，但组装 LevelData 时漏了一行，于是运行时 level.artFg 恒为 undefined，
+     * attachLevelForeground() 第一句就 return null。表现就是「管理台里遮挡标得
+     * 好好的，进游戏完全按几何前墙走、柱子旁边整片错位」。
+     *
+     * 格式：[u0, v0, u1, v1, layer]，u/v 是**底图归一化坐标**（跟着底图走，不随 artFit 变），
+     * layer 是楼层下标。夹取策略与其它字段一致：坏行直接丢，好行夹到合法区间。
+     */
+    artFg: Array.isArray(src.artFg)
+      ? (src.artFg as any[])
+        .filter((r: any) => Array.isArray(r) && r.length >= 4)
+        .map((r: any) => {
+          const a = num(r[0], 0, 1, 0), b = num(r[1], 0, 1, 0);
+          const c = num(r[2], 0, 1, 0), e = num(r[3], 0, 1, 0);
+          return [
+            Math.min(a, c), Math.min(b, e), Math.max(a, c), Math.max(b, e),
+            int(r[4], 0, MAX_LAYERS - 1, 0)
+          ];
+        })
+        // 退化矩形（宽或高为 0）会让 GRAPHICS_STENCIL 变成空模板，直接剔掉
+        .filter((r: number[]) => r[2] - r[0] > 1e-4 && r[3] - r[1] > 1e-4)
+      : []
   };
 
   return { data, warnings };

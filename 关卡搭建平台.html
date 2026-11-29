@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>《西游记》81 难 · 关卡搭建平台 v6.40</title>
+<title>《西游记》81 难 · 关卡搭建平台 v6.41</title>
 <style>
   :root{
     --bg:#eef1f4; --panel:#fff; --line:#dde3e9; --ink:#2b2018; --dim:#7a8794;
@@ -223,7 +223,7 @@
 
 <aside class="rail">
   <h1>81 难 · 关卡搭建平台</h1>
-  <div class="ver" id="railVer">v6.40 · 遮挡遮罩可视化编辑（拖框 / 拖角 / 方向键微调）· 门框点显隐 · 木门材质贴图 · 平顶/圆顶弧度可调</div>
+  <div class="ver" id="railVer">v6.41 · 底图落位改为每关一份并自动写回工程 · 遮挡遮罩可视化编辑（拖框 / 拖角 / 方向键微调）· 门框点显隐 · 木门材质贴图</div>
   <div class="railbar">
     <button id="btnNew">＋ 新建</button>
     <button id="btnDup">复制</button>
@@ -1260,11 +1260,13 @@ function normalizeScene(raw){
     s.leafArt = raw.leafArt;
   }
   /* 底图落位：导出给 Cocos，用来把「底图归一化门点」换算回世界坐标。
-     老关卡没有这个字段时按搭建平台默认 1/0/0 处理。 */
+     老关卡没有这个字段时退回浏览器里的 UI 偏好（v6.41 之前只存了 store.ui，
+     迁移时别让它们突然跳位），再没有才用默认 1/0/0。 */
+  const legacyFit = store.ui || {};
   s.artFit = {
-    scale: clampNum(raw.artFit && raw.artFit.scale != null ? raw.artFit.scale : 1, 0.5, 3, 1),
-    x: clampNum(raw.artFit && raw.artFit.x != null ? raw.artFit.x : 0, -600, 600, 0),
-    y: clampNum(raw.artFit && raw.artFit.y != null ? raw.artFit.y : 0, -600, 600, 0)
+    scale: clampNum(raw.artFit && raw.artFit.scale != null ? raw.artFit.scale : legacyFit.baseScale, 0.5, 3, 1),
+    x: clampNum(raw.artFit && raw.artFit.x != null ? raw.artFit.x : legacyFit.baseX, -600, 600, 0),
+    y: clampNum(raw.artFit && raw.artFit.y != null ? raw.artFit.y : legacyFit.baseY, -600, 600, 0)
   };
   /* 素材门位：坐标用**源图像素**（不是画布像素），底图缩放/偏移时门自动跟着走。 */
   s.artDoors = [];
@@ -1919,12 +1921,11 @@ function toLevelJSON(scene){
     entities,
     /** 房间背景贴图（'层:间' → assets/resources 下的相对路径）；Cocos 侧按它加载贴图 */
     leafArt: scene.leafArt || '',
-    /** 底图缩放/偏移：Cocos 用它把门位归一化点还原到 studio 画布，再映射到世界坐标 */
-    artFit: {
-      scale: store.ui.baseScale != null ? store.ui.baseScale : (scene.artFit && scene.artFit.scale) || 1,
-      x: store.ui.baseX || 0,
-      y: store.ui.baseY || 0
-    },
+    /**
+     * 底图缩放/偏移：Cocos 用它把「底图归一化门点 / 遮挡矩形」还原到画布，再映射到世界坐标。
+     * v6.41 起只读 scene.artFit —— 和画布上看到的是同一份数据，不再读浏览器偏好。
+     */
+    artFit: artFitOf(scene),
     artDoors: (scene.artDoors || []).map(serDoor),
     /**
      * 前景遮挡遮罩（v40）：[u0, v0, u1, v1, 层]，归一化到整关底图。
@@ -2485,10 +2486,12 @@ function renderSVG(scene, opts){
   if (baseSrc){
     const ui = store.ui || {};
     const op = (ui.baseOp != null) ? ui.baseOp : 1;
-    /* 素材比例几乎不可能和工程外接框一致 → 给三颗旋钮：缩放 + 横纵偏移（以中心为原点） */
-    const bs = clampNum(ui.baseScale, 0.5, 3, 1);
-    const bdx = clampNum(ui.baseX, -600, 600, 0);
-    const bdy = clampNum(ui.baseY, -600, 600, 0);
+    /* 素材比例几乎不可能和工程外接框一致 → 给三颗旋钮：缩放 + 横纵偏移（以中心为原点）。
+       落位取本关自己的 artFit（不是浏览器偏好），这样画布所见 = 导出所写 = 实机所用。 */
+    const fit = artFitOf(scene);
+    const bs = fit.scale;
+    const bdx = fit.x;
+    const bdy = fit.y;
     const bW = totalW * bs, bH = totalH * bs;
     const bX = R((totalW - bW) / 2 + bdx), bY = R((totalH - bH) / 2 + bdy);
     BASEMAP = { x: bX, y: bY, w: R(bW), h: R(bH) };
@@ -3340,7 +3343,7 @@ function renderSVG(scene, opts){
   }));
   // 供「点画布落点」反算：记录这次出图用的偏移与每层几何
   LAST_CANVAS = {
-    shift: shift, M: M, d: d,
+    shift: shift, M: M, d: d, w: totalW, h: totalH,
     layers: L.map(g => ({ userR: g.userR, off: g.off, oy: g.oy, bh: g.bh,
                           ws: g.ws.slice(), n: g.n, total: g.total }))
   };
@@ -3460,6 +3463,7 @@ function switchTo(id){
   /* 换关：遮挡选中状态作废，层过滤按新关的层数重建（否则会选到一个不存在的层） */
   FG_SEL = -1;
   syncFgFilter();
+  syncBaseUI();       // 底图落位滑杆回填成本关自己的 artFit（每关一份，不能沿用上一关）
   syncTopbar();
   renderAll();
   // 每关大小差很多（2 间到 5 间），沿用上一关的缩放会把新关裁掉，所以切换后重新适应
@@ -4105,6 +4109,38 @@ function afterFg(touch){
   if (touch !== false) markDirty();
 }
 
+/**
+ * 每层房间正面（z=1）在画布上的归一化纵向带 [v0, v1]。
+ *
+ * 搭建平台的 oy 是「从箱体顶往下量到本层地面线」，所以：
+ *   地面线 sy = M + oy + d（z=1 时再往下推 d），天花板 sy = M + oy − bh + d。
+ * 用途：校验遮挡矩形有没有挂错层 —— Cocos 只点亮「人物所在层」那一组，
+ * 一旦条目的层号和它的纵向位置对不上，实机就会「在这层看不见、跑到别层去遮」。
+ */
+function fgLayerBands(){
+  const c = LAST_CANVAS;
+  if (!c || !c.h || !c.layers) return null;
+  const out = new Map();
+  for (const g of c.layers){
+    const a = (c.M + g.oy - g.bh + c.d) / c.h;
+    const b = (c.M + g.oy + c.d) / c.h;
+    out.set(g.userR, [Math.min(a, b), Math.max(a, b)]);
+  }
+  return out;
+}
+/** 矩形纵向中心落在哪一层；返回 -1 表示还没有几何信息 */
+function fgSuggestLayer(r){
+  const bands = fgLayerBands();
+  if (!bands) return -1;
+  const vc = (r[1] + r[3]) / 2;
+  let best = -1, bestD = Infinity;
+  bands.forEach((band, k) => {
+    const d = vc < band[0] ? band[0] - vc : (vc > band[1] ? vc - band[1] : 0);
+    if (d < bestD){ bestD = d; best = k; }
+  });
+  return best;
+}
+
 function renderFg(){
   const box = $('#fgList');
   if (!box) return;
@@ -4124,6 +4160,33 @@ function renderFg(){
       '点「＋ 新矩形」加一个，然后把画布上的框拖到柱子上。</div>';
     syncFgBtns();
     return;
+  }
+
+  /* 挂错层自检：条目的层号必须和它的纵向位置一致。
+     游戏侧只按「人物所在层」点亮一组 stencil，层号错了就会看着「偏移到别处」——
+     ch1 第 1 难那 20 条就整体反了（标签 0 的全在顶层），实机遮挡全错。 */
+  const bad = [];
+  list.forEach(r => {
+    const k = fgSuggestLayer(r);
+    if (k >= 0 && k !== (r[4] | 0)) bad.push(r);
+  });
+  if (bad.length){
+    const warn = document.createElement('div');
+    warn.style.cssText = 'border-left:3px solid #e0483c;background:#fdf1f0;color:#8c2b22;' +
+      'padding:6px 8px;margin-bottom:6px;border-radius:5px;font-size:12px;line-height:1.45';
+    warn.innerHTML = '有 <b>' + bad.length + '</b> 条矩形挂在了别的楼层（纵向位置和层号对不上）。' +
+      '游戏只点亮人物所在那层 → 这些矩形会「在这里看不见、跑到别层去遮」。' +
+      '<button id="btnFgFixLayer" style="margin-left:6px">按纵向归层</button>';
+    box.appendChild(warn);
+    warn.querySelector('#btnFgFixLayer').addEventListener('click', () => {
+      let n = 0;
+      list.forEach(r => {
+        const k = fgSuggestLayer(r);
+        if (k >= 0 && k !== (r[4] | 0)){ r[4] = k; n++; }
+      });
+      afterFg();
+      toast('已按纵向位置把 ' + n + ' 条矩形归到正确楼层');
+    });
   }
 
   list.forEach((r, i) => {
@@ -4957,22 +5020,49 @@ function autoLockAfterArt(what){
   toast(what + '已导入，几何自动锁定（要改尺寸先点「⊘ 已锁几何」解锁）');
 }
 
-/* 底图四颗旋钮：滑杆 id / 读数 id / store 键 / value→store / store→value / 显示格式 */
+/* 底图四颗旋钮：滑杆 id / 读数 id / 键 / value→store / store→value / 显示格式
+   scope：'ui' = 浏览器偏好（不写关卡）；'fit' = 写 scene.artFit（关卡数据，要推工程） */
 const BASERNG = [
-  { id: 'baseOp', out: 'baseOpv', key: 'baseOp',
+  { id: 'baseOp', out: 'baseOpv', key: 'baseOp', scope: 'ui',
     to: v => Math.max(0.15, Math.min(1, v / 100)),
     from: () => Math.round((store.ui.baseOp != null ? store.ui.baseOp : 1) * 100),
     fmt: v => v + '%' },
-  { id: 'baseS', out: 'baseSv', key: 'baseScale',
-    to: v => v / 100, from: () => Math.round((store.ui.baseScale != null ? store.ui.baseScale : 1) * 100),
+  { id: 'baseS', out: 'baseSv', key: 'scale', scope: 'fit',
+    to: v => v / 100, from: () => Math.round(artFitOf(scene).scale * 100),
     fmt: v => v + '%' },
-  { id: 'baseX', out: 'baseXv', key: 'baseX',
-    to: v => v, from: () => Math.round(store.ui.baseX || 0),
+  { id: 'baseX', out: 'baseXv', key: 'x', scope: 'fit',
+    to: v => v, from: () => Math.round(artFitOf(scene).x),
     fmt: v => (v > 0 ? '+' : '') + v },
-  { id: 'baseY', out: 'baseYv', key: 'baseY',
-    to: v => v, from: () => Math.round(store.ui.baseY || 0),
+  { id: 'baseY', out: 'baseYv', key: 'y', scope: 'fit',
+    to: v => v, from: () => Math.round(artFitOf(scene).y),
     fmt: v => (v > 0 ? '+' : '') + v }
 ];
+
+/* ---------------- 底图落位：每关一份（v6.41） ----------------
+   以前 scale/x/y 存在 store.ui 里，是**浏览器级**偏好：A 关拖好的落位会跟着带到 B 关，
+   切关时滑杆也不回填，等于「你看到的位置」和「写进 JSON 的位置」是两码事。
+   Cocos 只认 JSON 里的 artFit，所以一旦两边不同步，实机就是整张底图（连同门和遮挡）
+   相对几何整体错位。现在统一成 scene.artFit 单一真源：
+     · 画布 BASEMAP ← artFitOf(scene)
+     · 滑杆读写 ← setArtFit()（并 markDirty → 推工程 JSON）
+     · 导出 ← scene.artFit
+   透明度 baseOp / 结构线 baseLine 仍是浏览器偏好，留在 store.ui。 */
+function artFitOf(s){
+  const f = (s && s.artFit) || {};
+  return {
+    scale: clampNum(f.scale, 0.5, 3, 1),
+    x: clampNum(f.x, -600, 600, 0),
+    y: clampNum(f.y, -600, 600, 0)
+  };
+}
+function setArtFit(key, v){
+  if (!scene) return;
+  const cur = artFitOf(scene);
+  if (key === 'scale') cur.scale = clampNum(v, 0.5, 3, 1);
+  if (key === 'x') cur.x = clampNum(v, -600, 600, 0);
+  if (key === 'y') cur.y = clampNum(v, -600, 600, 0);
+  scene.artFit = cur;
+}
 
 function syncBaseUI(){
   const st = $('#baseState');
@@ -4998,18 +5088,20 @@ function syncBaseUI(){
   applyGeoLock();
 }
 
-/** 改底图微调参数：只动 UI 偏好，不把关卡标成「用户改过」 */
+/** 改底图透明度/结构线：只动浏览器偏好，不碰关卡数据 */
 function baseUISave(){
-  // 底图缩放/偏移不是几何改动，但要随关卡导出：Cocos 靠它换算门点
-  if (scene){
-    scene.artFit = {
-      scale: store.ui.baseScale != null ? store.ui.baseScale : 1,
-      x: store.ui.baseX || 0,
-      y: store.ui.baseY || 0
-    };
-  }
   dirty = true; setSaveStat('dirty');
   clearTimeout(saveTimer); saveTimer = setTimeout(() => flush(true), 500);
+}
+
+/**
+ * 底图落位（缩放/偏移）改完：这是**关卡数据**，必须写盘并推工程 JSON。
+ * v6.41 之前这里走 flush(true)（skipServer），滑杆只落在 localStorage，
+ * ch1.json 里的 artFit 一直是旧值 —— 管理台看着对、实机错位就是这么来的。
+ */
+function baseFitSave(){
+  if (!scene) return;
+  markDirty();          // touched + 防抖 flush（非 skipServer）→ 真正写进 ch1.json
 }
 
 async function importBase(file){
@@ -5187,16 +5279,22 @@ function bindBaseIO(){
     const ip = $('#' + r.id);
     if (!ip) continue;
     ip.addEventListener('input', () => {
-      store.ui[r.key] = r.to(+ip.value || 0);
+      if (r.scope === 'fit') setArtFit(r.key, r.to(+ip.value || 0));
+      else store.ui[r.key] = r.to(+ip.value || 0);
       const lb = $('#' + r.out);
       if (lb) lb.textContent = r.fmt(+ip.value || 0);
       renderCanvas();
     });
-    ip.addEventListener('change', baseUISave);
+    ip.addEventListener('change', () => {
+      if (r.scope === 'fit') baseFitSave();
+      else baseUISave();
+    });
   }
   $('#baseReset').addEventListener('click', () => {
-    store.ui.baseOp = 1; store.ui.baseScale = 1; store.ui.baseX = 0; store.ui.baseY = 0;
-    syncBaseUI(); renderCanvas(); baseUISave();
+    store.ui.baseOp = 1;
+    if (scene) scene.artFit = { scale: 1, x: 0, y: 0 };
+    syncBaseUI(); renderCanvas(); baseFitSave();
+    toast('底图落位已复位（100% / 0 / 0），并写回工程');
   });
   /* 底图上方向键微调 1px（按住 Shift 是 10px）—— 对不齐时比拖滑杆准 */
   dlg.addEventListener('keydown', (e) => {
@@ -5205,15 +5303,16 @@ function bindBaseIO(){
     if (e.target && e.target.tagName === 'INPUT') return;   // 滑杆自己的方向键别抢
     if (!scene || !scene.artBase) return;
     const st = e.shiftKey ? 10 : 1;
-    let x = store.ui.baseX || 0, y = store.ui.baseY || 0;
+    const fit = artFitOf(scene);
+    let x = fit.x, y = fit.y;
     if (k === 'ArrowLeft') x -= st;
     if (k === 'ArrowRight') x += st;
     if (k === 'ArrowUp') y -= st;
     if (k === 'ArrowDown') y += st;
-    store.ui.baseX = clampNum(x, -600, 600, 0);
-    store.ui.baseY = clampNum(y, -600, 600, 0);
+    setArtFit('x', x);
+    setArtFit('y', y);
     e.preventDefault();
-    syncBaseUI(); renderCanvas(); baseUISave();
+    syncBaseUI(); renderCanvas(); baseFitSave();
   });
 }
 

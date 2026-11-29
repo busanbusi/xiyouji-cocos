@@ -181,6 +181,21 @@ export function attachLevelArt(
   if (!level) return { nodes: made, doors };
 
   const fit = canvasFit(level, worldW, worldH);
+  const place0 = levelArtBasePlacement(level, worldW, worldH);
+
+  /**
+   * v41 落位自检（一行）：把「底图在 world 里的矩形」和它在画布上的尺寸一起打出来。
+   * 实机出现「门 / 遮挡整体偏移」时，拿这行和搭建平台的画布尺寸对比即可定位：
+   *   · 画布 cw×ch 应与搭建平台 svg 的 width/height 完全一致；
+   *   · scale=1 时底图世界矩形应铺满画布，即左下角 = (-worldW/2-18, -worldH/2-18)。
+   * 对不上就说明关卡 JSON 里的 artFit 与搭建平台当前显示的不是同一份
+   * （改了没存 / 只存了 localStorage 没推工程 / 构建产物早于 JSON）。
+   */
+  console.log(`[Battle][v41-PLACE] ${level.id} · artFit=${JSON.stringify(level.artFit || null)} · ` +
+    `画布 ${fit.w.toFixed(1)}×${fit.h.toFixed(1)} @(${fit.x.toFixed(1)},${fit.y.toFixed(1)}) · ` +
+    `底图世界矩形 ${place0.w.toFixed(1)}×${place0.h.toFixed(1)} @(${place0.x.toFixed(1)},${place0.y.toFixed(1)}) · ` +
+    `world ${worldW.toFixed(1)}×${worldH.toFixed(1)} · artFg ${(level.artFg || []).length} · ` +
+    `artDoors ${(level.artDoors || []).length}`);
 
   // —— 1) 整关底图：按 studio 的 BASEMAP 落位铺，不再直接拉伸到 world ——
   if (level.artBase) {
@@ -415,6 +430,17 @@ export function attachLevelForeground(
 
     byLayer.set(layer, { node: n, g, rects: list });
   });
+
+  // 自检：把第 1 条遮挡矩形的 world 落位打出来，方便和底图/柱子实际位置对照
+  const first = rects.find((r: number[]) => Array.isArray(r) && r.length >= 5);
+  if (first) {
+    const a = artPoint(first[0], first[1], fit, worldW, worldH);
+    const b = artPoint(first[2], first[3], fit, worldW, worldH);
+    console.log(`[Battle][v41-FG] 前景遮挡 ${rects.length} 条 / ${byLayer.size} 层 · ` +
+      `首条 uv=[${first[0]},${first[1]} → ${first[2]},${first[3]}] 层${first[4]} → ` +
+      `world x ${Math.min(a.x, b.x).toFixed(1)}…${Math.max(a.x, b.x).toFixed(1)} ` +
+      `y ${Math.min(a.y, b.y).toFixed(1)}…${Math.max(a.y, b.y).toFixed(1)}`);
+  }
 
   /** 重画某一层的 stencil：只保留已探明房间范围内的柱子 */
   const paint = (slot: { g: Graphics; rects: FgRect[] }, open: (r: FgRect) => boolean): void => {

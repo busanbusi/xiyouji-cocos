@@ -123,6 +123,8 @@ export class BattleScene extends Component {
   private levelMode = false;
   /** true = 本关有整关底图；前墙遮挡用同一张底图裁切，不画程序化褐墙 */
   private levelUsesArt = false;
+  /** true = 本关带 artFg（手标遮挡矩形）；此时几何前墙层让位，遮挡只认美术矩形 */
+  private levelUsesFg = false;
   /** 关卡数据在、但绘制抛异常（多见于 JSON 被写坏）—— 降级原因要和「没数据」分开说 */
   private levelPainFailed = false;
   /** 取景：镜头倍率（箱体关卡 = 一间房铺满屏宽；老地图 = BattleLayout.cameraZoom） */
@@ -579,13 +581,21 @@ export class BattleScene extends Component {
      *
      * v38l 纠错：v38k 为了让柱子对齐美术，把这一层整个停掉了 —— 结果「柱子」是准了，
      * 但门垛/墙垛/端面这些**前置的墙**彻底没人遮，人物直接漏出来。
-     * 正确做法是两层叠加而不是二选一：
-     *   · 本层（下）：几何前墙多边形，负责门垛/墙垛/端面这些柱子以外的结构；
-     *   · fgPosts（上）：美术实测柱矩形，像素级对齐，负责立柱精确遮挡。
-     * 两层都是「用同一张底图重绘」，所以多遮的地方视觉上和背景完全一致，
-     * 不会出现颜色/接缝差异，最坏情况只是遮挡边界比美术边缘粗一点。
+     *
+     * v41 收紧为「有美术遮挡就让位」：
+     * 关卡带了 artFg（搭建平台「遮挡」页签手标的柱矩形）时，美术矩形是唯一真源 ——
+     * 它是贴着底图标出来的，而本层多边形是按程序化墙体算的（底图是 AI 照着几何
+     * 渲图重画的，柱子实际位置和几何系统性差几十像素）。两层一起开，本层会在柱子
+     * 旁边多糊一条错位的墙，读起来就是「实机遮挡偏了」。
+     * 所以：有 artFg → 不建本层；没有（老关卡 / 还没标遮挡）→ 本层兜底。
+     * 门垛、墙垛、端面需要遮时，在「遮挡」页签里一起标进 artFg 即可。
+     * 逃生阀：关卡 JSON 写 "wallFront": true 可强制保留本层。
      */
-    if (wallFronts.length) {
+    const fgRects = level && this.levelUsesArt && Array.isArray(level.artFg) ? level.artFg.length : 0;
+    this.levelUsesFg = fgRects > 0;
+    // 逃生阀：关卡 JSON 里写 "wallFront": true 就强制保留几何前墙层（万一美术矩形漏标了墙根）
+    const forceWallFront = !!(level && (level as any).wallFront === true);
+    if (wallFronts.length && (!this.levelUsesFg || forceWallFront)) {
       const texture = this.levelUsesArt && level && level.artBase
         ? {
             base: level.artBase,
@@ -600,6 +610,9 @@ export class BattleScene extends Component {
       this.frames = new WallFrontLayer(world, wallFronts, t.worldW, t.worldH, texture);
       console.log('[Battle][v38l] 前墙遮挡层：' +
         (texture ? '同底图裁切（墙挡人）' : '程序化墙') + ' · ' + wallFronts.length + ' 面');
+    } else if (this.levelUsesFg) {
+      console.log(`[Battle][v41] 前墙遮挡层已让位给美术遮挡：本关 artFg ${fgRects} 条，` +
+        `几何前墙 ${wallFronts.length} 面不再绘制（柱子/门垛位置以「遮挡」页签里标定的为准）`);
     }
 
     /**

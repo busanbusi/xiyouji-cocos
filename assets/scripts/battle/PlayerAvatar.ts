@@ -1,4 +1,4 @@
-import { Color, Graphics, Node, resources, Sprite, SpriteFrame, UITransform } from 'cc';
+import { Color, Graphics, Node, resources, Sprite, SpriteFrame, UITransform, Vec3 } from 'cc';
 import { Avatar, AvatarLayout, BattleLayout, Hex, hexColor } from '../core/ThemeTokens';
 import { frameCenterDx } from '../core/FrameRect';
 import { BattleState, isBattleFrozen } from '../core/BattleTypes';
@@ -6,6 +6,7 @@ import { PRAY_BASE, Preloader } from '../core/Preload';
 import {
   ART_SLIM_X, CharDef, CharId, Clip, charDef, clipRange, framePath, HeroSelect
 } from '../core/Characters';
+import { footPointOf } from './OcclusionSystem';
 
 /**
  * 唐僧 2D 角色（正交剖面侧视，脚底对齐地板线）。
@@ -849,5 +850,22 @@ export class PlayerAvatar {
       this.placeArt(bob);
       this.artLayer.angle = lean * 0.35 + sway * 0.32;
     }
+  }
+
+  /**
+   * 遮挡系统（v39）：视觉脚底点在关卡 world 节点坐标系里的位置。
+   *
+   * ⚠️ 主角**不能**直接用 node.position.y 当脚底：
+   *   playerYOf() 的语义是「逻辑碰撞中心」= 地板线 + playerRadius(16)，
+   *   root 又是 0.85×bodyScale 缩放，所以视觉脚底靠 artLayer 的局部位移
+   *   footOffsetOf(bodyScale) 往下拉回来。二者相乘恰好等于 -playerRadius：
+   *       footOffsetOf(k) × (AvatarLayout.scale × bodyScale) = -playerRadius
+   *   因此世界空间里的脚底 = node 原点 - playerRadius，与 bodyScale 无关（大厅/战斗通用）。
+   *
+   * bob（呼吸起伏）与 lean（前倾）属于动作表现，不参与排序 —— 否则主角每帧
+   * 呼吸都会让遮挡顺序抖动。
+   */
+  getSortFootPoint(world: Node, out?: Vec3): Vec3 {
+    return footPointOf(world, this.node, BattleLayout.playerRadius, out);
   }
 }

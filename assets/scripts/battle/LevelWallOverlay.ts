@@ -102,8 +102,17 @@ export class WallFrontLayer {
     }
   }
 
-  /** 每帧同步一次；仅切换 active，不重建 Graphics、不改透明度。 */
-  sync(playerLayer: number, playerX: number, rooms: TerrainRoom[], explored: boolean[]): void {
+  /**
+   * 每帧同步一次；仅切换 active，不重建 Graphics、不改透明度。
+   * rooms / explored 只读 —— 用 ReadonlyArray 是为了能和 OcclusionSystem 的上下文同源直传，
+   * 避免每帧为了类型兼容再复制一份数组。
+   */
+  sync(
+    playerLayer: number,
+    playerX: number,
+    rooms: ReadonlyArray<TerrainRoom>,
+    explored: ReadonlyArray<boolean>
+  ): void {
     for (const it of this.items) {
       const f = it.wall;
       let visible = false;

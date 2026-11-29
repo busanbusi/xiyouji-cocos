@@ -15,7 +15,7 @@
  */
 
 import type { DoorStyle, LevelData } from './LevelTypes';
-import { buildGeometry, pj, holesOf, STAND_Z } from './LevelBoxLayout';
+import { buildGeometry, pj, holesOf, STAND_Z, splitDepthRange, classifyDepthRange } from './LevelBoxLayout';
 import type { LayerGeo, LevelGeometry, Pt, StairGeo } from './LevelBoxLayout';
 
 export type PaintCmd =
@@ -561,11 +561,12 @@ export function paintGeometrySplit(geo: LevelGeometry, data: LevelData, opts: Pa
           fill
         });
       };
-      /* 跨 z 的近侧面按 STAND_Z 分层 */
+      /* 跨 z 的近侧面按 STAND_Z 分层（纵深规则统一走 splitDepthRange） */
       const addNearFace = (za: number, zb: number, y0: number) => {
         const a = Math.max(0, za), b = Math.min(1, zb);
-        if (a < STAND_Z) faceX(xF, a, Math.min(b, STAND_Z), y0, NEAR, backWall);
-        if (b > STAND_Z) faceX(xF, Math.max(a, STAND_Z), b, y0, NEAR, frontWall);
+        const depth = splitDepthRange(a, b);
+        if (depth.back) faceX(xF, depth.back[0], depth.back[1], y0, NEAR, backWall);
+        if (depth.front) faceX(xF, depth.front[0], depth.front[1], y0, NEAR, frontWall);
       };
 
       /**
@@ -582,15 +583,17 @@ export function paintGeometrySplit(geo: LevelGeometry, data: LevelData, opts: Pa
        */
       const seg = (a: Pt, b: Pt, into: PaintCmd[]) =>
         into.push({ k: 'line', a, b, stroke: C.wallEdge, w: 1.3 });
-      /** 画一根竖线：x=xF、z 固定，从地面到 yTop。跨 STAND_Z 时拆进前/后层。 */
+      /** 画一根竖线：x=xF、z 固定，从地面到 yTop。z 落在行走线上就整根归前/后层。 */
       const vEdge = (z: number, yTop: number) => {
-        if (z < STAND_Z) seg(pj(geo, g, xF, 0, z), pj(geo, g, xF, yTop, z), backWall);
-        if (z > STAND_Z) seg(pj(geo, g, xF, 0, z), pj(geo, g, xF, yTop, z), frontWall);
+        const side = classifyDepthRange(z, z);
+        if (side === 'back') seg(pj(geo, g, xF, 0, z), pj(geo, g, xF, yTop, z), backWall);
+        if (side === 'front') seg(pj(geo, g, xF, 0, z), pj(geo, g, xF, yTop, z), frontWall);
       };
-      /** 跨 z 的横线（贴地斜边 / 门楣横线），按 STAND_Z 拆层。 */
+      /** 跨 z 的横线（贴地斜边 / 门楣横线），按纵深规则拆层。 */
       const drawZEdge = (y: number, z0: number, z1: number) => {
-        if (z0 < STAND_Z) seg(pj(geo, g, xF, y, z0), pj(geo, g, xF, y, Math.min(z1, STAND_Z)), backWall);
-        if (z1 > STAND_Z) seg(pj(geo, g, xF, y, Math.max(z0, STAND_Z)), pj(geo, g, xF, y, z1), frontWall);
+        const depth = splitDepthRange(z0, z1);
+        if (depth.back) seg(pj(geo, g, xF, y, depth.back[0]), pj(geo, g, xF, y, depth.back[1]), backWall);
+        if (depth.front) seg(pj(geo, g, xF, y, depth.front[0]), pj(geo, g, xF, y, depth.front[1]), frontWall);
       };
       /**
        * 墙顶棱线 **已删除**（v34）。
@@ -613,8 +616,9 @@ export function paintGeometrySplit(geo: LevelGeometry, data: LevelData, opts: Pa
         };
         for (let i = 0; i < zSamples.length - 1; i++) {
           const za = zSamples[i], zb = zSamples[i + 1];
-          if (za < STAND_Z) cut(za, Math.min(zb, STAND_Z), backWall);
-          if (zb > STAND_Z) cut(Math.max(za, STAND_Z), zb, frontWall);
+          const depth = splitDepthRange(za, zb);
+          if (depth.back) cut(depth.back[0], depth.back[1], backWall);
+          if (depth.front) cut(depth.front[0], depth.front[1], frontWall);
         }
       };
       const outlinePost = (za: number, zb: number, withHole: boolean) => {
@@ -648,8 +652,9 @@ export function paintGeometrySplit(geo: LevelGeometry, data: LevelData, opts: Pa
               fill: NEAR
             });
           };
-          if (za < STAND_Z) band(za, Math.min(zb, STAND_Z), backWall);
-          if (zb > STAND_Z) band(Math.max(za, STAND_Z), zb, frontWall);
+          const depth = splitDepthRange(za, zb);
+          if (depth.back) band(depth.back[0], depth.back[1], backWall);
+          if (depth.front) band(depth.front[0], depth.front[1], frontWall);
         }
       } else {
         addNearFace(0, 1, 0);
@@ -681,8 +686,9 @@ export function paintGeometrySplit(geo: LevelGeometry, data: LevelData, opts: Pa
               fill: END
             });
           };
-          if (za < STAND_Z) soffit(za, Math.min(zb, STAND_Z), backWall);
-          if (zb > STAND_Z) soffit(Math.max(za, STAND_Z), zb, frontWall);
+          const depth = splitDepthRange(za, zb);
+          if (depth.back) soffit(depth.back[0], depth.back[1], backWall);
+          if (depth.front) soffit(depth.front[0], depth.front[1], frontWall);
         }
       }
 

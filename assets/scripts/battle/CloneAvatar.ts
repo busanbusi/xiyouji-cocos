@@ -1,8 +1,9 @@
-import { Node, UITransform, Sprite, SpriteFrame, Color, Graphics } from 'cc';
+import { Node, UITransform, Sprite, SpriteFrame, Color, Graphics, Vec3 } from 'cc';
 import { resources } from 'cc';
 import { ART_SLIM_X, charDef, clipRange, framePath } from '../core/Characters';
 import { BattleLayout } from '../core/ThemeTokens';
 import { Preloader } from '../core/Preload';
+import { footPointOf } from './OcclusionSystem';
 
 /**
  * 猴毛分身的序列帧播放器 —— 与孙悟空本体用同一套资源、同一套时序。
@@ -157,6 +158,17 @@ export class CloneAvatar {
       ut.setContentSize(w, h);
     }
     this.fallback.node.active = false;                 // 真图接管后隐藏兜底
+  }
+
+  /**
+   * 遮挡系统（v39）：视觉脚底点在关卡 world 节点坐标系里的位置。
+   *
+   * 分身 root 由 AutoSkill 直接摆在 groundYOf 地板线上，art 层锚点 (0.5,0)，
+   * 所以**节点原点就是脚底**，无需补偿。注意分身挂在 fxLayer 下、和主角/小兵不同父，
+   * 目前箱体关卡走 FIXED_DEPTH（与父节点无关），将来切 Y_SORT 时必须先统一父节点。
+   */
+  getSortFootPoint(world: Node, out?: Vec3): Vec3 {
+    return footPointOf(world, this.node, 0, out);
   }
 
   destroy(): void {

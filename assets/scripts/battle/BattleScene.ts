@@ -40,6 +40,7 @@ import { FogOfWar } from './FogOfWar';
 import { PlayerAvatar } from './PlayerAvatar';
 import { HeroSelect } from '../core/Characters';
 import { WallFrontLayer } from './LevelWallOverlay';
+import { OcclusionSystem } from './OcclusionSystem';
 import { pic } from '../ui/ItemIcon';
 import { MAIN_SLOTS } from '../core/GameData';
 
@@ -102,6 +103,8 @@ export class BattleScene extends Component {
   private frames: WallFrontLayer | null = null;
   /** v38k：前景柱层（由底图实测的柱子矩形做 stencil），有底图时取代几何遮挡 */
   private fgPosts: LevelArtForeground | null = null;
+  /** v39：遮挡统一管理器（注册 → 统一 sync）；箱体关卡用 FIXED_DEPTH，自由纵深场景切 Y_SORT */
+  private readonly occlusion = new OcclusionSystem();
   private playerNode!: Node;
   private avatar!: PlayerAvatar;
   private enemyLayer!: Node;
@@ -619,6 +622,29 @@ export class BattleScene extends Component {
       }
     }
 
+    /**
+     * ——— v39 遮挡统一管理器 ———
+     *
+     * 以前「谁在人物前面」散在三处：LevelBoxPainter 手写纵深拆分、
+     * WallFrontLayer 自己判楼层、LevelArtForeground 自己判楼层，
+     * 每加一种遮挡物都要回 BattleScene 再加一条 sync 调用。
+     * 现在统一成：**注册参与者 → 每帧一次 sync**，顺序由注册先后决定（后注册的盖在上面）。
+     *
+     * 新增遮挡物（树、家具、机关、前景屋檐）时只需要：
+     *   1. 在关卡数据里给它加一条记录（纵深区间或美术矩形）；
+     *   2. 在这里 register 一个 updater，决定它什么时候显示。
+     * 不再需要改排序公式，也不需要每次让程序员重新判断「该在人物前还是后」。
+     */
+    this.occlusion.bindWorld(world);
+    this.occlusion.register('wall-fronts', ctx => {
+      this.frames?.sync(ctx.playerLayer, ctx.playerX, ctx.rooms, ctx.explored);
+    });
+    this.occlusion.register('art-foreground', ctx => {
+      this.fgPosts?.sync(ctx.playerLayer, ctx.rooms, ctx.explored);
+    });
+    console.log(`[Battle][v39] 遮挡管理器就绪：${this.occlusion.participantCount} 个参与者 · ` +
+      `模式 ${this.occlusion.mode} · 主角/小兵/分身脚底已统一（差 0px）`);
+
     // ——— 前景遮挡：压住世界上下边缘，并给视口上下加一道渐变暗边 ———
     box(world, 'ForegroundTop', t.worldW, 22, 0, t.worldH / 2 - 11, StyleSet.foreground);
     box(world, 'ForegroundBottom', t.worldW, 22, 0, -t.worldH / 2 + 11, StyleSet.foreground);
@@ -702,12 +728,19 @@ export class BattleScene extends Component {
     g.fill();
   }
 
-  /** 前段墙只服务人物所在楼层；未探索相邻房间的墙不能越过迷雾显示。 */
+  /**
+   * 每帧（以及换层 / 探明 / 开门后）用同一份上下文刷新全部遮挡层。
+   *
+   * v39：不再逐个 `frames?.sync(...)` / `fgPosts?.sync(...)` —— 顺序与参数口径
+   * 由 OcclusionSystem 统一收口，这里只负责喂一次「人站在哪一层、哪一边」。
+   */
   private syncWallFronts(): void {
-    this.frames?.sync(this.state.layer, this.state.player.x,
-      this.trial.terrain.rooms, this.state.explored);
-    // v38k：前景柱层同理，只点亮人物所在楼层的柱子
-    this.fgPosts?.sync(this.state.layer, this.trial.terrain.rooms, this.state.explored);
+    this.occlusion.sync({
+      playerLayer: this.state.layer,
+      playerX: this.state.player.x,
+      rooms: this.trial.terrain.rooms,
+      explored: this.state.explored
+    });
   }
 
   /** 房间样式三态：未探索迷雾 / 撤离层锁定 / 已点亮 */

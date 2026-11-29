@@ -50,6 +50,66 @@ import type { LevelBox, LevelData, StairPos } from './LevelTypes';
  */
 export const STAND_Z = 0.5;
 
+/* ===========================================================================
+ * 纵深规则（唯一入口）
+ * ---------------------------------------------------------------------------
+ * 2.5D 箱体关卡里「谁在人物前面」只有一个判断依据：物件占的纵深区间
+ * [z0, z1] 与人物行走线 STAND_Z 的关系。跨越行走线的物件必须拆成两段，
+ * 后段留在底图、前段画在人物之上。
+ *
+ * v39：以前这条规则散落在 LevelBoxPainter 的 6 处手写比较里
+ * （faceX / vEdge / drawZEdge / cut / band / soffit 各一份 if (z < STAND_Z) ...），
+ * 改一次 STAND_Z 的语义就要同步改 6 处，且容易出现「一处拆了、另一处没拆」的
+ * 半透明缝。现在收敛到这里，painter 只调用、不再自己写比较。
+ * =========================================================================== */
+
+/** 物件相对人物行走深度的关系 */
+export type DepthRelation = 'back' | 'front' | 'split';
+
+export type DepthRange = readonly [number, number];
+
+export interface DepthSplit {
+  /** 需要画在人物下面的纵深区间；没有则为 null */
+  back: DepthRange | null;
+  /** 需要画在人物上面的纵深区间；没有则为 null */
+  front: DepthRange | null;
+}
+
+/**
+ * 把物件的纵深区间按人物行走线切开。端点反向传入也能正确归一化。
+ *
+ * 与旧手写写法等价（a<b 时逐项相同），但对反向区间和零厚度物件更稳：
+ * z0 === z1 === actorDepth 时两段都为 null，调用方自然什么都不画。
+ */
+export function splitDepthRange(
+  z0: number, z1: number, actorDepth = STAND_Z
+): DepthSplit {
+  if (!Number.isFinite(z0) || !Number.isFinite(z1) || !Number.isFinite(actorDepth)) {
+    throw new RangeError('splitDepthRange 需要有限的纵深值');
+  }
+  const minZ = Math.min(z0, z1);
+  const maxZ = Math.max(z0, z1);
+  return {
+    back: minZ < actorDepth ? [minZ, Math.min(maxZ, actorDepth)] : null,
+    front: maxZ > actorDepth ? [Math.max(minZ, actorDepth), maxZ] : null
+  };
+}
+
+/**
+ * 只判断归属、不生成几何：整件在人物后面 / 前面 / 需要拆。
+ * 零厚度且正好落在行走线上的物件返回 'split'，由调用方显式决定归属，
+ * 避免「恰好等于 STAND_Z」这种边界值在各个渲染器里各判一套。
+ */
+export function classifyDepthRange(
+  z0: number, z1: number, actorDepth = STAND_Z
+): DepthRelation {
+  const split = splitDepthRange(z0, z1, actorDepth);
+  if (split.back && split.front) return 'split';
+  if (split.back) return 'back';
+  if (split.front) return 'front';
+  return 'split';
+}
+
 /** 一层楼解算后的几何 */
 export interface LayerGeo {
   /** 在 data.layers 里的下标；屋顶合成层的 userR 为 `顶层下标:roof` 的数字部分 */

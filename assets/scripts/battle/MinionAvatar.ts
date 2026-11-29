@@ -1,6 +1,7 @@
-import { Node, UITransform, Sprite, SpriteFrame, Color, Graphics, Label, resources, JsonAsset } from 'cc';
+import { Node, UITransform, Sprite, SpriteFrame, Color, Graphics, Label, resources, JsonAsset, Vec3 } from 'cc';
 import { HorizontalTextAlignment, VerticalTextAlignment } from 'cc';
 import { hexColor } from '../core/ThemeTokens';
+import { footPointOf } from './OcclusionSystem';
 
 /**
  * 通用小兵立绘播放器 —— 把用户切好的 8 张立绘接进战斗，并按 minionAnim.json 的
@@ -401,6 +402,17 @@ export class MinionAvatar {
     this.art.setPosition(ox, oy, 0);
     this.art.angle = angle;
     this.art.setScale(this.artK * this.facing * kx, this.artK * ky, 1);
+  }
+
+  /**
+   * 遮挡系统（v39）：视觉脚底点在关卡 world 节点坐标系里的位置。
+   *
+   * 小兵的 MinionArt 根节点挂在 Enemy.node 下、局部 (0,0)，而立绘 art 层锚点 (0.5,0)
+   * 且位移只做起伏/前冲，所以**节点原点就是脚底**，不需要减任何抬升量。
+   * 起伏（bob）/ 前冲（lunge）属于动作，不参与排序，否则小兵一步一抖会让遮挡跟着跳。
+   */
+  getSortFootPoint(world: Node, out?: Vec3): Vec3 {
+    return footPointOf(world, this.node, 0, out);
   }
 
   destroy(): void {

@@ -381,6 +381,48 @@ function rowMapOf(level: LevelData): RowMap {
 }
 
 /**
+ * artFg 条目属于哪一层 —— **按世界纵向位置判定，不信行号**（v44）
+ * ===========================================================================
+ * 为什么不再信行号：
+ *   `toT()` 是按「行号 = 从底层往上数」推的，但搭建平台把行号写在最上面一行 = 0
+ *   （它按画布从上往下排行），两者的假设正好相反。结果是 ch1 第 1 难那 20 条
+ *   整体挂反 —— 顶层的柱子被算成底层，人物站到最上层时那一组永远不点亮，
+ *   看着就是「这几根柱子根本没挡人」。
+ *   编辑器里其实早就写了同一条自检（renderFg 里「有 N 条矩形挂在了别的楼层」），
+ *   只不过要人手动点一次修复，而且改完还得记得保存。
+ *
+ * 做法：底图是按 v 线性铺满整关的，所以矩形的世界 y 范围就是它画在楼里的位置。
+ *   取矩形中心，看它落在哪一层的室内带 [floorLines[t], floorLines[t-1]] 里，
+ *   那它就是第 t 层。楼层高度约 198，柱子高约 236、中心在中段，不会串层。
+ *
+ * 拿不到 floorLines 时退回行号换算（老行为），保证不影响其它调用方。
+ */
+export function resolveFgLayer(
+  level: LevelData,
+  floorLines: ReadonlyArray<number> | undefined,
+  y0: number, y1: number, row: number
+): { layer: number; byGeometry: boolean } {
+  const { toT } = rowMapOf(level);
+  const label = toT(Math.max(0, Math.round(row)));
+  if (!floorLines || floorLines.length < 2) return { layer: label, byGeometry: false };
+  const c = (y0 + y1) / 2;
+  if (!Number.isFinite(c)) return { layer: label, byGeometry: false };
+  // 层 t 的室内带 = 地板 floorLines[t] 之上、上一层地板 floorLines[t-1] 之下
+  for (let t = 1; t < floorLines.length; t++) {
+    const top = floorLines[t - 1], bot = floorLines[t];
+    if (!Number.isFinite(top) || !Number.isFinite(bot)) continue;
+    if (c <= top + 1 && c >= bot - 1) return { layer: t, byGeometry: true };
+  }
+  // 落在所有楼层带之外（柱脚探出楼体、屋顶挑檐）：就近归层，别丢
+  let best = 0, bestD = Infinity;
+  for (let t = 1; t < floorLines.length; t++) {
+    const d = Math.min(Math.abs(c - floorLines[t - 1]), Math.abs(c - floorLines[t]));
+    if (d < bestD) { bestD = d; best = t; }
+  }
+  return { layer: best || label, byGeometry: best > 0 };
+}
+
+/**
  * 前景柱层（Foreground Layer）—— v38k
  * ===========================================================================
  * 之前人物站在柱子旁不被遮挡，根因不在「遮挡层没开」，而在**遮挡形状是错的**：
@@ -400,7 +442,9 @@ function rowMapOf(level: LevelData): RowMap {
  * 区域当模板，整层角色会被底图盖住而「消失」。所以这里只用完整矩形，绝不压扁顶点。
  */
 export function attachLevelForeground(
-  world: Node, level: LevelData, worldW: number, worldH: number
+  world: Node, level: LevelData, worldW: number, worldH: number,
+  /** v44：各层地面线的世界 y（floorLines[t] = 地形层 t 的地板）。有它就不再信行号 */
+  floorLines?: ReadonlyArray<number>
 ): LevelArtForeground | null {
   const rects = level && Array.isArray(level.artFg) ? level.artFg : null;
   if (!level || !level.artBase || !rects || !rects.length) return null;
@@ -422,17 +466,27 @@ export function attachLevelForeground(
 
   // 按楼层分组：每层一个 Mask 节点，只显示人物所在那层
   const grouped = new Map<number, FgRect[]>();
+  const flip: string[] = [];              // 行号与纵向位置不一致的条目（诊断用）
   for (const r of rects) {
     if (!Array.isArray(r) || r.length < 5) continue;
     const a = artPoint(r[0], r[1], fit, worldW, worldH);
     const b = artPoint(r[2], r[3], fit, worldW, worldH);
-    // 行号 → 地形层（不换算就永远匹配不到 s.layer，一条都不会亮）
-    const l = toTerrainLayer(Math.max(0, Math.round(r[4])));
+    const yLo = Math.min(a.y, b.y), yHi = Math.max(a.y, b.y);
+    // v44：按世界纵向位置归层（行号可能是反的，见 resolveFgLayer 注释）
+    const res = resolveFgLayer(level, floorLines, yLo, yHi, r[4]);
+    if (res.byGeometry && res.layer !== toTerrainLayer(Math.max(0, Math.round(r[4])))) {
+      flip.push(`行${Math.round(r[4])}→层${res.layer}`);
+    }
+    const l = res.layer;
     if (!grouped.has(l)) grouped.set(l, []);
     grouped.get(l)!.push({
-      x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x),
-      y0: Math.min(a.y, b.y), y1: Math.max(a.y, b.y)
+      x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), y0: yLo, y1: yHi
     });
+  }
+  if (flip.length) {
+    console.log(`[Battle][v44-FG] ${flip.length} 条 artFg 的行号与纵向位置不一致，已按纵向位置归层：`
+      + flip.slice(0, 10).join(' ') + (flip.length > 10 ? ' …' : '')
+      + `　（编辑器「遮挡」页签里的「按纵向归层」是同一套判定，改完记得保存到工程）`);
   }
 
   const byLayer = new Map<number, { node: Node; g: Graphics; rects: FgRect[] }>();
@@ -605,7 +659,9 @@ export function attachOcclusionDebug(
     const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x);
     const y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
     const row = Math.max(0, Math.round(r[4]));
-    const t = toT(row);
+    // 与前景层同一套判定（按纵向位置），否则调试框画的层和真正生效的层会不一致
+    const res = resolveFgLayer(level, bounds && bounds.floorLines, y0, y1, row);
+    const t = res.layer;
     const hex = OCCL_COLORS[(t - 1 + OCCL_COLORS.length) % OCCL_COLORS.length];
     const slot = layerNodeOf(t);
     const g = slot.g;
@@ -619,8 +675,9 @@ export function attachOcclusionDebug(
     g.rect(x0, y0, x1 - x0, y1 - y0);
     g.stroke();
 
-    // 标记：行号→地形层（遮挡只在「人物所在地形层」点亮，这行就是判断依据）
-    text(slot.node, 'FgTag', `${row}→${t}`, 9, hex, (x0 + x1) / 2, y1 + 8, 60, 12);
+    // 标记：行号→实际生效层（遮挡只在「人物所在地形层」点亮）。带 ! = 行号是错的，已按纵向纠正
+    const tag = `${row}→${t}${res.byGeometry && t !== toT(row) ? '!' : ''}`;
+    text(slot.node, 'FgTag', tag, 9, hex, (x0 + x1) / 2, y1 + 8, 60, 12);
   }
 
   // —— 1.5) 每层「楼体外沿」：橙色竖线 = 角色中心能走到的最外侧 x ——
@@ -675,7 +732,7 @@ export function attachOcclusionDebug(
 
   // —— 3) 图例（钉在世界左上角，跟着镜头走）——
   const layerList = [...perLayer.keys()].sort((a, b) => a - b);
-  const legend = `遮挡调试：彩色框=artFg ${rects.length} 条（标 行→层）` +
+  const legend = `遮挡调试：彩色框=artFg ${rects.length} 条（标「行→实际层」，带 ! = 行号反了已按纵向纠正）` +
     (showWallFront ? ` · 淡蓝线=几何前墙 ${polyCount} 面` : ' · 几何前墙本关已停用') +
     (boundCount ? ` · 橙线=楼体外沿 ${boundCount} 层` : '');
   text(node, 'OcclLegend', legend, 10, '#ffffff', 0, worldH / 2 - 14, 560, 16);

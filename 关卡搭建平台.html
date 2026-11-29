@@ -411,14 +411,20 @@
             Cocos 侧按「层」只点亮人物所在那一层的矩形。
           </div>
           <div class="hint" style="margin:0 0 10px">
-            开画布右下角 <b>「▦ 遮挡」</b>（快捷键 <b>O</b>）就能在图上直接拖：<br>
+            <b>最快加一处遮挡</b>：开「▦ 遮挡」（快捷键 <b>O</b>）→ 点 <b>「✎ 画新框」</b>（或按 <b>N</b>）→
+            在底图上<b>按住拖</b>出要挡的那块（柱子、门垛、梯子、屋檐都行），松手即成，
+            层号会按你画的<b>纵向位置自动判定</b>，画完自动退出该状态。<br>
+            已有矩形可继续调：<br>
             · <b>拖框内</b> = 整体平移　· <b>拖四角</b> = 缩放　· <b>拖四边中点</b> = 只调那一条边<br>
             · 选中后 <b>方向键</b> 微调 = 1px，<b>按住 Shift</b> 更细（0.2px），<b>按住 Alt</b> 更粗（10px）<br>
             · <b>Delete</b> 删除选中　· <b>Esc</b> 取消选中<br>
             调细节前先把右下角<b>「缩放」拉到 80% 以上</b>（25% 下手柄太小、拖不准）。
-            关掉「▦ 遮挡」后矩形完全不画 —— 不影响导出图，也不影响工程数据。
+            关掉「▦ 遮挡」后矩形完全不画 —— 不影响导出图，也不影响工程数据。<br>
+            <b>层号只用于「只看 / 配色」</b>：游戏端按矩形的<b>纵向位置</b>自动判定它属于哪一层，
+            所以框只要画在柱子上就不会挂错层（历史上这里反过一次，顶层那 7 条被算成底层）。
           </div>
           <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">
+            <button id="btnFgDraw" title="在底图上按住拖，直接画出新遮挡框（快捷键 N）">✎ 画新框</button>
             <button id="btnFgAdd" class="primary">＋ 新矩形</button>
             <button id="btnFgDup">复制选中</button>
             <button id="btnFgDel">删除选中</button>
@@ -4076,6 +4082,7 @@ function renderSpotGrid(){
    ------------------------------------------------------------------- */
 let FG_SEL = -1;              // 当前选中的矩形下标（-1 = 没选）
 let FG_FILTER = -1;           // 只看某一层的矩形（-1 = 全部）
+let FG_ARM = false;           // v45「✎ 画新框」待画状态：在底图上按住拖 = 画一个新矩形
 const FG_MIN = 0.004;         // 矩形最小厚度：再小就成了线，拖不回来
 const FG_COLORS = ['#e0483c', '#3b8f8f', '#c9a23c', '#7a5cc0', '#4a8f4a',
                    '#b0562f', '#2f6fa8', '#8a5a2b', '#a03f7a', '#5b6672'];
@@ -4255,6 +4262,8 @@ function syncFgBtns(){
   if (dup) dup.disabled = !has;
   const b = $('#btnFg');
   if (b) b.classList.toggle('on', fgOn());
+  const d = $('#btnFgDraw');
+  if (d) d.classList.toggle('on', FG_ARM);
   if (!scene) return;
   const f = $('#fgFilter');
   if (f && f.options.length !== scene.layerCount + 1) syncFgFilter();
@@ -4290,6 +4299,26 @@ function setFgVisible(on){
   if (store.ui.fgOn){
     const tab = document.querySelector('#tabs button[data-p="occl"]');
     if (tab && !tab.classList.contains('on')){ tab.click(); }
+  }
+}
+
+/**
+ * 「✎ 画新框」待画状态（v45）。
+ * 打开后：画布光标变十字，在底图任意位置按住拖 = 从落点画到松手点，
+ * 层号按纵向位置自动判定，画完自动退出 —— 加一处遮挡从「＋新矩形 → 拖到位置 → 改层号」
+ * 的三步变成「拖一下」。
+ */
+function setFgArm(on){
+  FG_ARM = on === true;
+  if (FG_ARM && !fgOn()) setFgVisible(true);     // 画的时候必须看得见框
+  const b = $('#btnFgDraw');
+  if (b) b.classList.toggle('on', FG_ARM);
+  try { el.stage.style.cursor = FG_ARM ? 'crosshair' : ''; } catch (e) {}
+  if (FG_ARM){
+    const st = $('#fgStat');
+    if (st) st.textContent = '在底图上按住拖出遮挡框…';
+  } else {
+    renderFg();                                   // 恢复「显示数 / 总数」
   }
 }
 
@@ -5416,6 +5445,8 @@ function bindTopbar(){
   $('#btnMarks').addEventListener('click', () => setMarksVisible(store.ui.showMarks === false));
   // ▦ 遮挡遮罩显隐：按钮 + 快捷键 O
   $('#btnFg').addEventListener('click', () => setFgVisible(!fgOn()));
+  // ✎ 画新框：进入「在底图上拖一下就画」的待画状态（再点一次退出）
+  $('#btnFgDraw').addEventListener('click', () => setFgArm(!FG_ARM));
   $('#btnFgAdd').addEventListener('click', () => {
     if (!scene){ return; }
     /* 新矩形先落在底图正中（宽 8% 高 32% ≈ 一根柱子的比例），再拖到位。
@@ -5473,6 +5504,11 @@ function bindTopbar(){
       ev.preventDefault();
       setFgVisible(!fgOn());
       toast(fgOn() ? '遮挡遮罩已显示：拖框微调（方向键更细）' : '遮挡遮罩已隐藏（数据不动）');
+    } else if (ev.key === 'n' || ev.key === 'N'){
+      /* v45：画新遮挡框 —— 按下后到画布上按住拖一下就行 */
+      ev.preventDefault();
+      setFgArm(!FG_ARM);
+      toast(FG_ARM ? '在底图上按住拖出要遮挡的那块（Esc 取消）' : '已退出「画新框」');
     }
   });
 
@@ -5577,7 +5613,7 @@ function bindTopbar(){
   /* ── 遮挡遮罩：拖框内平移 / 拖四角缩放 / 拖四边中点单边调（v40） ──
      和门框点同一套坐标反算（svgXY → LAST_BASEMAP 归一化），
      所以不管缩放、底图怎么偏移，拖到哪就是哪。 */
-  let fgDrag = null;        // {i, k, u0,v0,u1,v1, ou,ov}
+  let fgDrag = null;        // {i, k, u0,v0,u1,v1, ou,ov, created}
   const fgUv = (ev) => {
     const xy = svgXY(ev);
     if (!xy || !LAST_BASEMAP) return null;
@@ -5590,6 +5626,27 @@ function bindTopbar(){
     if (!t || !t.getAttribute || !t.classList) return;
     const isPt = t.classList.contains('fgpt');
     const isMask = t.classList.contains('fgmask');
+    /* v45：待画状态下，在底图空白处按住拖 = 直接画一个新矩形。
+       起点当一角、松手点当对角（fgFix 会处理反向拖），拖的过程中就能看到框。 */
+    if (FG_ARM && !isPt && !isMask){
+      const uv = fgUv(ev);
+      if (!uv) return;
+      if (uv[0] < -0.02 || uv[0] > 1.02 || uv[1] < -0.02 || uv[1] > 1.02){
+        toast('在底图范围内按住拖，才画得出遮挡框');
+        return;
+      }
+      const lay = FG_FILTER >= 0 ? FG_FILTER : 0;
+      const r = fgFix([uv[0], uv[1], uv[0] + FG_MIN, uv[1] + FG_MIN, lay]);
+      fgArr().push(r);
+      FG_SEL = fgArr().length - 1;
+      fgDrag = { i: FG_SEL, k: 2, u0: r[0], v0: r[1], u1: r[2], v1: r[3],
+                 ou: uv[0], ov: uv[1], created: true };
+      suppressClick = true;          // 别让这次拖顺手在画布上又落一个搜索点
+      ev.preventDefault();
+      try { el.stage.setPointerCapture(ev.pointerId); } catch (e){}
+      renderFg(); renderCanvas();
+      return;
+    }
     if (!isPt && !isMask) return;
     const i = +(t.getAttribute('data-i'));
     const r = fgArr()[i];
@@ -5640,10 +5697,21 @@ function bindTopbar(){
     if (!fgDrag) return;
     /* 拖完才落盘：拖动过程中每帧存一次会把 localStorage 写爆 */
     const r = fgArr()[fgDrag.i];
-    if (r){ r[0] = round(r[0], 5); r[1] = round(r[1], 5); r[2] = round(r[2], 5); r[3] = round(r[3], 5); }
+    if (r){
+      r[0] = round(r[0], 5); r[1] = round(r[1], 5); r[2] = round(r[2], 5); r[3] = round(r[3], 5);
+      /* 新画的框按纵向位置自动归层：层号写错的条目实机一定不亮，
+         而「画在哪一层」是肉眼就能判断的事实，比手选层号可靠。 */
+      if (fgDrag.created){
+        const k = fgSuggestLayer(r);
+        if (k >= 0) r[4] = k;
+      }
+    }
+    const wasNew = !!fgDrag.created;
     fgDrag = null;
+    if (wasNew) setFgArm(false);      // 画一个就退出，避免手滑又画出第二个
     renderFg();
     markDirty();
+    if (wasNew && r) toast('已加遮挡框 · 第 ' + (r[4] + 1) + ' 层（位置不对可直接拖，或删了重画）');
   });
 
   /* 方向键微调 / Delete 删除 / Esc 取消选中：只在遮罩层开着的时候抢这些键 */
@@ -5654,6 +5722,7 @@ function bindTopbar(){
     if (ev.metaKey || ev.ctrlKey) return;
     const r = fgSelected();
     if (ev.key === 'Escape'){
+      if (FG_ARM){ setFgArm(false); return; }     // 先退出「画新框」
       if (!r) return;
       FG_SEL = -1; renderFg(); renderCanvas();
       return;

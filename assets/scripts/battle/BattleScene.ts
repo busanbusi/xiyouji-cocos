@@ -629,7 +629,9 @@ export class BattleScene extends Component {
      * 没有 artFg 数据的关卡返回 null，只靠墙层兜底。
      */
     if (level && this.levelUsesArt) {
-      this.fgPosts = attachLevelForeground(world, level, t.worldW, t.worldH);
+      // v44：把各层地面线一起传下去 —— 前景层改按「矩形纵向位置」判层，不再信行号
+      // （行号整体反了的情况见 resolveFgLayer 注释：那一层会一条都不亮）
+      this.fgPosts = attachLevelForeground(world, level, t.worldW, t.worldH, t.floorLines);
       if (this.fgPosts) {
         this.cullNodes.push(this.fgPosts.node);
         const n = (level.artFg || []).length;

@@ -179,11 +179,15 @@ export class AutoCombat {
     /* v47：关卡里配了「敌人出生点」就用它当锚点。
        只取玩家当前层的锚点 —— 跨层投放会让整波怪从楼上慢慢爬下来，节奏反而变空；
        本层没配锚点就退回「玩家两侧随机」，和旧版完全一致。 */
-    const anchors = (this.trial.terrain.enemySlots || []).filter(a => a.layer === s.layer);
+    const anchors = (this.trial.terrain.enemySlots || [])
+      .filter(a => a.layer === s.layer && Number.isFinite(a.x));
     for (let i = 0; i < n; i++) {
       if (anchors.length) {
         const a = anchors[(s.wave + i) % anchors.length];
-        this.makeEnemy(false, { x: a.x + (this.rnd() - 0.5) * 16, layer: s.layer });
+        // 一队人沿地板排开：v47 最初是「全落同一个 x」，10 只怪叠成一个像素，
+        // 看上去只有一只、被打时一起掉血，索敌也只认得出一个目标。
+        const rank = (i - (n - 1) / 2) * 34;
+        this.makeEnemy(false, { x: a.x + rank + (this.rnd() - 0.5) * 16, layer: s.layer });
       } else {
         this.makeEnemy(false);
       }

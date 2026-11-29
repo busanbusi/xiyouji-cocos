@@ -138,6 +138,10 @@ export class AutoSkill {
   private charCursor = 0;
   /** 拆好的单字池（配置只读一次，缓存住避免每发都重拆） */
   private nagCache: string[] | null = null;
+  /** 已经因为「拿不到技能定义」告过警没有（只告一次，别刷屏） */
+  private warnedNoDef = false;
+  /** 连续静默计时：有活怪却一发没放，超时就往控制台吐一次诊断 */
+  private stallT = 0;
 
   constructor(
     private state: BattleState,
@@ -150,7 +154,29 @@ export class AutoSkill {
   ) {
     this.def = skillOf(HeroSelect.id);
     // 进场稍等片刻再放第一发，避免刚落地几个技能一起炸在屏幕上
-    this.cd = this.def ? Math.min(1.4, this.effectiveCd(this.def) * 0.5) : 999;
+    this.cd = this.def ? Math.min(1.4, this.effectiveCd(this.def) * 0.5) : 0;
+    if (!this.def) this.warnNoDef();
+  }
+
+  /**
+   * 取技能定义。图鉴（bestiary.json）是异步预载的，AutoSkill 有可能在它落地之前
+   * 就构造完成——旧代码这时把 cd 写成 999，表现就是「整局 16 分钟一个技能都不放，
+   * 而且一句提示都没有」，是一处完全静默的失败路径（排查「唐僧不放技能」时踩了坑）。
+   * 现在改成每帧重试一次：图鉴晚到也能自己恢复。
+   */
+  private ensureDef(): SkillDef | null {
+    if (this.def) return this.def;
+    this.def = skillOf(HeroSelect.id);
+    if (this.def) this.cd = Math.min(1.4, this.effectiveCd(this.def) * 0.5);
+    else this.warnNoDef();
+    return this.def;
+  }
+
+  private warnNoDef(): void {
+    if (this.warnedNoDef) return;
+    this.warnedNoDef = true;
+    console.warn('[AutoSkill] 没拿到技能定义（图鉴 bestiary 未就绪）：先不放技能，加载完自动恢复。'
+      + `角色=${HeroSelect.id}；若始终不恢复，检查 resources/config/bestiary.json 有没有打进包`);
   }
 
   /** 速度卡累计的冷却缩减：下限 0.6s，避免连抽速度卡后一帧一发 */
@@ -180,8 +206,15 @@ export class AutoSkill {
   tick(dt: number): void {
     if (isBattleFrozen(this.state)) return;
     this.restoreSlows();
+    const d = this.ensureDef();
     this.cd -= dt;
-    if (this.cd <= 0 && this.def && this.cast(this.def)) this.cd = this.effectiveCd(this.def);
+    // NaN 兜底：cd 一旦被算成 NaN，`NaN <= 0` 恒为假 —— 技能会永久哑火且毫无报错
+    if (!Number.isFinite(this.cd)) this.cd = d ? this.effectiveCd(d) : 0.5;
+    if (this.cd <= 0 && d && this.cast(d)) {
+      this.cd = this.effectiveCd(d);
+      this.stallT = 0;
+    }
+    this.diagnoseStall(dt, d);
     this.tickQueue(dt);
     for (let i = this.shots.length - 1; i >= 0; i--) {
       if (!this.step(this.shots[i], dt)) {
@@ -190,6 +223,36 @@ export class AutoSkill {
       }
     }
     this.tickClones(dt);
+  }
+
+  /**
+   * 静默诊断（只打日志，不改任何行为）。
+   *
+   * 场上明明有活怪、却连续 8 秒一发都没放出去时，把「卡在哪一步」一次说清：
+   * 活怪多少 / 视野内多少 / 射程内多少 / 玩家在哪层 / 镜头中心与半视口。
+   * 以后再遇到「某某角色不放技能」，看一眼控制台就知道是索敌、视野还是射程的问题，
+   * 不用再靠读代码猜。
+   */
+  private diagnoseStall(dt: number, d: SkillDef | null): void {
+    if (!d) return;
+    const s = this.state;
+    let alive = 0;
+    for (const e of s.enemies) if (e.hp > 0) alive++;
+    if (!alive) { this.stallT = 0; return; }
+    this.stallT += dt;
+    if (this.stallT < 8) return;
+    this.stallT = 0;
+    let seen = 0, near = 0;
+    for (const e of s.enemies) {
+      if (e.hp <= 0) continue;
+      if (this.inView(e.x, e.y)) seen++;
+      if (Math.hypot(e.x - s.player.x, e.y - s.player.y) <= d.range) near++;
+    }
+    const v = this.hooks.view();
+    console.warn(`[AutoSkill]「${d.name}」已静默 8 秒：活怪 ${alive} · 视野内 ${seen} · 射程内 ${near}`
+      + `｜玩家(${Math.round(s.player.x)},${Math.round(s.player.y)}) 层${s.layer}`
+      + `｜镜头(${Math.round(v.cx)},${Math.round(v.cy)}) 半视口 ${Math.round(v.halfW)}×${Math.round(v.halfH)}`
+      + `｜cd=${this.cd.toFixed(2)}`);
   }
 
   /** 排队发射：碎碎念按 TEXT_STAGGER 的节奏一个字一个字出膛 */
@@ -217,6 +280,25 @@ export class AutoSkill {
     for (const e of this.state.enemies) {
       if (e.hp <= 0 || (skip && skip.has(e.id))) continue;
       if (!this.inView(e.x, e.y)) continue;
+      const d = Math.hypot(e.x - fromX, e.y - fromY);
+      if (d <= range && d < bd) { best = e; bd = d; }
+    }
+    return best;
+  }
+
+  /**
+   * 同上，但**不看视野**，只按「活着 + 射程 + 最近」。
+   *
+   * 为什么需要这条兜底：`inView` 是为了「看不见的怪不打」加的礼貌限制，但它把
+   * 「有没有目标」和「镜头有没有照到」绑在了一起——镜头稍偏、怪被迷雾/前景柱挡住、
+   * 或 v47 的敌人出生点正好落在视口边缘时，`nearest()` 会一直返回 null，
+   * 表现就是技能静默哑火（连冷却都不消耗，看起来像坏了）。
+   * 技能的本意是「自动参战」，所以视野只用来**优先**选目标，不该用来否决放不放。
+   */
+  private nearestAny(range: number, fromX: number, fromY: number): Enemy | null {
+    let best: Enemy | null = null, bd = Infinity;
+    for (const e of this.state.enemies) {
+      if (e.hp <= 0) continue;
       const d = Math.hypot(e.x - fromX, e.y - fromY);
       if (d <= range && d < bd) { best = e; bd = d; }
     }
@@ -267,10 +349,12 @@ export class AutoSkill {
   private cast(d: SkillDef): boolean {
     const s = this.state;
     if (d.kind !== 'clone') {
-      const target = this.nearest(d.range, s.player.x, s.player.y);
-      if (!target) return false;                       // 视野里没怪就不空放，也不消耗冷却
+      // 先挑看得见的；一个都看不见才退到「射程内最近」的兜底（见 nearestAny 注释）
+      const target = this.nearest(d.range, s.player.x, s.player.y)
+        ?? this.nearestAny(d.range, s.player.x, s.player.y);
+      if (!target) return false;                       // 射程里确实没怪，才不放、也不消耗冷却
       if (!this.announced) {
-        this.hooks.toast(`${d.name} · 自动释放（视野内索敌，不打断动作）`);
+        this.hooks.toast(`${d.name} · 自动释放（优先打视野内的怪，视野里没有就打射程内最近的）`);
         this.announced = true;
       }
       this.flashName(d);
@@ -315,7 +399,12 @@ export class AutoSkill {
     // Number() 兜一层：管理台手填数可能存成字符串，"6"+0 会拼成 "60"
     const count = Math.max(1, Math.round(Number(d.count ?? 5) || 5) + this.bonusCount());
     const targets = this.nearestList(d.range, s.player.x, s.player.y, count);
-    if (!targets.length) return false;
+    // 视野里一只都没有时，退到「射程内最近的」——与 cast 的兜底口径保持一致
+    if (!targets.length) {
+      const alt = this.nearestAny(d.range, s.player.x, s.player.y);
+      if (!alt) return false;
+      targets.push(alt);
+    }
     for (let i = 0; i < count; i++) {
       const tgt = targets[i % targets.length];
       this.spawnQueue.push({
@@ -332,8 +421,8 @@ export class AutoSkill {
     const y0 = s.player.y + 30;
     const px = s.player.x;
     const tgt = this.targetOf(targetId);
-    // 目标在排队期间被打死了 → 就地重挑一个视野内的，挑不到就直着飞出去
-    const aimAt = tgt ?? this.nearest(d.range, px, y0);
+    // 目标在排队期间被打死了 → 就地重挑一个（先视野内、再射程内），挑不到就直着飞出去
+    const aimAt = tgt ?? this.nearest(d.range, px, y0) ?? this.nearestAny(d.range, px, y0);
     const aim = aimAt ? Math.atan2(aimAt.y - y0, aimAt.x - px) : 0;
     const dist = aimAt ? Math.hypot(aimAt.x - px, aimAt.y - y0) : 480;
     // 左右交替 + 每发微差：同一个目标被打多发时不会叠成一条线

@@ -582,20 +582,18 @@ export class BattleScene extends Component {
      * v38l 纠错：v38k 为了让柱子对齐美术，把这一层整个停掉了 —— 结果「柱子」是准了，
      * 但门垛/墙垛/端面这些**前置的墙**彻底没人遮，人物直接漏出来。
      *
-     * v41 收紧为「有美术遮挡就让位」：
-     * 关卡带了 artFg（搭建平台「遮挡」页签手标的柱矩形）时，美术矩形是唯一真源 ——
-     * 它是贴着底图标出来的，而本层多边形是按程序化墙体算的（底图是 AI 照着几何
-     * 渲图重画的，柱子实际位置和几何系统性差几十像素）。两层一起开，本层会在柱子
-     * 旁边多糊一条错位的墙，读起来就是「实机遮挡偏了」。
-     * 所以：有 artFg → 不建本层；没有（老关卡 / 还没标遮挡）→ 本层兜底。
-     * 门垛、墙垛、端面需要遮时，在「遮挡」页签里一起标进 artFg 即可。
-     * 逃生阀：关卡 JSON 写 "wallFront": true 可强制保留本层。
+     * v41 起：本层默认**保留**，和美术矩形两层叠加。
+     *
+     * 曾经在 v41 让它「有 artFg 就让位」，结果撞上 artFg 层号没换算的 bug（一条都不亮）
+     * ——两个遮挡来源同时没了，人物在柱子前彻底漏出来。教训：兜底层不能因为新方案存在就撤掉，
+     * 要撤也得等新方案实测生效之后，而且做成关卡级开关。
+     * 现在：默认两层都开；关卡 JSON 写 "fgOnly": true 才只留美术遮挡。
+     * 逃生阀（反向）：写 "wallFront": true 强制保留本层（默认就保留，留着兼容老说明）。
      */
     const fgRects = level && this.levelUsesArt && Array.isArray(level.artFg) ? level.artFg.length : 0;
     this.levelUsesFg = fgRects > 0;
-    // 逃生阀：关卡 JSON 里写 "wallFront": true 就强制保留几何前墙层（万一美术矩形漏标了墙根）
-    const forceWallFront = !!(level && (level as any).wallFront === true);
-    if (wallFronts.length && (!this.levelUsesFg || forceWallFront)) {
+    const fgOnly = !!(level && (level as any).fgOnly === true);
+    if (wallFronts.length && !(this.levelUsesFg && fgOnly)) {
       const texture = this.levelUsesArt && level && level.artBase
         ? {
             base: level.artBase,
@@ -610,9 +608,9 @@ export class BattleScene extends Component {
       this.frames = new WallFrontLayer(world, wallFronts, t.worldW, t.worldH, texture);
       console.log('[Battle][v38l] 前墙遮挡层：' +
         (texture ? '同底图裁切（墙挡人）' : '程序化墙') + ' · ' + wallFronts.length + ' 面');
-    } else if (this.levelUsesFg) {
-      console.log(`[Battle][v41] 前墙遮挡层已让位给美术遮挡：本关 artFg ${fgRects} 条，` +
-        `几何前墙 ${wallFronts.length} 面不再绘制（柱子/门垛位置以「遮挡」页签里标定的为准）`);
+    } else if (wallFronts.length && this.levelUsesFg && fgOnly) {
+      console.log(`[Battle][v41] 本关标了 fgOnly：几何前墙 ${wallFronts.length} 面不画，` +
+        `遮挡只认 artFg 那 ${fgRects} 条矩形`);
     }
 
     /**

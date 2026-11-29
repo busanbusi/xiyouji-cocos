@@ -383,6 +383,24 @@ export function attachLevelForeground(
   const fit = canvasFit(level, worldW, worldH);
   const place = levelArtBasePlacement(level, worldW, worldH);
 
+  /*
+   * v41b（血的教训）：artFg 里的层号是「搭建平台行号」，**0 = 底层**；
+   * 而 sync() 收到的 playerLayer 是「地形层」：0 = 屋顶、1 = 顶层 …… nLev = 底层
+   * （见 LevelTerrain 的 layerToTerrain 与 LevelBoxPainter 里 fronts[].layer 的同款换算）。
+   *
+   * 之前这里直接拿行号去比地形层，于是底层的矩形永远等不到「人物在底层」那一刻，
+   * 一个节点都不会 active —— 表现就是「一条都挡不住」。必须先换算再分组。
+   */
+  const rows: number[] = [];
+  (level.layers || []).forEach((l, i) => { if (l && (l.count | 0) > 0) rows.push(i); });
+  const nLev = Math.max(1, rows.length);
+  const toTerrainLayer = (row: number): number => {
+    let idx = rows.indexOf(row);
+    // 行号不在非空行里（数据被改过 / 空行被合并）：按序号就近夹取，别整条丢掉
+    if (idx < 0) idx = Math.max(0, Math.min(rows.length - 1, row));
+    return 1 + (nLev - 1 - idx);
+  };
+
   const root = new Node('LevelArtForeground');
   root.setParent(world);
   root.addComponent(UITransform).setContentSize(worldW, worldH);
@@ -394,7 +412,8 @@ export function attachLevelForeground(
     if (!Array.isArray(r) || r.length < 5) continue;
     const a = artPoint(r[0], r[1], fit, worldW, worldH);
     const b = artPoint(r[2], r[3], fit, worldW, worldH);
-    const l = Math.max(0, Math.round(r[4]));
+    // 行号 → 地形层（不换算就永远匹配不到 s.layer，一条都不会亮）
+    const l = toTerrainLayer(Math.max(0, Math.round(r[4])));
     if (!grouped.has(l)) grouped.set(l, []);
     grouped.get(l)!.push({
       x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x),
@@ -436,8 +455,10 @@ export function attachLevelForeground(
   if (first) {
     const a = artPoint(first[0], first[1], fit, worldW, worldH);
     const b = artPoint(first[2], first[3], fit, worldW, worldH);
-    console.log(`[Battle][v41-FG] 前景遮挡 ${rects.length} 条 / ${byLayer.size} 层 · ` +
-      `首条 uv=[${first[0]},${first[1]} → ${first[2]},${first[3]}] 层${first[4]} → ` +
+    const mapTxt = rows.map(r => `${r}→${toTerrainLayer(r)}`).join(' ');
+    console.log(`[Battle][v41-FG] 前景遮挡 ${rects.length} 条 / ${byLayer.size} 个地形层 · ` +
+      `行号→地形层 ${mapTxt} · 首条 uv=[${first[0]},${first[1]} → ${first[2]},${first[3]}] ` +
+      `行${first[4]}→层${toTerrainLayer(Math.round(first[4]))} → ` +
       `world x ${Math.min(a.x, b.x).toFixed(1)}…${Math.max(a.x, b.x).toFixed(1)} ` +
       `y ${Math.min(a.y, b.y).toFixed(1)}…${Math.max(a.y, b.y).toFixed(1)}`);
   }

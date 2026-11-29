@@ -72,6 +72,11 @@ export interface SkillDef {
   radius?: number;
   dps?: number;
   slow?: number;
+  /**
+   * 唐僧「碎碎念」的台词池：一次一个字，按顺序循环取（管理台可改）。
+   * 只对 kind = textProjectile 有意义；不配就用内置的《大话西游》语录兜底。
+   */
+  chars?: string[];
   desc: string;
 }
 

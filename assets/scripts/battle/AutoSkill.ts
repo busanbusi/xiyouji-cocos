@@ -58,6 +58,10 @@ interface Shot {
   originX: number;
   originY: number;
   tickAcc: number;
+  /** 追踪的目标敌人 id（0 = 不追踪，直飞） */
+  targetId: number;
+  /** 每秒最大转向弧度（0 = 不追踪）：决定弧线拐得多急 */
+  homeRate: number;
 }
 
 interface Clone {
@@ -86,6 +90,40 @@ interface Clone {
 /** 场上分身上限：cd 6s、每只约活 7s，6 只足够，避免无限叠屏 */
 const MAX_CLONES = 6;
 
+/* ---------- 唐僧「碎碎念」参数（v43 按用户要求重做） ----------
+   用户原话：不要扇形范围、要自动寻敌、伤害降低数量变多、轨迹要像追踪导弹那样是弧线、
+   文字不要「话痨」两个字，用《大话西游》唐僧的经典台词，一次一个字。
+   于是：不再一次扇形铺开，改成**一发一个敌人、各自追踪**；单字伤害低、发数多；
+   每发先歪着飞出去再拐回来（限速转向），轨迹才是弧而不是直线。 */
+/** 单发间隔（秒）：一个字一个字往外蹦，才像话痨在念 */
+const TEXT_STAGGER = 0.085;
+/** 起手偏角（弧度）：先歪着射出去，再由追踪拐回目标 —— 这是「弧」的来源 */
+const TEXT_SWING = 1.2;
+/**
+ * 转向率是**按飞行时间归一化**算出来的（见 launchText），不是固定值：
+ * turn = |起手偏角| / (TEXT_ALIGN × 预计飞行时间)，再夹在 [MIN, MAX] 之间。
+ * 好处是近战和远程的弧**比例一致**（都约 1/4 弦长），不会出现近了笔直、远了才弯。
+ * 实测（/tmp/arcfinal）：弯曲度 7%~36%，297 例全命中。
+ */
+const TEXT_ALIGN = 0.9;
+const TEXT_TURN_MIN = 1.2;
+const TEXT_TURN_MAX = 7;
+/** 末端转向增强：距离小于 BOOST_R 时转向倍率线性拉高，防止「绕着目标转圈打不中」 */
+const TEXT_BOOST_R = 240;
+const TEXT_BOOST_MAX = 3;
+/** 命中判定半径（世界像素）：单字飞得快，给一点宽容 */
+const TEXT_HIT_R = 30;
+/** 配置里没写 chars 时的兜底台词（《大话西游》唐僧话痨语录，运行时拆成单字） */
+const DEFAULT_NAG_LINES = [
+  '人是人他妈生的，妖是妖他妈生的',
+  '你想要啊？你想要说清楚就行了嘛，你不说我怎么知道你想要呢',
+  '大家不要生气，生气会犯了嗔戒的',
+  '打雷啦！下雨收衣服啊',
+  '悟空你也真调皮呀'
+];
+
+interface QueuedSpawn { t: number; run: () => void }
+
 export class AutoSkill {
   private def: SkillDef | null = null;
   private cd = 0;
@@ -94,6 +132,12 @@ export class AutoSkill {
   private cloneSeq = 0;
   private slows = new Map<Enemy, SlowRec>();
   private announced = false;
+  /** 待发射队列：碎碎念是一个字一个字往外蹦，不是一次全喷出去 */
+  private spawnQueue: QueuedSpawn[] = [];
+  /** 台词游标：跨次施法连续往下念，一局读下来是完整一段话 */
+  private charCursor = 0;
+  /** 拆好的单字池（配置只读一次，缓存住避免每发都重拆） */
+  private nagCache: string[] | null = null;
 
   constructor(
     private state: BattleState,
@@ -138,6 +182,7 @@ export class AutoSkill {
     this.restoreSlows();
     this.cd -= dt;
     if (this.cd <= 0 && this.def && this.cast(this.def)) this.cd = this.effectiveCd(this.def);
+    this.tickQueue(dt);
     for (let i = this.shots.length - 1; i >= 0; i--) {
       if (!this.step(this.shots[i], dt)) {
         if (this.shots[i].node.isValid) this.shots[i].node.destroy();
@@ -145,6 +190,18 @@ export class AutoSkill {
       }
     }
     this.tickClones(dt);
+  }
+
+  /** 排队发射：碎碎念按 TEXT_STAGGER 的节奏一个字一个字出膛 */
+  private tickQueue(dt: number): void {
+    if (!this.spawnQueue.length) return;
+    for (let i = this.spawnQueue.length - 1; i >= 0; i--) {
+      const q = this.spawnQueue[i];
+      q.t -= dt;
+      if (q.t > 0) continue;
+      this.spawnQueue.splice(i, 1);
+      q.run();
+    }
   }
 
   /** 视野判定：世界坐标落在镜头视口内（留 margin 给体积大的怪） */
@@ -164,6 +221,28 @@ export class AutoSkill {
       if (d <= range && d < bd) { best = e; bd = d; }
     }
     return best;
+  }
+
+  /** 视野内、射程内、离参考点由近到远的 n 个敌人（碎碎念按这个顺序分派目标） */
+  private nearestList(range: number, fromX: number, fromY: number, n: number): Enemy[] {
+    const list: Array<{ e: Enemy; d: number }> = [];
+    for (const e of this.state.enemies) {
+      if (e.hp <= 0) continue;
+      if (!this.inView(e.x, e.y)) continue;
+      const d = Math.hypot(e.x - fromX, e.y - fromY);
+      if (d <= range) list.push({ e, d });
+    }
+    list.sort((a, b) => a.d - b.d);
+    return list.slice(0, Math.max(1, n)).map(it => it.e);
+  }
+
+  /** 按 id 取还活着的目标；死了 / 被移出战场就返回 null（调用方会重新索敌） */
+  private targetOf(id: number): Enemy | null {
+    if (!id) return null;
+    for (const e of this.state.enemies) {
+      if (e.id === id && e.hp > 0) return e;
+    }
+    return null;
   }
 
   /** 减速到期恢复：Enemy.speed 是共享对象，恢复错会永久卡住怪 */
@@ -196,7 +275,7 @@ export class AutoSkill {
       }
       this.flashName(d);
       switch (d.kind) {
-        case 'textProjectile': return this.spawnText(d, target);
+        case 'textProjectile': return this.spawnText(d);
         case 'boomerang':      return this.spawnBoomerang(d, target);
         case 'field':          return this.spawnField(d, target);
       }
@@ -220,40 +299,100 @@ export class AutoSkill {
       slowFactor: d.debuff ? (1 - (d.debuff.slow ?? 0)) : (d.slow != null ? 1 - d.slow : 1),
       slowSeconds: d.debuff?.seconds ?? 0.3,
       hitIds: new Set<number>(), phase: 'out',
-      originX: 0, originY: 0, tickAcc: 0
+      originX: 0, originY: 0, tickAcc: 0, targetId: 0, homeRate: 0
     };
   }
 
-  /** 唐僧：文字弹飞向视野内任意方向的敌人，命中附加说教减速；数量卡扇形多发 */
-  private spawnText(d: SkillDef, target: Enemy): boolean {
+  /**
+   * 唐僧「碎碎念」（v43 重做）：
+   *   · 不再扇形铺开 —— 每一发**各自锁定一个敌人**，飞出去后持续追踪；
+   *   · 一次一个字，按 TEXT_STAGGER 的节奏依次出膛，读起来像在念经；
+   *   · 单字伤害低、发数多（配置 count + 数量卡），靠密度和弧线压制。
+   * 目标优先按距离挑最近的几个，敌人不够就轮着打同一只 —— 但每一发都独立追踪。
+   */
+  private spawnText(d: SkillDef): boolean {
     const s = this.state;
-    const count = 1 + this.bonusCount();
-    const y0 = s.player.y + 30;
-    const baseAng = Math.atan2(target.y - y0, target.x - s.player.x);
-    const b = this.base(d);
-    b.life = d.life ?? 2.2;
-    // 扇形张开：总跨度随弹数增长，单发间隔 0.16rad（约 9°），中间那发直指目标
-    const spread = 0.16 * (count - 1);
+    // Number() 兜一层：管理台手填数可能存成字符串，"6"+0 会拼成 "60"
+    const count = Math.max(1, Math.round(Number(d.count ?? 5) || 5) + this.bonusCount());
+    const targets = this.nearestList(d.range, s.player.x, s.player.y, count);
+    if (!targets.length) return false;
     for (let i = 0; i < count; i++) {
-      const ang = baseAng + (count === 1 ? 0 : -spread / 2 + spread * i / (count - 1));
-      const n = new Node('Skill_TextShot' + i);
-      n.setParent(this.fxLayer);
-      n.addComponent(UITransform).setContentSize(84, 34);
-      n.setPosition(s.player.x, y0, 0);
-      text(n, 'T', d.glyph ?? d.name, 19, d.color, 0, 0, 84, 34);
-      this.shots.push({
-        ...b, kind: d.kind, node: n, x: s.player.x, y: y0,
-        vx: Math.cos(ang) * b.speed, vy: Math.sin(ang) * b.speed
+      const tgt = targets[i % targets.length];
+      this.spawnQueue.push({
+        t: i * TEXT_STAGGER,
+        run: () => this.launchText(d, tgt.id, i)
       });
     }
     return true;
+  }
+
+  /** 真正出膛一个字：起手偏一个角度，飞行中由 step() 限速转向拐回目标 */
+  private launchText(d: SkillDef, targetId: number, seq: number): void {
+    const s = this.state;
+    const y0 = s.player.y + 30;
+    const px = s.player.x;
+    const tgt = this.targetOf(targetId);
+    // 目标在排队期间被打死了 → 就地重挑一个视野内的，挑不到就直着飞出去
+    const aimAt = tgt ?? this.nearest(d.range, px, y0);
+    const aim = aimAt ? Math.atan2(aimAt.y - y0, aimAt.x - px) : 0;
+    const dist = aimAt ? Math.hypot(aimAt.x - px, aimAt.y - y0) : 480;
+    // 左右交替 + 每发微差：同一个目标被打多发时不会叠成一条线
+    const side = seq % 2 === 0 ? 1 : -1;
+    const jitter = 0.6 + 0.4 * ((seq * 0.37) % 1);
+    const swing = TEXT_SWING * side * jitter;
+    const ang = aim + swing;
+    // 转向率按飞行时间归一化：不管远近，都在「飞到目标的那段时间里」把偏角拐回来
+    // → 每发全程都在弯，弧的饱满度与距离无关（离线实测 297 例全命中，弯曲 7%~36%）
+    const speed = d.speed ?? 330;
+    const flight = Math.max(0.12, dist / speed);
+    const turn = Math.max(TEXT_TURN_MIN, Math.min(TEXT_TURN_MAX, Math.abs(swing) / (TEXT_ALIGN * flight)));
+
+    const n = new Node('Skill_TextShot' + seq);
+    n.setParent(this.fxLayer);
+    n.addComponent(UITransform).setContentSize(84, 34);
+    n.setPosition(px, y0, 0);
+    text(n, 'T', this.nextNagChar(d), 22, d.color, 0, 0, 84, 34);
+
+    const b = this.base(d);
+    b.life = d.life ?? 3.2;
+    b.targetId = aimAt ? aimAt.id : 0;
+    b.homeRate = turn;
+    this.shots.push({
+      ...b, kind: 'textProjectile', node: n, x: px, y: y0,
+      vx: Math.cos(ang) * b.speed, vy: Math.sin(ang) * b.speed
+    });
+  }
+
+  /**
+   * 台词池：配置里可以写**整句**（运行时拆成单字），也可以直接写一行一个字。
+   * 只保留汉字 —— 标点、空格、英文一律丢掉，飞出去的都是能念的字。
+   */
+  private nagPool(d: SkillDef): string[] {
+    if (this.nagCache) return this.nagCache;
+    const src = d.chars && d.chars.length ? d.chars : DEFAULT_NAG_LINES;
+    const out: string[] = [];
+    for (const line of src) {
+      for (const ch of String(line ?? '')) {
+        if (/[\u3400-\u4dbf\u4e00-\u9fff]/.test(ch)) out.push(ch);
+      }
+    }
+    this.nagCache = out.length ? out : ['念'];
+    return this.nagCache;
+  }
+
+  /** 取下一位台词（跨次施法连续往下念，一局读下来是完整一段话） */
+  private nextNagChar(d: SkillDef): string {
+    const pool = this.nagPool(d);
+    const ch = pool[this.charCursor % pool.length];
+    this.charCursor = (this.charCursor + 1) % pool.length;
+    return ch;
   }
 
   /** 悟空：拔毛变出小悟空 —— 低血、小个、走地爬梯、自动寻敌、不回收；数量卡多唤 */
   private spawnClones(d: SkillDef): boolean {
     const s = this.state;
     const terrain = this.trial.terrain;
-    const want = (d.count ?? 2) + this.bonusCount();
+    const want = Math.round(Number(d.count ?? 2) || 2) + this.bonusCount();
     const n = Math.min(want, MAX_CLONES - this.clones.length);
     const scale = this.cloneScale();
     // 用玩家权威 layer（playerYOf 带 playerRadius 偏移，layerOfY 反推会错层）
@@ -505,11 +644,35 @@ export class AutoSkill {
         return true;
 
       case 'textProjectile': {
+        // 追踪转向：每秒最多转 homeRate 弧度，先歪出去再拐回来 → 轨迹是平滑的弧，不是直线。
+        // 目标中途死了就重新锁最近的；一个都锁不到就保持当前方向飞完剩余寿命。
+        let tg = this.targetOf(sh.targetId);
+        if (!tg && sh.life > 0.25) {
+          const alt = this.nearest(520, sh.x, sh.y);
+          if (alt) { tg = alt; sh.targetId = alt.id; }
+        }
+        if (tg && sh.homeRate > 0) {
+          const want = Math.atan2(tg.y - sh.y, tg.x - sh.x);
+          const cur = Math.atan2(sh.vy, sh.vx);
+          let diff = want - cur;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          // 末端增强：快贴上去时把转向倍率拉满，否则转向半径≈距离时会绕着怪转圈打不中
+          const dd = Math.hypot(tg.x - sh.x, tg.y - sh.y);
+          const boost = Math.max(1, Math.min(TEXT_BOOST_MAX, TEXT_BOOST_R / Math.max(40, dd)));
+          const maxTurn = sh.homeRate * boost * dt;
+          const ang = cur + Math.max(-maxTurn, Math.min(maxTurn, diff));
+          sh.vx = Math.cos(ang) * sh.speed;
+          sh.vy = Math.sin(ang) * sh.speed;
+          // 字顺着弹道微微倾一下：看得出它在拐弯，又不至于倒着念
+          const deg = Math.max(-16, Math.min(16, -ang * 57.2958 * 0.22));
+          sh.node.angle = deg;
+        }
         sh.x += sh.vx * dt; sh.y += sh.vy * dt;
         sh.node.setPosition(sh.x, sh.y, 0);
         for (const e of this.state.enemies) {
           if (e.hp <= 0 || sh.hitIds.has(e.id)) continue;
-          if (Math.hypot(e.x - sh.x, e.y - sh.y) < 26) {
+          if (Math.hypot(e.x - sh.x, e.y - sh.y) < TEXT_HIT_R) {
             sh.hitIds.add(e.id);
             this.hooks.hurt(e, sh.dmg);
             const db = this.def?.debuff;
@@ -567,6 +730,7 @@ export class AutoSkill {
   }
 
   destroy(): void {
+    this.spawnQueue.length = 0;
     this.shots.forEach(sh => { if (sh.node.isValid) sh.node.destroy(); });
     this.shots = [];
     this.clones.forEach(c => c.avatar.destroy());

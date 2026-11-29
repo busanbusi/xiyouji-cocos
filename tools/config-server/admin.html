@@ -424,6 +424,7 @@ function renderBestiary(){
   const meta={tangseng:{name:'唐僧',glyph:'唐',color:'#C9A227'},wukong:{name:'孙悟空',glyph:'悟',color:'#D9822B'},
     bajie:{name:'猪八戒',glyph:'戒',color:'#B85C6E'},shaseng:{name:'沙和尚',glyph:'净',color:'#3E8E7E'}}[id]||{};
   const bars=[['冷却',s.cd||0,8],['射程',s.range||0,1600],['伤害',s.damage||s.dps||0,20],['持续',s.life||0,6]];
+  if(s.kind==='textProjectile') bars.push(['发数',s.count||1,12]);
   $('stage').innerHTML=`<p class="hint">${esc(cfgItem.desc)}　·　四角色远程专属技能，自动释放、视野内任意方向索敌</p>
     <div class="cards">${ids.map(cid=>{
       const d=sk[cid],m=meta[cid]||{};
@@ -442,8 +443,18 @@ function renderBestiary(){
   renderInspector(s,{
     name:s.name||'',kind:s.kind||'',cd:String(s.cd||''),range:String(s.range||''),
     damage:String(s.damage||''),speed:String(s.speed||''),life:String(s.life||''),
-    desc:s.desc||'',debuff:JSON.stringify(s.debuff||{})
+    count:s.count!=null?String(s.count):'',
+    desc:s.desc||'',debuff:JSON.stringify(s.debuff||{}),
+    chars:(s.chars||[]).join('\n')
   });
+  // chars 不是普通标量：一行一句台词，运行时会拆成单字循环念 —— 单独写一句人话提示
+  if(s.kind==='textProjectile'){
+    const tip=document.createElement('div');
+    tip.className='hint';tip.style.margin='10px 2px 0';
+    tip.innerHTML='<b>chars</b>（台词池）：<b>一行一句</b>，自动拆成单字循环念，标点/空格会被丢掉；'
+      +'留空则用内置的《大话西游》唐僧语录。<b>count</b> = 每次施法发数（单字伤害见 damage）。';
+    $('fields').appendChild(tip);
+  }
 }
 
 /* ---------- 技能卡与装备：卡牌预览 ---------- */
@@ -522,6 +533,8 @@ function renderRaw(){
 function onRaw(){try{doc=JSON.parse($('raw').value);markDirty();}catch(e){setStat('✗ JSON 语法错误','err');}}
 
 /* ============================================================ 属性面板 */
+/** 属性面板里按数字解析的键（技能/怪物/装备的通用数值字段） */
+const NUM_KEYS=new Set(['cd','range','damage','dps','speed','life','count','radius','hp','atk','weight','value','seconds','slow']);
 function renderInspector(obj,extra){
   const e=extra&&Object.keys(extra).length?extra:
     (obj&&typeof obj==='object'?Object.fromEntries(Object.entries(obj).map(([k,v])=>
@@ -529,14 +542,19 @@ function renderInspector(obj,extra){
   $('inspCap').textContent='属性面板 · '+((obj&&(obj.name||obj.id))||'');
   $('fields').innerHTML=Object.entries(e).map(([k,v])=>`
     <div class="frow"><label>${esc(k)}</label>
-      <textarea data-key="${esc(k)}" ${typeof v==='string'&&v.length<80?'rows="1"':'rows="3"'}>${esc(v)}</textarea>
+      <textarea data-key="${esc(k)}" ${k==="chars"?"rows=\"6\"":(typeof v==="string"&&v.length<80?"rows=\"1\"":"rows=\"3\"")}>${esc(v)}</textarea>
       <div class="fnote">改动后点上方「保存到工程」</div></div>`).join('')||'<div class="empty">无可编辑属性</div>';
   $('fields').querySelectorAll('textarea[data-key]').forEach(t=>t.addEventListener('input',()=>{
     const arr=cfgItem.editor==='raw'?null:(cfgItem.editor==='record'?objOf()[Object.keys(objOf())[selectedIndex]]:arrOf()[selectedIndex]);
     if(!arr)return;
     const k=t.dataset.key,v=t.value;
+    // chars 是「一行一句」的多行文本，直接落成字符串数组（走 JSON.parse 会把整段当成一个元素）
+    if(k==='chars'){arr[k]=v.split('\n').map(x=>x.trim()).filter(Boolean);markDirty();return;}
     let val=v;
+    // 数值字段显式白名单：新填一个原本不存在的数值键（比如给技能补 count）也要落成 number，
+    // 否则存成字符串后运行端 "6"+0 会拼成 "60"
     try{if(v.trim().startsWith('{')||v.trim().startsWith('['))val=JSON.parse(v);
+      else if(NUM_KEYS.has(k)&&v.trim()!==''&&isFinite(Number(v)))val=Number(v);
       else if(obj&&typeof obj[k]==='number'&&isFinite(Number(v)))val=Number(v);}catch(e){}
     arr[k]=val;markDirty();
   }));

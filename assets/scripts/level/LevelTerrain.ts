@@ -291,9 +291,35 @@ export function terrainFromLevel(data: LevelData): LevelTerrainResult {
   widenTo(extract.layer, extract.x);
   widenTo(start.layer, start.x);
 
+  /* ---------- 人工边界覆盖（v45，搭建平台「楼体左右边界」拖出来的） ----------
+     放在最后一步：人工值必须压过上面所有自动计算（含 widenTo），
+     否则玩家拖到哪都会被安全放宽再改回去，白调。
+     数据是 [地形层, x0世界, x1世界]；只认一个合理的层号和正宽度，其余忽略。
+     walkBands 同步收一下 —— clampWalkX 是先按 band 夹、再按 limit 夹，
+     band 比 limit 宽的话 limit 仍然生效，但 band 更窄就会抢先，所以必须一起改。 */
+  const edges = Array.isArray(data.walkEdge) ? data.walkEdge : [];
+  let edgeUsed = 0;
+  for (const e of edges) {
+    if (!Array.isArray(e) || e.length < 3) continue;
+    const layer = Math.round(Number(e[0]));
+    const x0 = Number(e[1]), x1 = Number(e[2]);
+    if (!Number.isFinite(layer) || !Number.isFinite(x0) || !Number.isFinite(x1)) continue;
+    if (layer < 0 || layer > nLev || x1 - x0 < 40) continue;
+    const lim = walkLimits.find(w => w.layer === layer);
+    if (lim) { lim.x0 = x0; lim.x1 = x1; }
+    for (const b of walkBands) {
+      if (b.layer !== layer) continue;
+      const a = Math.max(b.x0, x0), z = Math.min(b.x1, x1);
+      if (z - a < 1) { b.x0 = (x0 + x1) / 2; b.x1 = (x0 + x1) / 2; }
+      else { b.x0 = a; b.x1 = z; }
+    }
+    edgeUsed++;
+  }
+
   console.log(`[Terrain][v45] ${data.id} 楼体外沿（角色中心可到的最外侧 x）：`
     + walkLimits.map(l => `层${l.layer}[${l.x0.toFixed(0)},${l.x1.toFixed(0)}]`).join(' · ')
-    + `　左内缩 = 半身${LEFT_INSET}（贴立柱）· 右内缩 = 墙厚${WT} + 半身${BODY_HALF} + 余量${EDGE_PAD}`);
+    + `　左内缩 = 半身${LEFT_INSET}（贴立柱）· 右内缩 = 墙厚${WT} + 半身${BODY_HALF} + 余量${EDGE_PAD}`
+    + (edgeUsed ? `　（其中 ${edgeUsed} 层用人工值 walkEdge）` : ''));
 
   const terrain: TerrainDef = {
     id: data.id,

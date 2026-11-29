@@ -180,6 +180,15 @@ export interface LevelData {
    * layer 是楼层索引（与 Terrain.floorLines 同序，0 = 最上层）。
    */
   artFg?: number[][];
+  /**
+   * 楼体左右边界覆盖：每项 [地形层, x0, x1]，x 是世界坐标（不是 uv）。
+   *
+   * v45 引入。默认边界由几何墙算（见 LevelTerrain 的 LEFT_INSET / RIGHT_INSET），
+   * 但底图是 AI 重绘的，柱子/外墙逐关、逐层都会飘几十像素，公式对不齐。
+   * 这里只列「人工改过」的层，没列的层继续走公式 —— 所以老关卡不用迁移。
+   * 地形层 1 = 顶层（与 TerrainDef.layer 同口径）。
+   */
+  walkEdge?: number[][];
 }
 
 /**

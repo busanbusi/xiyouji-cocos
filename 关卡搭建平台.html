@@ -436,6 +436,21 @@
             <span class="mini" id="fgStat">0 个</span>
           </div>
           <div id="fgList"></div>
+
+          <hr style="border:none;border-top:1px dashed #cbd2d9;margin:16px 0 12px">
+          <div class="hint">
+            <b>楼体左右边界（walkLimits）</b>：人物<b>中心</b>能走到的最外侧 x，逐层一条。
+            不改就是<b>自动</b>（游戏端按几何墙算：左 = 墙面 + 半身 16，贴着立柱内表面；
+            右 = 右墙面 − 72，其中 40 是留给底图重绘误差的余量）。<br>
+            底图是 AI 重绘的，柱子和几何墙常常差几十像素 —— 对不齐就
+            <b>点「◎ 显示边界」→ 拖线上的圆点</b>，或在下面直接填<b>世界坐标 x</b>（画布中央是 0，左负右正）。<br>
+            只有<b>拖过 / 填过</b>的层才写进 <code>walkEdge</code>，其余层继续自动。
+          </div>
+          <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">
+            <button id="btnWalk" title="在画布上显示逐层左右边界线（快捷键 B）">◎ 显示边界</button>
+            <button id="btnWalkReset">全部恢复自动</button>
+          </div>
+          <div id="walkList"></div>
         </div>
 
       </div>
@@ -1317,6 +1332,13 @@ function normalizeScene(raw){
     .filter(r => Array.isArray(r) && r.length >= 5 && r.slice(0, 5).every(n => typeof n === 'number' && isFinite(n)))
     .map(r => [r[0], r[1], r[2], r[3], Math.round(r[4])]);
 
+  /* 楼体左右边界覆盖（v45）：[地形层, x0世界, x1世界]。
+     没有这个字段的关卡 = 全部走自动公式，所以老数据不用迁移。 */
+  s.walkEdge = (Array.isArray(raw.walkEdge) ? raw.walkEdge : [])
+    .filter(r => Array.isArray(r) && r.length >= 3 && r.slice(0, 3).every(n => typeof n === 'number' && isFinite(n)))
+    .map(r => [Math.round(r[0]), Math.round(r[1]), Math.round(r[2])])
+    .filter(r => r[2] - r[0] >= 40);
+
   s.geoLock = raw.geoLock === true;
 
   s.entities = (Array.isArray(raw.entities) ? raw.entities : []).map(e => ({
@@ -1839,6 +1861,8 @@ function sceneToStored(s){
     artDoors: (s.artDoors || []).map(serDoor),
     // 遮挡遮罩：localStorage 里也要存，否则刷新页面就丢（工程 json 那份由 toLevelJSON 写）
     artFg: (s.artFg || []).map(r => [r[0], r[1], r[2], r[3], Math.round(r[4] || 0)]),
+    // 楼体边界覆盖：[地形层, x0, x1]（世界坐标），刷新页面不能丢
+    walkEdge: (s.walkEdge || []).map(r => [Math.round(r[0] || 0), Math.round(r[1] || 0), Math.round(r[2] || 0)]),
     roomArt: Object.assign({}, s.roomArt || {}),
     geoLock: s.geoLock === true,
     artBase: s.artBase || '',
@@ -1942,6 +1966,14 @@ function toLevelJSON(scene){
     artFg: (scene.artFg || [])
       .map(r => [round(r[0], 5), round(r[1], 5), round(r[2], 5), round(r[3], 5), Math.round(r[4] || 0)])
       .filter(r => r[2] > r[0] && r[3] > r[1] && r[4] >= 0 && r[4] < scene.layerCount),
+    /**
+     * 楼体左右边界覆盖（v45）：[地形层, x0, x1]，世界坐标。
+     * 游戏侧 LevelTerrain 默认按几何墙算，只有这里列出的层用人工值 ——
+     * 底图是 AI 重绘的，柱子位置逐关都会飘，公式对不齐就靠这个兜。
+     */
+    walkEdge: (scene.walkEdge || [])
+      .map(r => [Math.round(r[0] || 0), Math.round(r[1] || 0), Math.round(r[2] || 0)])
+      .filter(r => r[0] >= 1 && r[2] - r[1] >= 40),
     roomArt: Object.assign({}, scene.roomArt || {}),
     geoLock: scene.geoLock === true,
     /** 整关底图：一张铺满整关的图，Cocos 侧垫在所有箱体矢量之下 */
@@ -3428,6 +3460,41 @@ function renderSVG(scene, opts){
     s = s.replace(/<\/svg>\s*$/, fg + '</svg>');
   }
 
+  /* ⑬ 逐层左右边界（walkLimits）：只在开了「显示边界」时画。
+     和 ⑫ 一样必须插在 </svg> 之前。紫色 = 自定义、蓝色 = 自动值，
+     线的位置就是游戏里人物中心能到的最外侧 x，圆点可直接拖。 */
+  if (opts.showWalk === true){
+    const rows = walkRows();
+    if (rows.length){
+      let wk = '<g class="walklayer" style="pointer-events:auto">';
+      for (const r of rows){
+        const yb = M + r.g.oy + d;              // 本层地面线（前沿，z=1）
+        const yt = yb - r.g.bh;
+        const col = r.custom ? '#a832d6' : '#1f7ae0';
+        wk += '<rect x="' + R(r.cx0) + '" y="' + R(yt) + '" width="' + R(Math.max(2, r.cx1 - r.cx0)) +
+              '" height="' + R(r.g.bh) + '" fill="' + col + (r.custom ? '22' : '12') +
+              '" stroke="' + col + '" stroke-width="1" stroke-dasharray="7 5" opacity="0.9" ' +
+              'style="pointer-events:none"/>';
+        [['L', r.cx0], ['R', r.cx1]].forEach(([side, cx]) => {
+          wk += '<line x1="' + R(cx) + '" y1="' + R(yt) + '" x2="' + R(cx) + '" y2="' + R(yb) +
+                '" stroke="rgba(0,0,0,0.5)" stroke-width="3.4" style="pointer-events:none"/>';
+          wk += '<line x1="' + R(cx) + '" y1="' + R(yt) + '" x2="' + R(cx) + '" y2="' + R(yb) +
+                '" stroke="' + col + '" stroke-width="1.8" stroke-dasharray="6 4" style="pointer-events:none"/>';
+          [yt, yb].forEach(cy => {
+            wk += '<circle class="walkpt" data-t="' + r.t + '" data-side="' + side +
+                  '" cx="' + R(cx) + '" cy="' + R(cy) + '" r="6.5" fill="#fff" stroke="' + col +
+                  '" stroke-width="2.4" style="cursor:ew-resize"/>';
+          });
+        });
+        wk += '<text x="' + R(r.cx0 + 5) + '" y="' + R(yt + 13) + '" font-size="11" fill="' + col +
+              '" stroke="rgba(0,0,0,0.6)" stroke-width="2.6" paint-order="stroke" ' +
+              'style="pointer-events:none">层' + r.t + (r.custom ? ' 自定义' : ' 自动') + '</text>';
+      }
+      wk += '</g>';
+      s = s.replace(/<\/svg>\s*$/, wk + '</svg>');
+    }
+  }
+
   return { svg: s, w: totalW, h: totalH };
 }
 
@@ -4148,6 +4215,118 @@ function fgSuggestLayer(r){
   return best;
 }
 
+/* =====================================================================
+   4.7 楼体左右边界（walkLimits 覆盖）
+   =====================================================================
+   游戏侧 LevelTerrain.ts 每层算一对「角色中心能走到的最外侧 x」：
+     左 = 墙面 xF + 半身 16            （贴着底下那根立柱的内表面）
+     右 = 右墙面 − (墙厚 22 + 半身 16 + 余量 40)
+   余量只给右侧：底图右墙比几何墙画得靠里（实测 66~81px），左侧几乎重合。
+   但底图是 AI 重绘的，每关、每层的墙位都会飘，光靠公式对不齐 ——
+   所以这里把边界做成可拖的对象，只有「拖过 / 填过」的层才写 walkEdge，
+   没写的层继续用上面的自动值，游戏端一行都不用改。
+
+   数据：[地形层, x0, x1]，层号 1 = 顶层（和 TerrainDef.layer 同口径），x 用世界坐标。
+   ------------------------------------------------------------------- */
+const WALK_BODY  = 16;     // ⚠ 必须与 LevelTerrain.ts 的 BODY_HALF 一致
+const WALK_PAD   = 40;     // ⚠ 必须与 LevelTerrain.ts 的 EDGE_PAD 一致
+const WALK_STAND = 0.5;    // ⚠ 必须与 LevelBoxLayout.ts 的 STAND_Z 一致
+let walkDrag = null;       // {t, side, x0, x1}：拖动中原地改数据，松手才落盘
+
+/** 画布上是否显示边界线（只影响观感，不进数据 / 不进导出图） */
+function walkOn(){ return store.ui.walkOn === true; }
+function walkArr(){
+  if (!scene) return [];
+  if (!Array.isArray(scene.walkEdge)) scene.walkEdge = [];
+  return scene.walkEdge;
+}
+function walkOf(t){
+  return walkArr().find(e => Array.isArray(e) && (e[0] | 0) === (t | 0)) || null;
+}
+/**
+ * 每层的「自动值 / 生效值」，全部换算成世界 x。
+ * 画布 x → 世界 x：**减半个画布宽**。
+ *   pj 里画布 x = shift + off + x − z·d，而 shift = M − minX、totalW = maxX − minX + 2M，
+ *   所以画布中心 = totalW/2 正好对应世界 0（推导见 renderSVG 的 pj / totalW 定义）。
+ * 墙面在站立平面上的画布 x = shift + off − STAND_Z·d + WT/2
+ *   （pj 给的是墙厚中线，+WT/2 才到墙面；游戏侧 standOff 补的是同一个 WT/2）。
+ */
+function walkRows(){
+  const c = LAST_CANVAS;
+  if (!c || !c.layers || !c.layers.length || !scene) return [];
+  const WT = (scene.box && scene.box.wallThickness) | 0 || 22;
+  const nL = c.layers.length;
+  const out = [];
+  for (const g of c.layers){
+    const t = nL - g.userR;                       // userR 0 = 最底层 → 地形层 nL
+    const faceL = c.shift + g.off - WALK_STAND * c.d + WT / 2;
+    const faceR = c.shift + g.off + g.total - WALK_STAND * c.d + WT / 2;
+    const autoL = Math.round(faceL + WALK_BODY - c.w / 2);
+    const autoR = Math.round(faceR - (WT + WALK_BODY + WALK_PAD) - c.w / 2);
+    const ov = walkOf(t);
+    const x0 = ov ? Math.round(Number(ov[1])) : autoL;
+    const x1 = ov ? Math.round(Number(ov[2])) : autoR;
+    out.push({ t, g, autoL, autoR, x0, x1, custom: !!ov,
+               cx0: x0 + c.w / 2, cx1: x1 + c.w / 2 });
+  }
+  out.sort((a, b) => a.t - b.t);
+  return out;
+}
+/** 写 / 改某一层的边界（世界 x）。x1 <= x0 会被拒掉，免得人卡死在一条线上 */
+function setWalkEdge(t, x0, x1, quiet){
+  const a = Math.round(Number(x0)), b = Math.round(Number(x1));
+  if (!isFinite(a) || !isFinite(b) || b - a < 40){
+    if (!quiet) toast('右边界要比左边界大 40 像素以上');
+    return false;
+  }
+  const arr = walkArr();
+  const i = arr.findIndex(e => Array.isArray(e) && (e[0] | 0) === (t | 0));
+  const rec = [t | 0, a, b];
+  if (i >= 0) arr[i] = rec; else arr.push(rec);
+  if (!quiet){ renderWalk(); renderCanvas(); markDirty(); }
+  return true;
+}
+function delWalkEdge(t){
+  const arr = walkArr();
+  const i = arr.findIndex(e => Array.isArray(e) && (e[0] | 0) === (t | 0));
+  if (i >= 0) arr.splice(i, 1);
+  renderWalk(); renderCanvas(); markDirty();
+}
+
+function renderWalk(){
+  const box = $('#walkList');
+  if (!box) return;
+  box.innerHTML = '';
+  const rows = walkRows();
+  if (!rows.length){
+    box.innerHTML = '<div class="hint">还没有几何数据 —— 先让画布出图，再回来调边界。</div>';
+    return;
+  }
+  const inputCss = 'width:74px;font:inherit;font-size:12px;padding:3px 6px;' +
+                   'border:1px solid #cbd2d9;border-radius:5px;text-align:right';
+  rows.forEach(r => {
+    const line = document.createElement('div');
+    line.className = 'row';
+    line.style.cssText = 'align-items:center;gap:6px;margin-bottom:6px';
+    line.innerHTML =
+      '<span class="mini" style="width:52px">层 ' + r.t + '</span>' +
+      '<input id="wkL' + r.t + '" value="' + r.x0 + '" title="左边界（世界 x）" style="' + inputCss + '">' +
+      '<span class="mini">→</span>' +
+      '<input id="wkR' + r.t + '" value="' + r.x1 + '" title="右边界（世界 x）" style="' + inputCss + '">' +
+      (r.custom ? '<button id="wkB' + r.t + '" title="删掉这一层的自定义，回到公式值">恢复自动</button>'
+                : '<span class="mini" style="color:#8a94a0">自动</span>');
+    box.appendChild(line);
+    const put = () => {
+      const a = $('#wkL' + r.t), b = $('#wkR' + r.t);
+      if (!a || !b) return;
+      if (!setWalkEdge(r.t, a.value, b.value)){ a.value = r.x0; b.value = r.x1; }
+    };
+    $('#wkL' + r.t).addEventListener('change', put);
+    $('#wkR' + r.t).addEventListener('change', put);
+    if (r.custom) $('#wkB' + r.t).addEventListener('click', () => delWalkEdge(r.t));
+  });
+}
+
 function renderFg(){
   const box = $('#fgList');
   if (!box) return;
@@ -4329,7 +4508,7 @@ function renderCanvas(){
      哪个是门角、哪个是遮罩手柄。关掉「▦ 遮挡」点位自动回来，偏好没被改。 */
   const out = renderSVG(scene, { showEntities: true,
                                  showMarks: store.ui.showMarks === true && !fgOn(),
-                                 showFx: true, showFg: fgOn() });
+                                 showFx: true, showFg: fgOn(), showWalk: walkOn() });
   curSize = { w: out.w, h: out.h };
   const z = (+el.zoom.value || 100) / 100;
   el.stage.innerHTML = out.svg;
@@ -4343,6 +4522,9 @@ function renderCanvas(){
     el.stage.style.height = (out.h * z) + 'px';
   }
   el.zoomv.textContent = el.zoom.value + '%';
+  /* 边界面板跟着画布一起刷（几何/缩放变了，自动值也会变）。
+     拖动过程中跳过：那时候每帧重建 DOM 会把正在拖的手柄抢掉。 */
+  if (typeof renderWalk === 'function' && !walkDrag) renderWalk();
 }
 
 /** 后台补采已有贴图的边色；采完一次重画即可（渲染时拿不到就先用兜底色） */
@@ -5712,6 +5894,70 @@ function bindTopbar(){
     renderFg();
     markDirty();
     if (wasNew && r) toast('已加遮挡框 · 第 ' + (r[4] + 1) + ' 层（位置不对可直接拖，或删了重画）');
+  });
+
+  /* ── 楼体左右边界（walkLimits）：显示开关 + 拖线上的圆点 ──
+     拖动只改内存里的 walkEdge，松手才 markDirty（和遮挡框一致）。 */
+  const syncWalkBtn = () => {
+    const b = $('#btnWalk');
+    if (b) b.classList.toggle('primary', walkOn());
+  };
+  if ($('#btnWalk')){
+    $('#btnWalk').addEventListener('click', () => {
+      store.ui.walkOn = !walkOn();
+      syncWalkBtn(); renderCanvas();
+      if (walkOn()) toast('拖动紫色 / 蓝色线上的圆点，就能改这一层的左右边界');
+    });
+  }
+  if ($('#btnWalkReset')){
+    $('#btnWalkReset').addEventListener('click', () => {
+      if (!walkArr().length){ toast('这一关没有自定义边界'); return; }
+      walkArr().length = 0;
+      renderWalk(); renderCanvas(); markDirty();
+      toast('已恢复自动边界（按几何墙算）');
+    });
+  }
+  syncWalkBtn();
+
+  el.stage.addEventListener('pointerdown', (ev) => {
+    if (!walkOn() || !scene) return;
+    const t = ev.target;
+    if (!t || !t.classList || !t.classList.contains('walkpt')) return;
+    const layer = +(t.getAttribute('data-t'));
+    const side = t.getAttribute('data-side');
+    const row = walkRows().find(r => r.t === layer);
+    if (!row) return;
+    walkDrag = { t: layer, side: side, x0: row.x0, x1: row.x1 };
+    suppressClick = true;
+    ev.preventDefault();
+    try { el.stage.setPointerCapture(ev.pointerId); } catch (e){}
+  });
+  document.addEventListener('pointermove', (ev) => {
+    if (!walkDrag || !scene || !LAST_CANVAS) return;
+    const xy = svgXY(ev);
+    if (!xy) return;
+    /* 画布 x → 世界 x：减半个画布宽（推导见 walkRows 的注释） */
+    const wx = Math.round(xy[0] - LAST_CANVAS.w / 2);
+    if (walkDrag.side === 'L') walkDrag.x0 = Math.min(wx, walkDrag.x1 - 40);
+    else                       walkDrag.x1 = Math.max(wx, walkDrag.x0 + 40);
+    setWalkEdge(walkDrag.t, walkDrag.x0, walkDrag.x1, true);   // quiet：不重建面板
+    renderCanvas();
+  });
+  document.addEventListener('pointerup', () => {
+    if (!walkDrag) return;
+    const d = walkDrag;
+    walkDrag = null;
+    renderWalk();
+    markDirty();
+    toast('第 ' + d.t + ' 层边界：' + Math.round(d.x0) + ' → ' + Math.round(d.x1));
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'b' && ev.key !== 'B') return;
+    const t = ev.target;
+    if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if (!$('#btnWalk')) return;
+    $('#btnWalk').click();
   });
 
   /* 方向键微调 / Delete 删除 / Esc 取消选中：只在遮罩层开着的时候抢这些键 */

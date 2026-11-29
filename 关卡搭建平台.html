@@ -1266,7 +1266,9 @@ function normalizeScene(raw){
       // pos 语义换过：老数据里的 in/out 表示纵深，现在只表示「靠哪面墙」，统一归到左墙
       pos: (st.pos === 'mid' || st.pos === 'right') ? st.pos : 'left',
       width: st.width == null ? null : clampNum(st.width, 22, 64, 30),
-      steps: st.steps == null ? null : clampInt(st.steps, 4, 16, 8)
+      steps: st.steps == null ? null : clampInt(st.steps, 4, 16, 8),
+      // v47：横向微调（世界像素），对不准底图的梯子就填几像素推过去
+      dx: st.dx == null ? 0 : clampInt(st.dx, -240, 240, 0)
     };
   });
 
@@ -1348,6 +1350,9 @@ function normalizeScene(raw){
     room: clampInt(e.room, 0, 9, 0),
     u: clampNum(e.u, 0, 1, 0.5),
     v: clampNum(e.v, 0, 1, 0.5),
+    // v47：以前这里把 onRoof 丢了 → 撤离点每存一次就掉回「第 2 层」，
+    // 屋顶上的搜索点 / 敌人也没法表示。屋顶 = 该层正上方那块板。
+    onRoof: e.onRoof === true,
     label: typeof e.label === 'string' ? e.label : ''
   }));
 
@@ -1852,7 +1857,7 @@ function sceneToStored(s){
       doorHeights: (L.doorHeights || []).slice(),
       doorStyles: (L.doorStyles || []).slice()
     })),
-    stairs: s.stairs.map(st => ({ id: st.id, r: st.r, i: st.i, j: st.j, dir: st.dir, pos: st.pos, width: st.width, steps: st.steps })),
+    stairs: s.stairs.map(st => ({ id: st.id, r: st.r, i: st.i, j: st.j, dir: st.dir, pos: st.pos, width: st.width, steps: st.steps, dx: st.dx || 0 })),
     entities: s.entities.map(e => ({ id: e.id, type: e.type, layer: e.layer, room: e.room, u: e.u, v: e.v, label: e.label })),
     leafArt: s.leafArt || '',
     artFit: { scale: s.artFit && s.artFit.scale != null ? s.artFit.scale : 1,
@@ -1918,7 +1923,9 @@ function toLevelJSON(scene){
       r: st.r, i: st.i, j: st.j, roof: !!st.roof,
       dir: st.dir, pos: st.pos,
       width: st.width == null ? scene.box.stairWidth : st.width,
-      steps: st.steps == null ? scene.box.stairSteps : st.steps
+      steps: st.steps == null ? scene.box.stairSteps : st.steps,
+      // 横向微调：底图里的梯子位置和公式算的对不上时，用它推几像素
+      dx: Math.round(st.dx || 0)
     }));
   const entities = scene.entities
     .filter(e => e.layer < scene.layerCount)
@@ -2418,6 +2425,12 @@ function renderSVG(scene, opts){
       // 实体梯段实在塞不进去（段太窄 / 怎么摆都压住楼下的口）→ 就地改成梯子，绝不把路堵死
       if (blocked || run < SIDE_MIN) layoutMid();
     }
+
+    /* v47：人工横向微调（stair.dx，世界像素）。公式只保证「不挡墙 / 不压楼下洞口」，
+       但底图是 AI 重绘的，梯子画在哪根柱子旁边逐关都不一样 —— 对不准就靠这个推几像素。
+       和 LevelBoxLayout 同一处、同一顺序（ux0 和洞口一起走），两边画出来才不会打架。 */
+    const sdx = Number(st.dx) || 0;
+    if (sdx){ ux0 += sdx; holeA += sdx; holeB += sdx; }
 
     /* 洞口：绝对 x → 夹到上层开口里（夹不住就整块不开洞，绝不挖穿墙）。
        实体梯段挤在窄缝里时会落在上层墙根上、开不出洞 → 这种情况改梯子（梯子能贴着缝放）。 */
@@ -3048,16 +3061,23 @@ function renderSVG(scene, opts){
       }
     }
     for (const e of scene.entities){
+      /* v47：屋顶实体（onRoof）也画出来 —— 屋顶没有房间，u 沿整块屋面走，
+         高度抬一个层高到屋面（和撤离点同一个口径）。 */
       const g = byUser[e.layer];
-      if (!g || e.room >= g.n) continue;
+      if (!g) continue;
+      const onRoof = e.onRoof === true;
+      if (!onRoof && e.room >= g.n) continue;
       if (e.type === 'spot' && !showSpots) continue;
       let rx = 0; for (let k = 0; k < e.room; k++) rx += g.ws[k];
+      /* u/v 仍按「该层第几间」算（和撤离点同一口径），只是高度抬到屋面 ——
+         这样同一个 u 在「层内」和「屋顶」指的是同一根柱子附近，不会挪一整间。 */
       const ex = rx + e.u * g.ws[e.room];
+      const yb = onRoof ? g.bh : 0;         // 屋面板在你所指那层的正上方
       if (e.type === 'spot'){
         // 搜索点：画成和游戏里同尺寸的圈（半径 15），圆心在「头顶高度」，
         // 再从地板拉一条虚线下来 —— 摆的时候一眼就能看出人头顶会不会碰到
-        const pc = pj(g, ex, SPOT_HEAD_Y, e.v);
-        const pf = pj(g, ex, 0, e.v);
+        const pc = pj(g, ex, yb + SPOT_HEAD_Y, e.v);
+        const pf = pj(g, ex, yb, e.v);
         s += LN(pf, pc, '#3b8f8f', 1, 0.55);
         // 光晕预览（对齐游戏里 SpotFx 的 2D 粒子）：外圈柔光呼吸 + 上升光点。
         // 只影响编辑器观感，不进数据、不进导出图（导出走 opts.showEntities:false）。
@@ -3799,6 +3819,21 @@ function renderStairs(){
       })();
 
     const q = (c) => card.querySelector('.' + c);
+    /* v47 横向微调：底图里的梯子画在别处时，用它把画出来的梯子推过去对齐。
+       正 = 往右，单位世界像素；梯子和楼板洞口一起走。 */
+    if (q('pos')){
+      const dxIn = document.createElement('div');
+      dxIn.style.cssText = 'font-size:11.5px;color:#5b6672;display:flex;align-items:center;gap:4px;margin-top:4px';
+      dxIn.innerHTML = '横向微调 <input class="dx" type="number" step="1" min="-240" max="240" value="' +
+        Math.round(st.dx || 0) + '" style="width:64px;font:inherit;font-size:12px;padding:2px 5px;' +
+        'border:1px solid #cbd2d9;border-radius:5px;text-align:right"> px' +
+        '<span class="mini" style="color:#8a94a0">（底图梯子和画的对不上时用）</span>';
+      q('pos').parentNode.parentNode.appendChild(dxIn);
+      q('dx').addEventListener('change', () => {
+        st.dx = Math.max(-240, Math.min(240, Math.round(Number(q('dx').value) || 0)));
+        renderAll(false); markDirty();
+      });
+    }
     q('lo').addEventListener('change', () => {
       st.r = +q('lo').value;
       st.roof = st.r === scene.layerCount - 1;    // 落在顶层 = 这一段是"上屋顶"
@@ -4053,6 +4088,9 @@ function renderEnts(){
     for (let r = 0; r < scene.layerCount; r++){
       layerOpt += '<option value="' + r + '"' + (r === e.layer ? ' selected' : '') + '>第 ' + (r + 1) + ' 层</option>';
     }
+    /* 屋顶不是一层，而是「这一层正上方那块板」（游戏侧是地形层 0、撤离就在那）。
+       勾上「屋顶」后 u 沿整块屋面 0→1 走，没有「第几间」。 */
+    const onRoof = e.onRoof === true;
     const n = roomCount(e.layer);
     for (let i = 0; i < Math.max(1, n); i++){
       roomOpt += '<option value="' + i + '"' + (i === e.room ? ' selected' : '') + '>' + (i + 1) + '</option>';
@@ -4062,6 +4100,8 @@ function renderEnts(){
         '<button class="delbtn" data-del="' + idx + '">删除</button></div>' +
       '<div style="font-size:11.5px;color:#5b6672;display:flex;align-items:center;gap:4px;flex-wrap:wrap">' +
         '<select class="ly">' + layerOpt + '</select> 第 <select class="rm">' + roomOpt + '</select> 间' +
+        '<label class="mini" style="display:inline-flex;align-items:center;gap:3px;color:#3b6ea8">' +
+          '<input type="checkbox" class="rf"' + (onRoof ? ' checked' : '') + '>屋顶（板顶）</label>' +
         ' u <input type="number" class="u" min="0" max="1" step="0.05" value="' + e.u + '" style="width:52px">' +
         ' v <input type="number" class="v" min="0" max="1" step="0.05" value="' + e.v + '" style="width:52px">' +
         (e.type === 'spot' ? '<span class="mini" style="width:100%;color:#3b8f8f">v=0.5 正对人物头顶，往 0/1 各偏 ±22px</span>' : '') +
@@ -4072,7 +4112,11 @@ function renderEnts(){
       e.room = Math.min(e.room, Math.max(0, roomCount(e.layer) - 1));
       renderEnts(); renderAll(false); markDirty();
     });
-    q('rm').addEventListener('change', () => { e.room = +q('rm').value; renderAll(false); markDirty(); });
+    if (q('rm')) q('rm').addEventListener('change', () => { e.room = +q('rm').value; renderAll(false); markDirty(); });
+    if (q('rf')) q('rf').addEventListener('change', () => {
+      e.onRoof = q('rf').checked;
+      renderEnts(); renderAll(false); markDirty();
+    });
     q('u').addEventListener('input', () => { e.u = clampNum(q('u').value, 0, 1, 0.5); renderAll(false); markDirty(); });
     q('v').addEventListener('input', () => { e.v = clampNum(q('v').value, 0, 1, 0.5); renderAll(false); markDirty(); });
     card.querySelector('[data-del]').addEventListener('click', () => {

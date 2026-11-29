@@ -176,7 +176,18 @@ export class AutoCombat {
     s.wave++;
     // v38g：原先每波 2~8 只太稀疏；提高到 5~12 只，截图里的围攻压迫感才成立。
     const n = Math.min(12, 5 + Math.floor(s.hazard / 18) + extra);
-    for (let i = 0; i < n; i++) this.makeEnemy(false);
+    /* v47：关卡里配了「敌人出生点」就用它当锚点。
+       只取玩家当前层的锚点 —— 跨层投放会让整波怪从楼上慢慢爬下来，节奏反而变空；
+       本层没配锚点就退回「玩家两侧随机」，和旧版完全一致。 */
+    const anchors = (this.trial.terrain.enemySlots || []).filter(a => a.layer === s.layer);
+    for (let i = 0; i < n; i++) {
+      if (anchors.length) {
+        const a = anchors[(s.wave + i) % anchors.length];
+        this.makeEnemy(false, { x: a.x + (this.rnd() - 0.5) * 16, layer: s.layer });
+      } else {
+        this.makeEnemy(false);
+      }
+    }
     return n;
   }
 

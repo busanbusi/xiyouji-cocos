@@ -171,8 +171,22 @@ export function terrainFromLevel(data: LevelData): LevelTerrainResult {
   const roomOf = (t: number, i: number) => rooms.find(r => r.layer === t && r.id === 'L' + t + 'R' + i);
 
   const spotEnts = data.entities.filter(e => e.type === 'spot');
+  /* 屋顶（地形层 0）：实体用 onRoof 标记，挂在某一层的某一间「正上方那块板」上。
+     u/v 仍按该层的房间算（和撤离点同一口径）—— 同一个 u 在层内和屋顶指的是同一根柱子附近，
+     换层不会挪一整间。屋顶只有顶层的footprint，所以一律按顶层几何取 x。 */
+  const topLayerGeo = geo.layers[nLev - 1];
+  const roofX = (room: number, u: number, v: number): number => {
+    let ax = 0;
+    for (let k = 0; k < Math.min(room, topLayerGeo.n); k++) ax += topLayerGeo.ws[k];
+    const w = topLayerGeo.ws[Math.min(room, topLayerGeo.n - 1)] || topLayerGeo.total;
+    return topLayerGeo.off + ax + u * w + geo.ox - v * d;
+  };
   if (spotEnts.length) {
     for (const e of spotEnts) {
+      if (e.onRoof) {
+        spotSlots.push({ x: roofX(e.room, e.u, e.v), y: floorOf(0) + SPOT_HEAD, layer: 0 });
+        continue;
+      }
       const t = layerToTerrain[Math.min(e.layer, nLev - 1)];
       const r = roomOf(t, e.room);
       if (!r) continue;
@@ -198,6 +212,23 @@ export function terrainFromLevel(data: LevelData): LevelTerrainResult {
       if (!r) continue;
       spotSlots.push({ x: r.x, y: floorOf(r.layer) + SPOT_HEAD, layer: r.layer });
     }
+  }
+
+  /* ---------- 敌人出生点（搭建平台「事件点 → 敌人」） ----------
+     只做锚点，不改刷怪节奏：AutoCombat 在有锚点的层优先按它们落位，
+     没有锚点的层保持「玩家两侧随机」。没配就是空数组，行为与旧版一致。
+     y 一律取本层站立线（怪站在地板上，不像搜索点那样挂头顶）。 */
+  const enemySlots: NonNullable<TerrainDef['enemySlots']> = [];
+  for (const e of data.entities) {
+    if (e.type !== 'enemy') continue;
+    if (e.onRoof) {
+      enemySlots.push({ x: roofX(e.room, e.u, e.v), y: floorOf(0), layer: 0 });
+      continue;
+    }
+    const t = layerToTerrain[Math.min(e.layer, nLev - 1)];
+    const r = roomOf(t, e.room);
+    if (!r) continue;
+    enemySlots.push({ x: r.x + (e.u - 0.5) * r.w, y: floorOf(t), layer: t });
   }
 
   /* ---------- 可走区间（横向边界） ----------
@@ -340,6 +371,7 @@ export function terrainFromLevel(data: LevelData): LevelTerrainResult {
     extract,
     start,
     spotSlots,
+    enemySlots,
     cliffs: [],
     walkBands,
     walkLimits

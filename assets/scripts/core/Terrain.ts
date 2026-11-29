@@ -112,6 +112,12 @@ export interface TerrainDef {
   extract: { x: number; y: number; radius: number; layer: number };
   start: { x: number; y: number; layer: number };
   spotSlots: TerrainSpotSlot[];
+  /**
+   * 敌人出生点（搭建平台「事件点 → 敌人」）。
+   * v47 引入：关卡里配了就用它们当刷怪锚点（只取玩家当前所在层的，
+   * 没有锚点的那层继续用「玩家两侧随机」的老逻辑，避免整波怪全挤在别层）。
+   */
+  enemySlots?: TerrainSpotSlot[];
   cliffs: Array<{ x: number; y: number; w: number; h: number }>;
   /**
    * 每层可走区间。箱体关卡「一间房 = 一屏」时，角色必须先被房间卡住 ——

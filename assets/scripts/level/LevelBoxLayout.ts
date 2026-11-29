@@ -503,6 +503,13 @@ export function buildGeometry(data: LevelData): LevelGeometry {
     let hres = mkHole();
     if (!hres && posUse !== 'mid') { layoutMid(); hres = mkHole(); }
 
+    /* v47：人工横向微调（stair.dx，世界像素）。
+       公式只能保证「不挡墙 / 不压楼下洞口」，但底图是 AI 重绘的，梯子画在哪根柱子旁边
+       逐关都不一样 —— 实机就是「我画的梯子和贴图里的梯子差半个身位」。
+       dx 一起推 ux0 和洞口，保证梯子和洞一起走，不会一个动一个不动。 */
+    const sdx = Number((st as any).dx) || 0;
+    if (sdx) { ux0 += sdx; holeA += sdx; holeB += sdx; }
+
     let hz0: number, hz1: number;
     if (posUse === 'mid') {
       /**

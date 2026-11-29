@@ -13,9 +13,10 @@ import { bossNameOf } from './Bestiary';
  *
  * 地形不再是固定的 3 层 × 2 房间对称全景：每难按 terrain.json 选一张非对称大地图，
  * 世界尺寸远大于视口，镜头跟随主角逐段探索；房间名、梯子位置、封门、撤离点都来自模板。
- * 搜索点按模板给出的 8 个槽位落位，顺序固定为：
- *   必需物 ×3 → 剧情动作 → 开门功德 → 法器 → 撤离层功德 ×2。
- * 前 6 个槽位一定在封门之前可达，避免解锁死锁。
+ * 搜索点按地形给出的槽位落位，奖励种类顺序固定为：
+ *   必需物 ×3 → 剧情动作 → 开门功德 → 法器 → 撤离层功德 ×2（超出 8 个的按这 8 条循环）。
+ * v47 起槽位数量由关卡数据决定（平台上放几个就是几个），并先按「离出生层近」排序，
+ * 保证前几个不需要开封门就能走到，避免解锁死锁。
  */
 
 /** 12 个任务动词 → 战斗内那一条「剧情动作」 */
@@ -71,8 +72,26 @@ export function buildBattleTrial(id: number, spec: TrialSpec | null): TrialRunti
     { type: 'supply', value: 90, quality: 'common', glyph: '药' }
   ];
 
-  const spots: SpotDef[] = kinds.map((k, i) => {
-    const slot = terrain.spotSlots[i] ?? terrain.spotSlots[terrain.spotSlots.length - 1];
+  /**
+   * 搜索点数量由**关卡数据**决定（搭建平台里放了几个 spot 就生成几个），
+   * 奖励种类按上面 8 条一轮循环。
+   *
+   * v47：旧版把 kinds 的长度（固定 8）当成搜索点数量，`terrain.spotSlots[i]` 只取前 8 条 ——
+   * 而槽位顺序就是实体顺序，玩家在第 2/3 层摆的点经常一条都排不进前 8，
+   * 实机看着就是「另一层一个搜索点都没有」。
+   *
+   * 排序（重要）：先「不需要开封门就能走到」的层，再按离出生点近的。
+   * 前 3 个是必需物、第 5 个是开门用的功德 —— 它们要是落在封门（上屋顶那道梯子）
+   * 的另一侧，这局就死锁了。屋顶（层 0）排在最后：那是开封门之后才去的地方。
+   */
+  const startL = terrain.start.layer;
+  const reachRank = (s: { layer: number; x: number }): number =>
+    (s.layer === 0 ? 1000 : 0) + Math.abs(s.layer - startL) * 100;
+  const slots = terrain.spotSlots.slice().sort((a, b) =>
+    reachRank(a) - reachRank(b) || Math.abs(a.x - terrain.start.x) - Math.abs(b.x - terrain.start.x));
+
+  const spots: SpotDef[] = slots.map((slot, i) => {
+    const k = kinds[i % kinds.length];
     const label = k.type === 'objective'
       ? (labels[i % labels.length] || `信物 ${i + 1}`)
       : k.type === 'action' ? actionName : k.type === 'artifact' ? '法器'

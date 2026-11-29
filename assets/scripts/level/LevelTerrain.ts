@@ -22,7 +22,7 @@
 import type { LevelData } from './LevelTypes';
 import { buildGeometry, STAND_Z } from './LevelBoxLayout';
 import type { LayerGeo, LevelGeometry } from './LevelBoxLayout';
-import type { TerrainDef, TerrainRoom, TerrainLadder, WalkBand } from '../core/Terrain';
+import type { TerrainDef, TerrainRoom, TerrainLadder, WalkBand, WalkLimit } from '../core/Terrain';
 import { BattleLayout } from '../core/ThemeTokens';
 
 /** 角色站立线纵深：与绘制侧判前后遮挡用的是同一个常量，从几何内核转出 */
@@ -251,6 +251,47 @@ export function terrainFromLevel(data: LevelData): LevelTerrainResult {
     x1: standOff(roofG, roofG.total) - insetAt(roofG, roofG.total)
   });
 
+  /* ---------- 每层楼体左右外沿（硬边界） ----------
+     上面那套 walkBands 解决的是「房间之间通不通」，但它在两种情况下会把边界让开：
+       · 某层一段区间都不存在（数据缺层 / 层级错位）→ clampWalkX 退回整幅 worldW；
+       · 底图是照几何重绘的，画出来的外墙常常比几何墙偏里几十像素，
+         只内缩「半身宽」会让人物压到画出来的墙上（看着就是「走出墙外了」）。
+     所以这里再单独算一份逐层外沿：外墙内表面再往里退 BODY_HALF + EDGE_PAD。
+     EDGE_PAD 就是留给重绘误差的余量 —— 第一难实测底图中层右墙比几何墙偏里约 60px、
+     底层约 30px，取 40 能让三层都停在画出来的墙里面。 */
+  const EDGE_PAD = 40;
+  const walkLimits: WalkLimit[] = [];
+  const outerInset = WT + BODY_HALF + EDGE_PAD;
+  const pushLimit = (layer: number, g: LayerGeo): void => {
+    // 先按「墙厚 + 半身 + 余量」收；万一这一层窄到收完没地方站（< 140px），
+    // 就退回只收「墙厚 + 半身」，绝不把人挤成一条线
+    let x0 = standOff(g, 0) + outerInset;
+    let x1 = standOff(g, g.total) - outerInset;
+    if (x1 - x0 < 140) {
+      x0 = standOff(g, 0) + WT + BODY_HALF;
+      x1 = standOff(g, g.total) - WT - BODY_HALF;
+    }
+    walkLimits.push(x1 > x0 ? { layer, x0, x1 } : { layer, x0: (x0 + x1) / 2, x1: (x0 + x1) / 2 });
+  };
+  for (let t = 1; t <= nLev; t++) pushLimit(t, geo.layers[terrainToLayer[t]]);
+  pushLimit(0, roofG);
+
+  /* 安全检查：这一层如果有搜索点 / 撤离点 / 出生点正好压在外沿外面，就把外沿放宽到
+     刚好能站到它 —— 宁可那一段余量少一点，也绝不能让目标点变成走不到的死角。 */
+  const widenTo = (layer: number, x: number): void => {
+    const l = walkLimits.find(w => w.layer === layer);
+    if (!l || !Number.isFinite(x)) return;
+    if (x < l.x0) l.x0 = x;
+    if (x > l.x1) l.x1 = x;
+  };
+  for (const s of spotSlots) widenTo(s.layer, s.x);
+  widenTo(extract.layer, extract.x);
+  widenTo(start.layer, start.x);
+
+  console.log(`[Terrain][v42] ${data.id} 楼体外沿（角色中心可到的最外侧 x）：`
+    + walkLimits.map(l => `层${l.layer}[${l.x0.toFixed(0)},${l.x1.toFixed(0)}]`).join(' · ')
+    + `　内缩 = 墙厚${WT} + 半身${BODY_HALF} + 余量${EDGE_PAD}`);
+
   const terrain: TerrainDef = {
     id: data.id,
     name: data.name,
@@ -271,7 +312,8 @@ export function terrainFromLevel(data: LevelData): LevelTerrainResult {
     start,
     spotSlots,
     cliffs: [],
-    walkBands
+    walkBands,
+    walkLimits
   };
 
   return { terrain, geo, layerToTerrain, terrainToLayer };

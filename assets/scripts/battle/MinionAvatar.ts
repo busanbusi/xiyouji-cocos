@@ -1,6 +1,6 @@
-import { Node, UITransform, Sprite, SpriteFrame, Color, Graphics, Label, resources, JsonAsset, Vec3 } from 'cc';
-import { HorizontalTextAlignment, VerticalTextAlignment } from 'cc';
+import { Node, UITransform, Sprite, SpriteFrame, Texture2D, Color, Graphics, resources, JsonAsset, Vec3 } from 'cc';
 import { hexColor } from '../core/ThemeTokens';
+import { EventBus } from '../core/EventBus';
 import { footPointOf } from './OcclusionSystem';
 
 /**
@@ -109,6 +109,40 @@ function frameIndex(name: string): number {
 }
 
 /**
+ * 取小兵的**静态立绘**（art/minions/<id>.png）。
+ *
+ * 三级兜底，因为「同一张图」在不同导入设置下会被打包成不同的子资源：
+ *   ① art/minions/<id>/spriteFrame —— sprite-frame 类型图片的标准路径；
+ *   ② art/minions/<id>（按 SpriteFrame 取）—— 让资源系统自己挑子资源；
+ *   ③ art/minions/<id>（按 Texture2D 取）后手工包一个 SpriteFrame ——
+ *      图片被当成纯贴图导入（没有 spriteFrame 子资源）时唯一能走通的路。
+ * 三级全灭才返回 null，由调用方画剪影占位并打一条诊断。
+ *
+ * v42：以前只试了 ①②，且失败时是**静默**的 —— 实机上就表现为「怪物全变成妖字占位」，
+ * 而控制台一句提示都没有，很难定位。现在每条路径都留痕。
+ */
+function loadStaticFrame(id: string, done: (sf: SpriteFrame | null) => void): void {
+  const base = `art/minions/${id}`;
+  resources.load(`${base}/spriteFrame`, SpriteFrame, (e1, sf1) => {
+    if (!e1 && sf1 instanceof SpriteFrame) { done(sf1); return; }
+    resources.load(base, SpriteFrame, (e2, sf2) => {
+      if (!e2 && sf2 instanceof SpriteFrame) { done(sf2); return; }
+      resources.load(base, Texture2D, (e3, tex) => {
+        if (e3 || !tex) { done(null); return; }
+        const sf = new SpriteFrame();
+        sf.texture = tex;
+        done(sf);
+      });
+    });
+  });
+}
+
+/** 同一类小兵只报一次「没图」，避免一屏 20 个怪刷 20 条同样的日志 */
+const warnedNoArt = new Set<string>();
+/** 断素材的提示 toast 一局只弹一次 */
+let toastShown = false;
+
+/**
  * 取某类小兵的序列帧；首次调用异步加载整目录（一次 loadDir），加载完回调所有等待者。
  * walk / attack 按文件名数字排序，保证与导出顺序一致。
  */
@@ -126,9 +160,15 @@ function ensureFrames(id: string, onReady: () => void): SeqFrames {
         const first = assets[0];
         if (first && first.rect && first.rect.height > 0) s!.frameH = first.rect.height;
         s!.state = 'ready';
+        if (s!.walk.length || s!.attack.length) {
+          console.log(`[MinionAvatar] ${id} 序列帧就绪：walk ${s!.walk.length} 帧 / attack ${s!.attack.length} 帧`);
+        } else {
+          // 目录在、但帧名对不上（不是 walk_XX / attack_XX）——兜底圆会一直在，必须说出来
+          console.warn(`[MinionAvatar] ${id} 序列帧目录里没找到 walk_* / attack_* 命名的帧，共 ${assets.length} 张`);
+        }
       } else {
         s!.state = 'failed';   // 断资源：调用方继续用程序化动画
-        console.warn('[MinionAvatar] 序列帧未加载，回退程序化动作', id, err);
+        console.warn(`[MinionAvatar] 序列帧未加载（${FRAME_ROOT}/${id}），回退程序化动作`, err);
       }
       const ls = s!.listeners.slice(); s!.listeners.length = 0;
       ls.forEach(fn => fn());
@@ -172,35 +212,33 @@ export class MinionAvatar {
     root.addComponent(UITransform).setContentSize(SRC_H, SRC_H);
     this.node = root;
 
-    // 兜底：深底圆 + 描边 + 字标。挂在独立子节点，真图到位后只隐藏它，不影响立绘层变换
+    // 兜底：深色剪影（腿 + 身体 + 头 + 主题色描边）。挂在独立子节点，真图到位后只隐藏它。
+    //
+    // v42：以前这里画的是「深色圆 + 一个妖字」，实机上一旦图没到，满屏都是「妖」，
+    // 玩家会以为这是玩法元素而不是占位。改成剪影后即使断图也只像「背光的怪」，
+    // 而且不会再被误认成文字。真正的诊断交给 console（见 warnNoArt）。
     const fb = new Node('MinionFallback');
     fb.setParent(root);
     const fbUt = fb.addComponent(UITransform);
     fbUt.setContentSize(SRC_H, SRC_H);
     fbUt.setAnchorPoint(0.5, 0);
-    // v38f：兜底层用的是 300px 源画布，字体/圆半径都按源尺寸算。
-    // 之前没乘 artK(45/300)，开局真图未到时会闪一个 fontSize=102 的巨大「妖」字。
-    // 这里和立绘层用同一个缩放，兜底一直保持小兵最终尺寸（约 45px 高）。
-    fb.setScale(this.artK, this.artK, 1);
+    fb.setScale(this.artK, this.artK, 1);   // 和立绘层同一缩放，兜底一直保持小兵最终尺寸
     const g = fb.addComponent(Graphics);
-    g.fillColor = hexColor('#3A2320');
-    g.circle(0, SRC_H / 2, SRC_H * 0.34);
+    const SILHOUETTE = new Color(26, 20, 19, 236);
+    const rim = hexColor(color);
+    rim.a = 210;
+    g.fillColor = SILHOUETTE;
+    g.strokeColor = rim;
+    g.lineWidth = 7;
+    // 腿
+    g.rect(-46, 8, 28, 62);
+    g.rect(18, 8, 28, 62);
+    // 身体
+    g.ellipse(0, 108, 62, 58);
+    // 头
+    g.circle(2, 205, 46);
     g.fill();
-    g.lineWidth = 5;
-    g.strokeColor = hexColor(color);
-    g.circle(0, SRC_H / 2, SRC_H * 0.34);
     g.stroke();
-    const lb = new Node('Glyph');
-    lb.setParent(fb);
-    lb.addComponent(UITransform).setContentSize(SRC_H, SRC_H);
-    lb.setPosition(0, SRC_H / 2, 0);
-    const label = lb.addComponent(Label);
-    label.string = glyph || '妖';
-    label.fontSize = Math.round(SRC_H * 0.34);
-    label.lineHeight = Math.round(SRC_H * 0.4);
-    label.color = hexColor(color);
-    label.horizontalAlign = HorizontalTextAlignment.CENTER;
-    label.verticalAlign = VerticalTextAlignment.CENTER;
     this.fallback = fb;
 
     // 立绘层：脚底对齐，CUSTOM + 逐帧 setContentSize（3.8 没有 SizeMode.ORIGINAL）
@@ -213,13 +251,9 @@ export class MinionAvatar {
     this.spr.sizeMode = Sprite.SizeMode.CUSTOM;
     this.spr.color = new Color(255, 255, 255, 255);
 
-    // 双路径兜底：不同导入方式可能落在带 / 不带 spriteFrame 的路径
-    const base = `art/minions/${minionId}`;
-    resources.load(`${base}/spriteFrame`, SpriteFrame, (err, sf) => {
-      if (!err && sf) { this.useFrame(sf); return; }
-      resources.load(base, SpriteFrame, (err2, sf2) => {
-        if (!err2 && sf2) this.useFrame(sf2);
-      });
+    loadStaticFrame(minionId, sf => {
+      if (sf) { this.useFrame(sf); return; }
+      this.warnNoArt(minionId, glyph);
     });
 
     // 视频导出的真序列帧：一旦到位就接管立绘（walk/attack 各有帧），失败则保留程序化动画
@@ -249,6 +283,25 @@ export class MinionAvatar {
       ut.setContentSize(w, h);
     }
     this.fallback.active = false;   // 真图接管，兜底圆退场
+  }
+
+  /**
+   * 立绘 / 序列帧都没到时的诊断。只报一次，且把「怎么办」写清楚 ——
+   * 实机截图里看到剪影时，把这条日志发出来就能直接定位是资源没打进包、
+   * 还是 id 对不上、还是导入类型不对。
+   */
+  private warnNoArt(minionId: string, glyph: string): void {
+    if (warnedNoArt.has(minionId)) return;
+    warnedNoArt.add(minionId);
+    console.warn(`[MinionAvatar] ${minionId}（字标「${glyph || '妖'}」）没有可用立绘：`
+      + `resources 里找不到 art/minions/${minionId}（静态图）与 art/minions/anim/${minionId}（序列帧）。`
+      + '先用剪影占位。常见原因：① 构建产物没把 resources/art/minions 打进去；'
+      + '② 图鉴 id 与素材目录名不一致；③ 图片导入类型不是 sprite-frame。');
+    // 一局只弹一次：断素材不该安安静静 —— 实机截图里全是剪影却没人知道为什么
+    if (!toastShown) {
+      toastShown = true;
+      EventBus.emit('ui:toast', `小兵立绘没加载到（${minionId}），先用剪影占位 · 原因见控制台`);
+    }
   }
 
   /** 贴身攻击持续调用；窗口未结束时忽略，避免每帧重置导致动画卡在起手 */

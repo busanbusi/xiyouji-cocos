@@ -20,6 +20,9 @@ export interface CombatHooks {
   damageDoor?: (door: LevelArtDoorHandle, amount: number) => void;
 }
 
+/** 图鉴缺失只提示一次（每个进程一条），免得刷屏 */
+let warnedNoBestiary = false;
+
 /**
  * 自动索敌（大地图剖面版）：敌人吸附在楼层地板上，跨层时走到最近的可达梯子再爬，
  * 不会穿楼层飞。怪潮刷在主角附近而非世界另一端，保证跟随镜头下能看见来敌。
@@ -78,13 +81,23 @@ export class AutoCombat {
 
     // 小兵走立绘播放器：容器节点只承载坐标（脚底贴 y），立绘与动作由 MinionAvatar 负责。
     // Boss 仍是「专属配色圆 + 字标」——体量大、图鉴逐关不同，保留矢量呈现更醒目。
+    //
+    // v42：以前这里是 `if (!boss && bd)` —— 图鉴没加载成功（bd 为 null）时，
+    // 小兵会掉到下面的「圆 + 妖字」分支，满屏都是妖字，看起来像素材丢了。
+    // 现在只要是小兵就走立绘播放器：id 用图鉴的，图鉴缺失时退到通用妖兵 id，
+    // 立绘/序列帧照样能加载，外观不再取决于图鉴有没有 load 成功。
     let node: Node;
-    if (!boss && bd) {
+    if (!boss) {
       node = new Node('Minion' + id);
       node.setParent(this.enemyLayer);
       node.addComponent(UITransform).setContentSize(40, 62);
       node.setPosition(x, y, 0);
-      this.avatars.set(id, new MinionAvatar(node, String(bd.id), glyph, color));
+      if (!bd && !warnedNoBestiary) {
+        warnedNoBestiary = true;
+        console.warn('[AutoCombat] 图鉴（bestiary）未加载：小兵数值走默认值、外观退到通用妖兵。'
+          + '检查 resources/config/bestiary.json 是否打进包、启动流水线「正清点八十一难」那一步是否报错');
+      }
+      this.avatars.set(id, new MinionAvatar(node, bd ? String(bd.id) : 'yaobing', glyph, color));
     } else {
       const radius = boss ? 22 : 13;
       node = circle(this.enemyLayer, boss ? 'Boss' : 'Enemy' + id,

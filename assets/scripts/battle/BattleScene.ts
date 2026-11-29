@@ -638,7 +638,8 @@ export class BattleScene extends Component {
       // 调试层：把 artFg 矩形（按地形层配色、标「行→层」）描出来；
       // 几何前墙只在「本关真的还在用它」时才描，免得画一堆不参与遮挡的线反而看不懂。
       // 只画线不参与遮挡，压在最上面；localStorage.gk.occlDebug = 0 可关。
-      const dbg = attachOcclusionDebug(world, level, t.worldW, t.worldH, wallFronts, useWallFront);
+      const dbg = attachOcclusionDebug(world, level, t.worldW, t.worldH, wallFronts, useWallFront,
+        { limits: t.walkLimits || [], floorLines: t.floorLines });
       if (dbg) this.occlDebug = dbg;   // 不进 cullNodes：调试层要一直看得见，别被视锥剔除掉
     }
 

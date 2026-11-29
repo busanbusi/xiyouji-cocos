@@ -561,7 +561,9 @@ export interface LevelArtOcclusionDebug {
 export function attachOcclusionDebug(
   world: Node, level: LevelData, worldW: number, worldH: number,
   fronts: ReadonlyArray<WallFront> = [],
-  showWallFront = true
+  showWallFront = true,
+  /** v42：把每层的「楼体外沿」也画出来，方便一眼确认人到底能走到哪 */
+  bounds?: { limits: ReadonlyArray<{ layer: number; x0: number; x1: number }>; floorLines: ReadonlyArray<number> }
 ): LevelArtOcclusionDebug | null {
   if (!level || !level.artBase) return null;
   if (!occlusionDebugEnabled()) return null;
@@ -621,6 +623,33 @@ export function attachOcclusionDebug(
     text(slot.node, 'FgTag', `${row}→${t}`, 9, hex, (x0 + x1) / 2, y1 + 8, 60, 12);
   }
 
+  // —— 1.5) 每层「楼体外沿」：橙色竖线 = 角色中心能走到的最外侧 x ——
+  //     这不是装饰：玩家反馈「能走出墙外」时，看这两条线就知道边界到底在哪、
+  //     和画出来的墙差多少（差值就是底图重绘误差，靠 Terrain 的 EDGE_PAD 补）。
+  let boundCount = 0;
+  if (bounds && bounds.limits && bounds.limits.length) {
+    const BOUND_LINE = new Color(255, 159, 28, 235);
+    for (const l of bounds.limits) {
+      const y = bounds.floorLines[l.layer];
+      if (!Number.isFinite(y)) continue;
+      const slot = layerNodeOf(l.layer);
+      const g = slot.g;
+      g.strokeColor = BOUND_LINE;
+      g.lineWidth = 2;
+      for (const bx of [l.x0, l.x1]) {
+        g.moveTo(bx, y - 6);
+        g.lineTo(bx, y + 138);
+        // 顶部小横杠，方向感更清楚（靠墙的一侧）
+        g.moveTo(bx + (bx === l.x0 ? 0 : -14), y + 138);
+        g.lineTo(bx + (bx === l.x0 ? 14 : 0), y + 138);
+      }
+      g.stroke();
+      text(slot.node, 'BndTag' + l.layer, `层${l.layer} 界`, 8, '#ff9f1c',
+        l.x1, y + 148, 60, 11);
+      boundCount++;
+    }
+  }
+
   // —— 2) 几何前墙多边形：只描边，看得见「兜底层」铺到哪了 ——
   //     只在本关真的还在用几何层时才画（有 artFg 时会关掉它，画出来只会误导）
   let polyCount = 0;
@@ -647,12 +676,14 @@ export function attachOcclusionDebug(
   // —— 3) 图例（钉在世界左上角，跟着镜头走）——
   const layerList = [...perLayer.keys()].sort((a, b) => a - b);
   const legend = `遮挡调试：彩色框=artFg ${rects.length} 条（标 行→层）` +
-    (showWallFront ? ` · 淡蓝线=几何前墙 ${polyCount} 面` : ' · 几何前墙本关已停用');
+    (showWallFront ? ` · 淡蓝线=几何前墙 ${polyCount} 面` : ' · 几何前墙本关已停用') +
+    (boundCount ? ` · 橙线=楼体外沿 ${boundCount} 层` : '');
   text(node, 'OcclLegend', legend, 10, '#ffffff', 0, worldH / 2 - 14, 560, 16);
   const legend2 = text(node, 'OcclLegend2', '', 9, '#dfe7ef', 0, worldH / 2 - 30, 560, 14);
 
   console.log(`[Battle][v41c-OCCL-DEBUG] 调试层已画出：artFg ${rects.length} 条 / ` +
-    `几何前墙 ${polyCount} 面 · 行号→地形层 ${rowMapOf(level).rows.map(r => r + '→' + toT(r)).join(' ')} · ` +
+    `几何前墙 ${polyCount} 面 / 楼体外沿 ${boundCount} 层 · ` +
+    `行号→地形层 ${rowMapOf(level).rows.map(r => r + '→' + toT(r)).join(' ')} · ` +
     `涉及地形层 ${layerList.join('/')} · 关掉：localStorage.gk.occlDebug = 0`);
 
   /** 按人物所在地形层调亮度：亮的 = 这一刻真正生效的那组遮挡 */

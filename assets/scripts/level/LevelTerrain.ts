@@ -205,20 +205,16 @@ export function terrainFromLevel(data: LevelData): LevelTerrainResult {
      相邻两间之间**门开着**（doors[i] === true）才把两间连成一段，
      关门的那道墙就是硬边界，人走到墙根就停。
 
-     两端内缩量按**墙体真实厚度**算，不看纵深：
-       内墙占半厚（WT/2），外墙整厚（WT），再加半身宽 BODY_HALF ——
-     这样身体外沿正好落在墙的内表面上，既不会陷进墙里（人看起来像在墙前/墙里），
-     也不会离墙留一段空气墙。
-     旧算法用的是「半纵深 − 半身宽 + 半墙厚」，把纵深 d 也算进了边界，
-     纵深一大就把人往房间中间推、纵深一小又让人嵌进墙里，是错的。 */
+     v45：内缩量只留**半身宽 BODY_HALF**。
+     standOff 返回的已经是墙面 xF（不是墙厚中线 bx，它自己补过 WT/2），
+     所以「身体外沿贴住墙面」只需再退半身宽；旧版在这里又加了一次 WT / WT/2，
+     等于把墙厚算了第二遍，人离墙永远差半个墙厚。
+     逐层外沿（walkLimits）左右还要再分开算 —— 见下面 pushLimit 的注释。 */
   const walkBands: WalkBand[] = [];
   const WT = geo.box.wallThickness;
   const BODY_HALF = 16;                 // 角色半身宽（世界像素）
-  /** 站在某个房间边界 x 处时，身体外沿到该边界要留的距离 */
-  const insetAt = (g: LayerGeo, x: number): number => {
-    const outer = x <= 0.001 || x >= g.total - 0.001;
-    return (outer ? WT : WT / 2) + BODY_HALF;
-  };
+  /** 站在某个房间边界 x 处时，身体外沿到该边界要留的距离（边界已是墙面） */
+  const insetAt = (_g: LayerGeo, _x: number): number => BODY_HALF;
   /**
    * 把「房间边界 bx」换成角色的屏幕 x。
    *
@@ -254,21 +250,28 @@ export function terrainFromLevel(data: LevelData): LevelTerrainResult {
   /* ---------- 每层楼体左右外沿（硬边界） ----------
      上面那套 walkBands 解决的是「房间之间通不通」，但它在两种情况下会把边界让开：
        · 某层一段区间都不存在（数据缺层 / 层级错位）→ clampWalkX 退回整幅 worldW；
-       · 底图是照几何重绘的，画出来的外墙常常比几何墙偏里几十像素，
-         只内缩「半身宽」会让人物压到画出来的墙上（看着就是「走出墙外了」）。
-     所以这里再单独算一份逐层外沿：外墙内表面再往里退 BODY_HALF + EDGE_PAD。
-     EDGE_PAD 就是留给重绘误差的余量 —— 第一难实测底图中层右墙比几何墙偏里约 60px、
-     底层约 30px，取 40 能让三层都停在画出来的墙里面。 */
+       · 底图是照几何重绘的，画出来的外墙常常和几何墙对不上。
+     所以这里再单独算一份逐层外沿。
+
+     ⚠ 左右不是对称的（v45 按底图实测分开）：
+       左 —— 底图左边那根立柱的**内表面**几乎就压在几何墙面 xF 上（三层实测差 6~8px），
+              所以只退半身宽，身体外沿贴着立柱停。旧版左右共用
+              「墙厚22 + 半身16 + 余量40」，左侧凭空多出 62px 空气墙，
+              玩家在第 2/3 层走到左端会停在离立柱一小段的地方（红线标的就是这里）。
+       右 —— 底图右墙比几何墙靠里 66~81px（v42 实测，三层一致），
+              余量 EDGE_PAD 必须留着，否则人物会走进画出来的墙里。
+     以后换底图/换关卡要对微调，直接改这两个常量，别再把它们合回一个。 */
   const EDGE_PAD = 40;
+  const LEFT_INSET = BODY_HALF;                 // 左：贴着立柱内表面
+  const RIGHT_INSET = WT + BODY_HALF + EDGE_PAD; // 右：留底图重绘误差
   const walkLimits: WalkLimit[] = [];
-  const outerInset = WT + BODY_HALF + EDGE_PAD;
   const pushLimit = (layer: number, g: LayerGeo): void => {
-    // 先按「墙厚 + 半身 + 余量」收；万一这一层窄到收完没地方站（< 140px），
-    // 就退回只收「墙厚 + 半身」，绝不把人挤成一条线
-    let x0 = standOff(g, 0) + outerInset;
-    let x1 = standOff(g, g.total) - outerInset;
+    // 先按上面两档收；万一这一层窄到收完没地方站（< 140px），
+    // 就把右余量去掉，绝不把人挤成一条线
+    let x0 = standOff(g, 0) + LEFT_INSET;
+    let x1 = standOff(g, g.total) - RIGHT_INSET;
     if (x1 - x0 < 140) {
-      x0 = standOff(g, 0) + WT + BODY_HALF;
+      x0 = standOff(g, 0) + LEFT_INSET;
       x1 = standOff(g, g.total) - WT - BODY_HALF;
     }
     walkLimits.push(x1 > x0 ? { layer, x0, x1 } : { layer, x0: (x0 + x1) / 2, x1: (x0 + x1) / 2 });
@@ -288,9 +291,9 @@ export function terrainFromLevel(data: LevelData): LevelTerrainResult {
   widenTo(extract.layer, extract.x);
   widenTo(start.layer, start.x);
 
-  console.log(`[Terrain][v42] ${data.id} 楼体外沿（角色中心可到的最外侧 x）：`
+  console.log(`[Terrain][v45] ${data.id} 楼体外沿（角色中心可到的最外侧 x）：`
     + walkLimits.map(l => `层${l.layer}[${l.x0.toFixed(0)},${l.x1.toFixed(0)}]`).join(' · ')
-    + `　内缩 = 墙厚${WT} + 半身${BODY_HALF} + 余量${EDGE_PAD}`);
+    + `　左内缩 = 半身${LEFT_INSET}（贴立柱）· 右内缩 = 墙厚${WT} + 半身${BODY_HALF} + 余量${EDGE_PAD}`);
 
   const terrain: TerrainDef = {
     id: data.id,

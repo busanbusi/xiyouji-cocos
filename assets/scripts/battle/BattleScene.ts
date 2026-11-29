@@ -584,18 +584,20 @@ export class BattleScene extends Component {
      * v38l 纠错：v38k 为了让柱子对齐美术，把这一层整个停掉了 —— 结果「柱子」是准了，
      * 但门垛/墙垛/端面这些**前置的墙**彻底没人遮，人物直接漏出来。
      *
-     * v41 起：本层默认**保留**，和美术矩形两层叠加。
+     * v41c 定论（有调试层截图佐证）：**有 artFg 就只留美术遮挡**。
      *
-     * 曾经在 v41 让它「有 artFg 就让位」，结果撞上 artFg 层号没换算的 bug（一条都不亮）
-     * ——两个遮挡来源同时没了，人物在柱子前彻底漏出来。教训：兜底层不能因为新方案存在就撤掉，
-     * 要撤也得等新方案实测生效之后，而且做成关卡级开关。
-     * 现在：默认两层都开；关卡 JSON 写 "fgOnly": true 才只留美术遮挡。
-     * 逃生阀（反向）：写 "wallFront": true 强制保留本层（默认就保留，留着兼容老说明）。
+     * 调试层实测：artFg 的彩色框贴着底图柱子，位置是对的；而本层的多边形是按箱体几何
+     * 算的墙体正面，和 AI 底图系统性错开——画面上表现为「房间中间凭空冒出几片墙」，
+     * 完全不是墙壁和柱子该在的地方（用户截图红框圈的就是这些）。
+     * 所以本层只在「没有 artFg」时兜底；有 artFg 的关卡不再叠加。
+     * 反过来留一个逃生阀：关卡 JSON 写 "wallFront": true 可以强制保留本层
+     * （万一某个关卡美术矩形漏标了墙根，又不想马上补数据）。
      */
     const fgRects = level && this.levelUsesArt && Array.isArray(level.artFg) ? level.artFg.length : 0;
     this.levelUsesFg = fgRects > 0;
-    const fgOnly = !!(level && (level as any).fgOnly === true);
-    if (wallFronts.length && !(this.levelUsesFg && fgOnly)) {
+    const keepWallFront = !!(level && (level as any).wallFront === true);
+    const useWallFront = wallFronts.length > 0 && (!this.levelUsesFg || keepWallFront);
+    if (useWallFront) {
       const texture = this.levelUsesArt && level && level.artBase
         ? {
             base: level.artBase,
@@ -610,9 +612,9 @@ export class BattleScene extends Component {
       this.frames = new WallFrontLayer(world, wallFronts, t.worldW, t.worldH, texture);
       console.log('[Battle][v38l] 前墙遮挡层：' +
         (texture ? '同底图裁切（墙挡人）' : '程序化墙') + ' · ' + wallFronts.length + ' 面');
-    } else if (wallFronts.length && this.levelUsesFg && fgOnly) {
-      console.log(`[Battle][v41] 本关标了 fgOnly：几何前墙 ${wallFronts.length} 面不画，` +
-        `遮挡只认 artFg 那 ${fgRects} 条矩形`);
+    } else if (wallFronts.length && this.levelUsesFg) {
+      console.log(`[Battle][v41c] 几何前墙 ${wallFronts.length} 面不画（本关有 artFg ${fgRects} 条）：` +
+        `几何墙体与底图系统性错位，画出来就是「房间中间凭空多出几片墙」`);
     }
 
     /**
@@ -633,9 +635,10 @@ export class BattleScene extends Component {
         const n = (level.artFg || []).length;
         console.log(`[Battle][v38l] 前景柱层已接入：${n} 根柱子 · 按人物楼层启用 · 叠加在前墙层之上`);
       }
-      // 调试层：把 artFg 矩形（按地形层配色、标「行→层」）和几何前墙多边形描出来。
+      // 调试层：把 artFg 矩形（按地形层配色、标「行→层」）描出来；
+      // 几何前墙只在「本关真的还在用它」时才描，免得画一堆不参与遮挡的线反而看不懂。
       // 只画线不参与遮挡，压在最上面；localStorage.gk.occlDebug = 0 可关。
-      const dbg = attachOcclusionDebug(world, level, t.worldW, t.worldH, wallFronts);
+      const dbg = attachOcclusionDebug(world, level, t.worldW, t.worldH, wallFronts, useWallFront);
       if (dbg) this.occlDebug = dbg;   // 不进 cullNodes：调试层要一直看得见，别被视锥剔除掉
     }
 

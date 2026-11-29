@@ -560,7 +560,8 @@ export interface LevelArtOcclusionDebug {
 
 export function attachOcclusionDebug(
   world: Node, level: LevelData, worldW: number, worldH: number,
-  fronts: ReadonlyArray<WallFront> = []
+  fronts: ReadonlyArray<WallFront> = [],
+  showWallFront = true
 ): LevelArtOcclusionDebug | null {
   if (!level || !level.artBase) return null;
   if (!occlusionDebugEnabled()) return null;
@@ -621,29 +622,32 @@ export function attachOcclusionDebug(
   }
 
   // —— 2) 几何前墙多边形：只描边，看得见「兜底层」铺到哪了 ——
-  const wallG = new Node('DbgWallFront');
-  wallG.setParent(node);
-  wallG.addComponent(UITransform).setContentSize(worldW, worldH);
-  wallG.setPosition(0, 0, 0);
-  const wg = wallG.addComponent(Graphics);
+  //     只在本关真的还在用几何层时才画（有 artFg 时会关掉它，画出来只会误导）
   let polyCount = 0;
-  for (const f of fronts || []) {
-    for (const c of (f.cmds || [])) {
-      if (c.k !== 'poly' || !c.pts || c.pts.length < 3) continue;
-      wg.strokeColor = new Color(150, 220, 255, 210);
-      wg.lineWidth = 0.9;
-      wg.moveTo(c.pts[0].x, c.pts[0].y);
-      for (let i = 1; i < c.pts.length; i++) wg.lineTo(c.pts[i].x, c.pts[i].y);
-      wg.close();
-      wg.stroke();
-      polyCount++;
+  if (showWallFront) {
+    const wallG = new Node('DbgWallFront');
+    wallG.setParent(node);
+    wallG.addComponent(UITransform).setContentSize(worldW, worldH);
+    wallG.setPosition(0, 0, 0);
+    const wg = wallG.addComponent(Graphics);
+    for (const f of fronts || []) {
+      for (const c of (f.cmds || [])) {
+        if (c.k !== 'poly' || !c.pts || c.pts.length < 3) continue;
+        wg.strokeColor = new Color(150, 220, 255, 210);
+        wg.lineWidth = 0.9;
+        wg.moveTo(c.pts[0].x, c.pts[0].y);
+        for (let i = 1; i < c.pts.length; i++) wg.lineTo(c.pts[i].x, c.pts[i].y);
+        wg.close();
+        wg.stroke();
+        polyCount++;
+      }
     }
   }
 
   // —— 3) 图例（钉在世界左上角，跟着镜头走）——
   const layerList = [...perLayer.keys()].sort((a, b) => a - b);
-  const legend = `遮挡调试：彩色框=artFg ${rects.length} 条（标 行→层） · ` +
-    `淡蓝线=几何前墙 ${polyCount} 面`;
+  const legend = `遮挡调试：彩色框=artFg ${rects.length} 条（标 行→层）` +
+    (showWallFront ? ` · 淡蓝线=几何前墙 ${polyCount} 面` : ' · 几何前墙本关已停用');
   text(node, 'OcclLegend', legend, 10, '#ffffff', 0, worldH / 2 - 14, 560, 16);
   const legend2 = text(node, 'OcclLegend2', '', 9, '#dfe7ef', 0, worldH / 2 - 30, 560, 14);
 

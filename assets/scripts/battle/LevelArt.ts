@@ -1,5 +1,8 @@
-import { Node, UITransform, Sprite, SpriteFrame, Color, Graphics, Mask, resources } from 'cc';
+import { Node, UITransform, Sprite, SpriteFrame, Color, Graphics, Mask, UIOpacity, resources } from 'cc';
 import type { LevelData, LevelArtDoor } from '../level/LevelTypes';
+import type { WallFront } from '../level/LevelBoxPainter';
+import { hexColor } from '../core/ThemeTokens';
+import { text } from '../ui/UIKit';
 
 /**
  * 关卡美术素材接入（搭建平台 → Cocos 运行时）
@@ -352,8 +355,30 @@ export interface LevelArtForeground {
   ): void;
 }
 
-/** 前景柱矩形在世界坐标里的落位 */
+/** 背景柱矩形在世界坐标里的落位 */
 interface FgRect { x0: number; x1: number; y0: number; y1: number }
+
+/**
+ * 搭建平台行号 → 地形层的换算表（两个消费方共用同一个口径）。
+ *
+ * 搭建平台写进 artFg 的层号是「行号」：0 = 底层。
+ * 运行时的 s.layer / rooms[].layer 是「地形层」：0 = 屋顶、1 = 顶层 …… nLev = 底层。
+ * 两者必须换算，否则底层的矩形永远等不到「人物在底层」那一刻（v41 就是这么全关的）。
+ */
+interface RowMap { rows: number[]; nLev: number; toT: (row: number) => number }
+
+function rowMapOf(level: LevelData): RowMap {
+  const rows: number[] = [];
+  (level.layers || []).forEach((l, i) => { if (l && (l.count | 0) > 0) rows.push(i); });
+  const nLev = Math.max(1, rows.length);
+  const toT = (row: number): number => {
+    let idx = rows.indexOf(row);
+    // 行号不在非空行里（数据被改过 / 空行被合并）：按序号就近夹取，别整条丢掉
+    if (idx < 0) idx = Math.max(0, Math.min(rows.length - 1, row));
+    return 1 + (nLev - 1 - idx);
+  };
+  return { rows, nLev, toT };
+}
 
 /**
  * 前景柱层（Foreground Layer）—— v38k
@@ -384,22 +409,11 @@ export function attachLevelForeground(
   const place = levelArtBasePlacement(level, worldW, worldH);
 
   /*
-   * v41b（血的教训）：artFg 里的层号是「搭建平台行号」，**0 = 底层**；
-   * 而 sync() 收到的 playerLayer 是「地形层」：0 = 屋顶、1 = 顶层 …… nLev = 底层
-   * （见 LevelTerrain 的 layerToTerrain 与 LevelBoxPainter 里 fronts[].layer 的同款换算）。
-   *
-   * 之前这里直接拿行号去比地形层，于是底层的矩形永远等不到「人物在底层」那一刻，
-   * 一个节点都不会 active —— 表现就是「一条都挡不住」。必须先换算再分组。
+   * artFg 的层号是「搭建平台行号」（0 = 底层），sync() 收到的 playerLayer 是「地形层」
+   * （0 = 屋顶、1 = 顶层 …… nLev = 底层）。必须先换算再分组，否则一条都不会亮。
+   * 口径见 rowMapOf；LevelBoxPainter 里 fronts[].layer 用的是同一个式子。
    */
-  const rows: number[] = [];
-  (level.layers || []).forEach((l, i) => { if (l && (l.count | 0) > 0) rows.push(i); });
-  const nLev = Math.max(1, rows.length);
-  const toTerrainLayer = (row: number): number => {
-    let idx = rows.indexOf(row);
-    // 行号不在非空行里（数据被改过 / 空行被合并）：按序号就近夹取，别整条丢掉
-    if (idx < 0) idx = Math.max(0, Math.min(rows.length - 1, row));
-    return 1 + (nLev - 1 - idx);
-  };
+  const { rows, toT: toTerrainLayer } = rowMapOf(level);
 
   const root = new Node('LevelArtForeground');
   root.setParent(world);
@@ -513,4 +527,143 @@ export function attachLevelForeground(
       });
     }
   };
+}
+
+/* ===========================================================================
+ * 遮挡调试层（v41c）—— 只画线，不参与任何遮挡
+ * ---------------------------------------------------------------------------
+ * 为什么要有：遮挡是「两套来源 + 两套层号 + 一次行号换算」叠在一起的，
+ * 出错时肉眼只能看到「有没有被挡住」，看不出「矩形到底落在哪、被算成哪一层」。
+ * 这一层把两套来源直接描出来：
+ *   · 彩色框 = artFg 矩形，颜色按地形层分，框上标「行→层」；
+ *   · 淡蓝线 = 几何前墙多边形（几何兜底层）。
+ * 默认开。手机上没法按键盘，所以关掉的方式是 localStorage 里置 gk.occlDebug=0。
+ * ======================================================================== */
+
+/** 前景层配色：与搭建平台「遮挡」页签同一套色，截图可以直接和平台对照 */
+const OCCL_COLORS = ['#ff4d4f', '#2ee6d6', '#ffd23f', '#a06bff', '#4da6ff'];
+
+/** 调试层开关：默认开；localStorage 里 gk.occlDebug=0 关掉 */
+function occlusionDebugEnabled(): boolean {
+  try {
+    const ls = (globalThis as any).localStorage;
+    if (ls && typeof ls.getItem === 'function' && ls.getItem('gk.occlDebug') === '0') return false;
+  } catch (e) { /* 部分平台没有 localStorage，按开处理 */ }
+  return true;
+}
+
+export interface LevelArtOcclusionDebug {
+  node: Node;
+  /** 按人物当前所在地形层调亮度：亮的那组 = 这一刻真正生效的遮挡 */
+  sync(playerLayer: number): void;
+}
+
+export function attachOcclusionDebug(
+  world: Node, level: LevelData, worldW: number, worldH: number,
+  fronts: ReadonlyArray<WallFront> = []
+): LevelArtOcclusionDebug | null {
+  if (!level || !level.artBase) return null;
+  if (!occlusionDebugEnabled()) return null;
+
+  const node = new Node('OcclDebug');
+  node.setParent(world);
+  node.addComponent(UITransform).setContentSize(worldW, worldH);
+  node.setPosition(0, 0, 0);
+
+  const fit = canvasFit(level, worldW, worldH);
+  const { toT } = rowMapOf(level);
+
+  /**
+   * 每一层单独一个节点（各自一个 Graphics + UIOpacity）。
+   * 这样能按「人物当前所在地形层」把该层调亮、其余压暗 —— 遮挡就是按层点亮的，
+   * 亮的是哪一层，就是那一刻真正生效的那组。
+   */
+  const perLayer = new Map<number, { node: Node; g: Graphics; op: UIOpacity }>();
+  const layerNodeOf = (t: number): { node: Node; g: Graphics; op: UIOpacity } => {
+    const hit = perLayer.get(t);
+    if (hit) return hit;
+    const n = new Node('DbgLayer' + t);
+    n.setParent(node);
+    n.addComponent(UITransform).setContentSize(worldW, worldH);
+    n.setPosition(0, 0, 0);
+    const g = n.addComponent(Graphics);
+    const op = n.addComponent(UIOpacity);
+    const slot = { node: n, g, op };
+    perLayer.set(t, slot);
+    return slot;
+  };
+
+  // —— 1) artFg 矩形：填充 18% + 实线描边，颜色 = 地形层 ——
+  const rects = Array.isArray(level.artFg) ? level.artFg : [];
+  for (const r of rects) {
+    if (!Array.isArray(r) || r.length < 5) continue;
+    const a = artPoint(r[0], r[1], fit, worldW, worldH);
+    const b = artPoint(r[2], r[3], fit, worldW, worldH);
+    const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x);
+    const y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
+    const row = Math.max(0, Math.round(r[4]));
+    const t = toT(row);
+    const hex = OCCL_COLORS[(t - 1 + OCCL_COLORS.length) % OCCL_COLORS.length];
+    const slot = layerNodeOf(t);
+    const g = slot.g;
+
+    const base = hexColor(hex);
+    g.fillColor = new Color(base.r, base.g, base.b, 46);
+    g.rect(x0, y0, x1 - x0, y1 - y0);
+    g.fill();
+    g.strokeColor = base;
+    g.lineWidth = 1.2;
+    g.rect(x0, y0, x1 - x0, y1 - y0);
+    g.stroke();
+
+    // 标记：行号→地形层（遮挡只在「人物所在地形层」点亮，这行就是判断依据）
+    text(slot.node, 'FgTag', `${row}→${t}`, 9, hex, (x0 + x1) / 2, y1 + 8, 60, 12);
+  }
+
+  // —— 2) 几何前墙多边形：只描边，看得见「兜底层」铺到哪了 ——
+  const wallG = new Node('DbgWallFront');
+  wallG.setParent(node);
+  wallG.addComponent(UITransform).setContentSize(worldW, worldH);
+  wallG.setPosition(0, 0, 0);
+  const wg = wallG.addComponent(Graphics);
+  let polyCount = 0;
+  for (const f of fronts || []) {
+    for (const c of (f.cmds || [])) {
+      if (c.k !== 'poly' || !c.pts || c.pts.length < 3) continue;
+      wg.strokeColor = new Color(150, 220, 255, 210);
+      wg.lineWidth = 0.9;
+      wg.moveTo(c.pts[0].x, c.pts[0].y);
+      for (let i = 1; i < c.pts.length; i++) wg.lineTo(c.pts[i].x, c.pts[i].y);
+      wg.close();
+      wg.stroke();
+      polyCount++;
+    }
+  }
+
+  // —— 3) 图例（钉在世界左上角，跟着镜头走）——
+  const layerList = [...perLayer.keys()].sort((a, b) => a - b);
+  const legend = `遮挡调试：彩色框=artFg ${rects.length} 条（标 行→层） · ` +
+    `淡蓝线=几何前墙 ${polyCount} 面`;
+  text(node, 'OcclLegend', legend, 10, '#ffffff', 0, worldH / 2 - 14, 560, 16);
+  const legend2 = text(node, 'OcclLegend2', '', 9, '#dfe7ef', 0, worldH / 2 - 30, 560, 14);
+
+  console.log(`[Battle][v41c-OCCL-DEBUG] 调试层已画出：artFg ${rects.length} 条 / ` +
+    `几何前墙 ${polyCount} 面 · 行号→地形层 ${rowMapOf(level).rows.map(r => r + '→' + toT(r)).join(' ')} · ` +
+    `涉及地形层 ${layerList.join('/')} · 关掉：localStorage.gk.occlDebug = 0`);
+
+  /** 按人物所在地形层调亮度：亮的 = 这一刻真正生效的那组遮挡 */
+  let lastActive = -999;
+  const sync = (playerLayer: number): void => {
+    if (playerLayer === lastActive) return;
+    lastActive = playerLayer;
+    perLayer.forEach((slot, t) => {
+      if (slot.op && slot.op.isValid) slot.op.opacity = t === playerLayer ? 255 : 60;
+    });
+    if (legend2 && legend2.isValid && legend2.node && legend2.node.isValid) {
+      legend2.string = `人物在层 ${playerLayer} → 亮的是层 ${playerLayer} 的框` +
+        (perLayer.has(playerLayer) ? '' : '（⚠ 本关这一层没有 artFg 矩形，实际只有几何前墙在挡）');
+    }
+  };
+
+  return { node, sync };
 }

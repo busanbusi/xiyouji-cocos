@@ -7,8 +7,8 @@ import { layerOfY, clampWalkX, groundYOf } from '../core/Terrain';
 import { box, circle, text } from '../ui/UIKit';
 import { BoxRoomRenderer, BoxRoomOptions } from './BoxRoomRenderer';
 import { BoxLevelRenderer } from './BoxLevelRenderer';
-import { attachLevelArt, attachLevelForeground, hasLevelArt } from './LevelArt';
-import type { LevelArtDoorHandle, LevelArtForeground } from './LevelArt';
+import { attachLevelArt, attachLevelForeground, attachOcclusionDebug, hasLevelArt } from './LevelArt';
+import type { LevelArtDoorHandle, LevelArtForeground, LevelArtOcclusionDebug } from './LevelArt';
 import { paintLevelSplit } from '../level/LevelBoxPainter';
 import type { WallFront } from '../level/LevelBoxPainter';
 import { LevelStore } from '../level/LevelStore';
@@ -123,8 +123,10 @@ export class BattleScene extends Component {
   private levelMode = false;
   /** true = 本关有整关底图；前墙遮挡用同一张底图裁切，不画程序化褐墙 */
   private levelUsesArt = false;
-  /** true = 本关带 artFg（手标遮挡矩形）；此时几何前墙层让位，遮挡只认美术矩形 */
+  /** true = 本关带 artFg（手标遮挡矩形）；fgOnly 时几何前墙层让位 */
   private levelUsesFg = false;
+  /** 遮挡调试层（只画线，不参与遮挡）；null = 本关没底图或已关掉 localStorage.gk.occlDebug */
+  private occlDebug: LevelArtOcclusionDebug | null = null;
   /** 关卡数据在、但绘制抛异常（多见于 JSON 被写坏）—— 降级原因要和「没数据」分开说 */
   private levelPainFailed = false;
   /** 取景：镜头倍率（箱体关卡 = 一间房铺满屏宽；老地图 = BattleLayout.cameraZoom） */
@@ -631,6 +633,10 @@ export class BattleScene extends Component {
         const n = (level.artFg || []).length;
         console.log(`[Battle][v38l] 前景柱层已接入：${n} 根柱子 · 按人物楼层启用 · 叠加在前墙层之上`);
       }
+      // 调试层：把 artFg 矩形（按地形层配色、标「行→层」）和几何前墙多边形描出来。
+      // 只画线不参与遮挡，压在最上面；localStorage.gk.occlDebug = 0 可关。
+      const dbg = attachOcclusionDebug(world, level, t.worldW, t.worldH, wallFronts);
+      if (dbg) this.occlDebug = dbg;   // 不进 cullNodes：调试层要一直看得见，别被视锥剔除掉
     }
 
     /**
@@ -647,6 +653,9 @@ export class BattleScene extends Component {
      * 不再需要改排序公式，也不需要每次让程序员重新判断「该在人物前还是后」。
      */
     this.occlusion.bindWorld(world);
+    this.occlusion.register('occl-debug', ctx => {
+      this.occlDebug?.sync(ctx.playerLayer);
+    });
     this.occlusion.register('wall-fronts', ctx => {
       this.frames?.sync(ctx.playerLayer, ctx.playerX, ctx.rooms, ctx.explored);
     });

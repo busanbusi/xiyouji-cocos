@@ -23,6 +23,11 @@ tools/level-server/backup/
 *.tmp
 tools/_backup_frames/
 
-# ===== 素材原始视频：体积大且可由生成器重出，不入库 =====
-# 需要时单独放网盘 / 对象存储；art-source 里其余原画仍照常跟踪
+# ===== 抽帧工作区：体积大、属于中间产物，不入库 =====
+# art-source/videos/ 名字虽叫 videos，但原始视频已不存在，里面是切好的序列帧：
+#   frames-ai/     AI 处理后的成品帧（当前 14MB，动作的唯一源）
+#   contact-*.png  抽帧校验总览图
+#   frames-raw/ frames-rgba/  原始帧与抠图帧（2026-11-29 已移入废纸篓）
+# 游戏用的是 assets/resources/art/frames/ 里的最终帧，本目录不入库不影响构建。
+# 注意：frames-ai 目前**没有**任何版本备份，若要一并纳入仓库，删掉下面这行即可。
 art-source/videos/

@@ -2,7 +2,7 @@ import { Node, Graphics, Color, UITransform } from 'cc';
 import { text } from '../ui/UIKit';
 import { hexColor } from '../core/ThemeTokens';
 import { BattleState, Enemy, TrialRuntime, isBattleFrozen } from '../core/BattleTypes';
-import { SkillDef, SkillKind, skillOf } from '../core/Bestiary';
+import { SkillDef, SkillKind, skillOf, isSkillFallback } from '../core/Bestiary';
 import { HeroSelect } from '../core/Characters';
 import { SkillProgress } from '../core/SkillProgress';
 import { groundYOf, ladderFor, clampWalkX } from '../core/Terrain';
@@ -34,6 +34,11 @@ export interface AutoSkillHooks {
   hurt: (e: Enemy, dmg: number) => void;
   toast: (s: string) => void;
   view: () => SkillView;
+  /**
+   * 屏幕角标（可缺省）：只在「有活怪却长时间不放技能」时给一句人能看见的话。
+   * 控制台日志在手机上根本看不到，而这类问题最需要的就是「当场看见」。
+   */
+  debug?: (msg: string) => void;
 }
 
 interface SlowRec { until: number; speed: number }
@@ -142,6 +147,10 @@ export class AutoSkill {
   private warnedNoDef = false;
   /** 连续静默计时：有活怪却一发没放，超时就往控制台吐一次诊断 */
   private stallT = 0;
+  /** 角标当前显示的内容（避免每帧重复写 Label） */
+  private diagMsg = '';
+  /** 角标刷新节流 */
+  private diagAcc = 0;
 
   constructor(
     private state: BattleState,
@@ -152,10 +161,10 @@ export class AutoSkill {
     /** v38g：本体在世界里的视觉缩放（AvatarLayout.scale × 关卡 avatarScale），分身必须乘它 */
     private playerVisualScale = 1
   ) {
-    this.def = skillOf(HeroSelect.id);
-    // 进场稍等片刻再放第一发，避免刚落地几个技能一起炸在屏幕上
-    this.cd = this.def ? Math.min(1.4, this.effectiveCd(this.def) * 0.5) : 0;
-    if (!this.def) this.warnNoDef();
+    // 技能定义统一走 ensureDef：图鉴没就绪 / 没打进包时退到内置兜底并告警一次，
+    // 进场先等片刻再放第一发，避免刚落地几个技能一起炸在屏幕上
+    this.cd = 0;
+    this.ensureDef();
   }
 
   /**
@@ -167,8 +176,15 @@ export class AutoSkill {
   private ensureDef(): SkillDef | null {
     if (this.def) return this.def;
     this.def = skillOf(HeroSelect.id);
-    if (this.def) this.cd = Math.min(1.4, this.effectiveCd(this.def) * 0.5);
-    else this.warnNoDef();
+    if (this.def) {
+      this.cd = Math.min(1.4, this.effectiveCd(this.def) * 0.5);
+      // 走的是内置兜底 → 数值是写死的，管理台改 bestiary.json 不会生效，提醒一句
+      if (isSkillFallback(HeroSelect.id)) {
+        console.warn('[AutoSkill] 图鉴未加载，技能改用内置兜底数值：'
+          + `${this.def.name}（cd ${this.def.cd}s / 射程 ${this.def.range}）。`
+          + '管理台改的资源没进包时会出现这种情况');
+      }
+    } else this.warnNoDef();
     return this.def;
   }
 
@@ -213,6 +229,7 @@ export class AutoSkill {
     if (this.cd <= 0 && d && this.cast(d)) {
       this.cd = this.effectiveCd(d);
       this.stallT = 0;
+      this.setDiag('');
     }
     this.diagnoseStall(dt, d);
     this.tickQueue(dt);
@@ -226,20 +243,41 @@ export class AutoSkill {
   }
 
   /**
-   * 静默诊断（只打日志，不改任何行为）。
+   * 静默诊断（不改任何战斗行为，只负责「说出来」）。
    *
-   * 场上明明有活怪、却连续 8 秒一发都没放出去时，把「卡在哪一步」一次说清：
+   * 场上明明有活怪、却连续好几秒一发都没放出去时，把「卡在哪一步」摊开：
    * 活怪多少 / 视野内多少 / 射程内多少 / 玩家在哪层 / 镜头中心与半视口。
-   * 以后再遇到「某某角色不放技能」，看一眼控制台就知道是索敌、视野还是射程的问题，
-   * 不用再靠读代码猜。
+   * 三个出口一起给：
+   *   · 屏幕角标（3 秒起，手机上也能当场看见，这是主入口）；
+   *   · 控制台 warn（8 秒一条，带坐标，方便回帖）；
+   *   · 恢复施法后角标立刻清掉，不留残渣。
    */
   private diagnoseStall(dt: number, d: SkillDef | null): void {
     if (!d) return;
     const s = this.state;
+    // 分身满员属于「正常满编」，不是哑火，别报
+    if (d.kind === 'clone' && this.clones.length >= MAX_CLONES) {
+      this.stallT = 0; this.setDiag(''); return;
+    }
     let alive = 0;
     for (const e of s.enemies) if (e.hp > 0) alive++;
-    if (!alive) { this.stallT = 0; return; }
+    if (!alive) { this.stallT = 0; this.setDiag(''); return; }
     this.stallT += dt;
+    if (this.stallT < 3) return;
+
+    // 角标每 0.5 秒刷一次（计数会变，但不用每帧写 Label）
+    this.diagAcc += dt;
+    if (this.diagAcc >= 0.5) {
+      this.diagAcc = 0;
+      let seen = 0, near = 0;
+      for (const e of s.enemies) {
+        if (e.hp <= 0) continue;
+        if (this.inView(e.x, e.y)) seen++;
+        if (Math.hypot(e.x - s.player.x, e.y - s.player.y) <= d.range) near++;
+      }
+      this.setDiag(`技能未释放 ｜ 怪 ${alive} · 视野内 ${seen} · 射程内 ${near}`);
+    }
+
     if (this.stallT < 8) return;
     this.stallT = 0;
     let seen = 0, near = 0;
@@ -253,6 +291,13 @@ export class AutoSkill {
       + `｜玩家(${Math.round(s.player.x)},${Math.round(s.player.y)}) 层${s.layer}`
       + `｜镜头(${Math.round(v.cx)},${Math.round(v.cy)}) 半视口 ${Math.round(v.halfW)}×${Math.round(v.halfH)}`
       + `｜cd=${this.cd.toFixed(2)}`);
+  }
+
+  /** 写屏幕角标（同样的内容不重复写 Label） */
+  private setDiag(msg: string): void {
+    if (msg === this.diagMsg) return;
+    this.diagMsg = msg;
+    this.hooks.debug?.(msg);
   }
 
   /** 排队发射：碎碎念按 TEXT_STAGGER 的节奏一个字一个字出膛 */

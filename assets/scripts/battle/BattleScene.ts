@@ -827,9 +827,23 @@ export class BattleScene extends Component {
       }
     }, this.progression);
     // 远程技能挂在 world（世界坐标）下，命中统一回 AutoCombat.hurt 结算
+    /**
+     * v48b：技能静默角标。
+     * 「某个角色不放技能」这类问题，光看画面永远分不清是没怪、没视野还是没拿到技能定义；
+     * 控制台日志在手机上又看不见。这块小字只在「有活怪却 3 秒没放」时出现，
+     * 顺手把活怪 / 视野内 / 射程内三个计数写在屏幕上，施法一恢复就自己消失。
+     */
+    const skillDiag = text(this.viewport, 'SkillDiag', '', 12, '#FF7A6A',
+      0, this.camViewH / 2 - 132, 700, 20);
+    skillDiag.node.active = false;
     this.autoSkill = new AutoSkill(s, this.trial, this.fxLayer, {
       hurt: (e, dmg) => this.combat.hurt(e, dmg),
       toast,
+      debug: (msg: string) => {
+        if (!skillDiag.node.isValid) return;
+        skillDiag.string = msg;
+        skillDiag.node.active = !!msg;
+      },
       // 镜头视口 → 世界坐标范围：远程技能按「看得见」索敌，上下层、左右斜向都能打
       view: () => {
         const c = this.camera.center;

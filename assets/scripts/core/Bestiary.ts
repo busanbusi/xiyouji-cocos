@@ -130,9 +130,50 @@ export function minionForTheme(theme: string): MinionDef | null {
   return hit ?? minionOf('yaobing');
 }
 
-/** 角色远程专属技能；key 用 CharId（tangseng / wukong / bajie / shaseng） */
+/**
+ * 技能**内置兜底**（v48b）：
+ * 图鉴是异步预载的、也可能因为打版漏了 resources/config/bestiary.json 而整份拿不到。
+ * 旧逻辑这时 `skillOf()` 返回 null，`AutoSkill` 就整局不放技能 —— 而且不报错、不提示，
+ * 表现完全是「角色坏了」。四个技能都是玩法核心，不能依赖一份可选配置文件才存在，
+ * 所以这里按 bestiary.json 的同名数值内置一份：图鉴在就用图鉴（管理台可调），
+ * 图鉴不在也照样能打，只是数值改成写死的。
+ */
+const DEFAULT_SKILLS: Record<string, SkillDef> = {
+  tangseng: {
+    id: 'nag', name: '话痨', kind: 'textProjectile', cd: 2, range: 900, speed: 330,
+    damage: 3, count: 6, glyph: '话痨', color: '#C9A227', life: 3.4,
+    debuff: { id: 'preach', seconds: 2, slow: 0.4, damageTaken: 0.15 },
+    desc: '内置兜底：一次一个字、各自追踪（图鉴未加载时使用）'
+  },
+  wukong: {
+    id: 'hair', name: '猴毛分身', kind: 'clone', cd: 6, range: 1600, speed: 130,
+    damage: 6, count: 2, color: '#D9822B', hp: 18, scale: 0.25, atkCd: 0.8, life: 0,
+    desc: '内置兜底：拔毛变小悟空（图鉴未加载时使用）'
+  },
+  bajie: {
+    id: 'rake', name: '回旋九齿耙', kind: 'boomerang', cd: 3.2, range: 620, speed: 560,
+    damage: 10, color: '#B85C6E', life: 5,
+    desc: '内置兜底：钉耙去回两扫（图鉴未加载时使用）'
+  },
+  shaseng: {
+    id: 'quicksand', name: '流沙障', kind: 'field', cd: 5.5, range: 900, color: '#3E8E7E',
+    life: 3.5, radius: 90, dps: 4, slow: 0.5,
+    desc: '内置兜底：杖插流沙（图鉴未加载时使用）'
+  }
+};
+
+/**
+ * 角色远程专属技能；key 用 CharId（tangseng / wukong / bajie / shaseng）。
+ * 图鉴缺这一条或整份没加载时退到 DEFAULT_SKILLS，绝不返回 null ——
+ * 「技能彻底不放」比「数值写死」难查得多。
+ */
 export function skillOf(charId: string): SkillDef | null {
-  return cache ? (cache.skills[charId] ?? null) : null;
+  return cache?.skills?.[charId] ?? DEFAULT_SKILLS[charId] ?? null;
+}
+
+/** 该技能用的是不是内置兜底（HUD / 诊断用：图鉴没加载时提醒一句） */
+export function isSkillFallback(charId: string): boolean {
+  return !cache?.skills?.[charId] && !!DEFAULT_SKILLS[charId];
 }
 
 /** 全部 Boss，供手册 / 图鉴页展示 */

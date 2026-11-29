@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>劫簿大厅 · 暗黑火焰国风 · 高保真原型</title>
+<style>
+:root{
+  /* 新风格色板：暗黑火焰国风 */
+  --bg0:#120c0b; --bg1:#241412; --bg2:#3a1d16; --ember:#c9612e; --ember-l:#f0a04b;
+  --gold:#d9b24c; --gold-d:#8a6a24; --gold-l:#f5dd93; --paper:#f0e2bf; --paper-d:#d8c69a;
+  --cinnabar:#8e2f22; --cinnabar-l:#b8452f; --ink:#1a100d; --light:#f7ead0; --muted:#a68a68;
+  --line:rgba(217,178,76,.45);
+  --serif:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC",serif;
+  --sans:"PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;background:#080605;display:flex;align-items:center;justify-content:center;font-family:var(--sans);padding:14px;gap:20px;flex-wrap:wrap}
+
+/* 手机画布：1080×1920 设计稿等比缩放 */
+.phone{position:relative;width:min(430px,100vw);aspect-ratio:1080/1920;overflow:hidden;
+  background:#120c0b url('assets/resources/art/lobby/bg-altar-fire.jpg') center center/100% 100% no-repeat;
+  border:1px solid #6b4a2a;border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.7),inset 0 0 60px rgba(0,0,0,.5)}
+/* 可读性遮罩：压暗顶栏与底栏，中间场景保持清晰
+   z-index 必须比金环高：底图里那个旧环是被压暗过的，新环压在遮罩下面才和周围一个亮度 */
+.ridge{position:absolute;z-index:3;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(10,6,5,.78) 0%,rgba(10,6,5,.28) 13%,rgba(10,6,5,0) 30%,rgba(10,6,5,0) 52%,rgba(10,6,5,.18) 64%,rgba(10,6,5,.82) 86%,rgba(10,6,5,.94) 100%)}
+
+/* 动态背景：直接播用户那段 AI 视频抽出来的 24 帧（480×854、6fps、4 秒无缝循环）
+   用的是「首帧 vs 末帧平均亮度差 1.21/255」这个实测结论 —— 视频本身就是闭环，接回第 0 帧不跳 */
+.bgvid{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:0;pointer-events:none}
+
+/* 顶部状态栏 */
+.topbar{position:relative;z-index:5;display:flex;align-items:center;gap:10px;padding:14px 14px 0}
+.seal-avatar{width:54px;height:58px;flex:0 0 auto;border-radius:6px;
+  background:linear-gradient(160deg,#f3e6c6,#d9c69a);border:3px solid var(--gold-d);
+  box-shadow:0 0 0 2px #3a2415,inset 0 0 12px rgba(138,106,36,.35);
+  display:grid;place-items:center;font-family:var(--serif);font-size:32px;font-weight:700;color:var(--cinnabar)}
+.pinfo{flex:1;min-width:0}
+.pname{font-family:var(--serif);font-size:15px;color:var(--light);letter-spacing:1px;text-shadow:0 2px 4px #000}
+.pmoney{display:flex;gap:9px;margin-top:6px;font-size:10px;color:var(--paper-d);white-space:nowrap}
+.pmoney b{color:var(--gold-l);font-weight:600}
+.capsule{height:26px;padding:0 8px;border-radius:14px;border:1px solid var(--line);
+  background:rgba(18,12,11,.5);display:flex;align-items:center;gap:8px;color:var(--paper);font-size:13px;flex:0 0 auto}
+.capsule .dotrow{display:flex;gap:3px}
+.capsule i{width:4px;height:4px;border-radius:50%;background:var(--paper-d)}
+.capsule .round{width:14px;height:14px;border-radius:50%;border:2px solid var(--gold);position:relative}
+.capsule .round:after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--gold)}
+
+/* 造化炉入口：上移到顶栏正下方，独占一行，避免与居中的章节标签争位 */
+.forge{position:absolute;z-index:6;right:14px;top:9.7%;height:28px;padding:0 12px 0 16px;
+  border-radius:14px 4px 4px 14px;background:linear-gradient(90deg,rgba(58,29,22,.9),rgba(26,16,13,.9));
+  border:1px solid var(--gold-d);color:var(--gold-l);font-family:var(--serif);font-size:11px;letter-spacing:1px;
+  display:flex;align-items:center;gap:8px;cursor:pointer}
+.forge:after{content:"◆";color:var(--gold);font-size:10px}
+
+/* 主视觉区：全部相对手机画布绝对定位（原 .stage 占位容器已移除） */
+/* 会转的金环：用户单独生成的 1024×1024 正圆环（四角武器对称镶嵌），环心在图片正中。
+   底图已经换成「去掉圆环」的重制视频，旧环不存在，所以这一张盖上去就是唯一的环。
+   位置/尺寸与 Cocos 的 LobbyRing.geom() 完全一致：
+     环心 = 底图 (233.25, 288.43) / (480,854) → (48.594%, 33.774%)
+     边长 = 1056×0.425 = 448.8 底图像素 → 宽 93.5%、高 52.566%
+   转速 5.5°/s（与 Cocos 同值）→ 360° 用 65.45 秒；环上 4 件武器间隔 90°，转一件 16.4 秒
+   注意：旋转挂在 **内部 img** 上，clip-path 挂在**外层容器**上。
+   要是把两者放同一个元素，clip 会跟着一起转，环转到下面就穿帮了。
+   polygon 的每个点由 LobbyRing.clipBottomAt() 算出来，形状 = 祭坛顶面远侧边缘（椭圆弧）。 */
+.ringclip{position:absolute;left:48.594%;top:33.774%;width:93.5%;height:52.566%;z-index:1;
+  transform:translate(-50%,-50%);pointer-events:none;
+  clip-path:polygon(100% 84.66%,91.67% 84.66%,83.33% 84.66%,75% 81.71%,66.67% 80.66%,58.33% 80.14%,50% 79.98%,41.67% 80.14%,33.33% 80.65%,25% 81.69%,16.67% 84.66%,8.33% 84.66%,0% 84.66%,0% 0%,100% 0%)}
+.ring3d{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 50%;
+  animation:ringspin 65.45s linear infinite}
+@keyframes ringspin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+/* 角色立绘：与战斗场景同一套 25 帧 idle 序列（240×240 画布，本体 bbox 115×218、脚底在 y=229）
+   本体高 223px（占屏 29.2%）→ 图片高 245px（32.1%），图片底 44.6% 时脚底落在祭坛台面 54% */
+.hero{position:absolute;left:50%;bottom:44.6%;transform:translateX(-50%);height:32.1%;max-width:none;z-index:4;
+  filter:drop-shadow(0 10px 16px rgba(0,0,0,.78)) drop-shadow(0 0 22px rgba(240,150,70,.26));
+  transition:transform .26s cubic-bezier(.22,.9,.3,1);touch-action:none;cursor:grab}
+/* 模式切换：参考图深色小胶囊，选中态墨绿底白字 */
+.modes{position:absolute;z-index:7;left:0;right:0;top:18.6%;display:flex;justify-content:center;gap:8px}
+.mode{min-width:62px;height:24px;padding:0 12px;border-radius:12px;font-family:var(--serif);font-size:11px;letter-spacing:1px;
+  display:grid;place-items:center;cursor:pointer;border:1px solid;transition:filter .12s}
+.mode:active{filter:brightness(1.2)}
+.mode.on{background:linear-gradient(180deg,#2f6b4f,#1d4a36);color:#eaf6ee;border-color:#5aa37c;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.mode.off{background:linear-gradient(180deg,rgba(30,20,16,.92),rgba(18,12,10,.92));color:#b8a98f;border-color:#6b5638;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+/* 左右翻页箭头 */
+.arrow{position:absolute;z-index:7;top:18.2%;width:34px;height:34px;border-radius:50%;
+  background:linear-gradient(145deg,#e0c477,#8a6a24);border:2px solid #3a2415;color:#2a1a10;
+  display:grid;place-items:center;font-size:20px;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.6)}
+.arrow.l{left:1%} .arrow.r{right:1%}
+/* 圆点分页 */
+.dots{position:absolute;z-index:7;left:0;right:0;top:22.5%;display:flex;justify-content:center;gap:6px}
+.dots i{width:6px;height:6px;border-radius:50%;background:rgba(240,226,191,.35);box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.dots i.on{background:var(--gold-l);box-shadow:0 0 8px 2px rgba(245,221,147,.8)}
+/* 顶部角饰 */
+.crest{position:absolute;z-index:7;left:50%;top:-1%;transform:translateX(-50%);width:44px;height:36px;
+  background:linear-gradient(180deg,#d9b24c,#6b4a24);clip-path:polygon(50% 0,88% 30%,100% 72%,50% 100%,0 72%,12% 30%);
+  box-shadow:0 2px 8px rgba(0,0,0,.5)}
+
+/* 顶部「第 X 章 · 关卡名」标签：关卡名从匾额移到这里，独占一行居中 */
+.chapter-top{position:absolute;z-index:8;left:50%;top:13.9%;transform:translateX(-50%);
+  height:32px;padding:0 14px;border-radius:3px;
+  background:linear-gradient(180deg,#9c3826,#6e2418);border:1px solid #d9b24c;
+  color:#f3d99a;font-family:var(--serif);font-size:15px;letter-spacing:2px;
+  display:flex;align-items:center;gap:8px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.5)}
+.chapter-top .lv{color:#f7dca0}
+
+/* 底部操作区：条件卡 + 出发，贴着底栏 */
+.action-zone{position:absolute;z-index:6;left:0;right:0;bottom:100px;
+  display:flex;flex-direction:column;align-items:center;gap:10px}
+
+/* 三条件卡：整体缩小为原来的 1/3，居中 */
+.conds{position:relative;z-index:5;display:flex;gap:8px;width:100%;
+  margin:0;transform:scale(.3333);transform-origin:center top;height:22px}
+.cond{flex:1;height:64px;border-radius:4px;background:linear-gradient(180deg,#f0e2bf,#d8c69a);
+  border:2px solid #9a7434;box-shadow:0 4px 12px rgba(0,0,0,.5);
+  display:flex;align-items:center;gap:8px;padding:0 8px;cursor:pointer;transition:transform .12s}
+.cond:active{transform:scale(.97)}
+.cond img{width:36px;height:36px;object-fit:contain;flex:0 0 auto}
+.cond .t{font-family:var(--serif);font-size:14px;color:#3a2610;white-space:nowrap}
+.cond .d{font-size:9px;color:#8a6a3a;margin-top:3px;white-space:nowrap}
+
+/* 出发按钮：参考图约 45% 宽 + 底部闪电消耗 */
+.depart-wrap{position:relative;z-index:5;width:46%;margin:0;cursor:pointer}
+.depart{width:100%;height:54px;cursor:pointer;
+  background:linear-gradient(180deg,#a83a28,#752317);border:2px solid var(--gold);
+  border-radius:6px;box-shadow:0 6px 16px rgba(0,0,0,.55),inset 0 0 18px rgba(0,0,0,.25),0 0 18px rgba(200,70,40,.25);
+  color:#f7e6b8;font-family:var(--serif);font-size:22px;letter-spacing:5px;
+  display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s,filter .12s}
+.depart-cost{text-align:center;font-size:11px;color:var(--gold-l);margin-top:5px}
+.depart-cost b{color:#ffe9a8;font-weight:600}
+.depart:active{transform:scale(.98);filter:brightness(1.15)}
+.depart .chev{font-size:18px;color:var(--gold-l)}
+.cost{position:relative;z-index:5;text-align:center;font-size:10px;color:var(--muted);margin-top:7px}
+
+/* 底部横条：所有按钮共用一个长方形，无独立方框（参考图样式） */
+.tabbar{position:absolute;z-index:6;left:6px;right:6px;bottom:8px;height:88px;display:flex;align-items:stretch;
+  padding:6px 4px;border-radius:8px;gap:0;
+  background:linear-gradient(180deg,rgba(28,18,15,.96),rgba(12,8,7,.98));
+  border:1px solid var(--gold-d);box-shadow:0 -4px 18px rgba(0,0,0,.6),inset 0 1px 0 rgba(217,178,76,.2)}
+.tab{position:relative;flex:1;border:0;background:transparent;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;transition:transform .12s}
+.tab+.tab:before{content:"";position:absolute;left:0;top:16%;bottom:16%;width:1px;
+  background:linear-gradient(180deg,transparent,rgba(217,178,76,.22),transparent)}
+.tab:active{transform:translateY(-2px)}
+.tab.on .n{color:#f7dca0}
+.tab.on img{filter:drop-shadow(0 0 6px rgba(245,221,147,.7)) brightness(1.15)}
+.tab img{width:30px;height:30px;object-fit:contain;filter:drop-shadow(0 2px 3px #000) grayscale(.35);opacity:.82}
+.tab.on img{opacity:1;filter:drop-shadow(0 0 6px rgba(245,221,147,.7))}
+.tab .n{font-family:var(--serif);font-size:11px;color:var(--paper-d);white-space:nowrap}
+.tab.on .n{color:#f7dca0}
+
+/* Toast */
+.toast{position:absolute;z-index:99;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);
+  padding:12px 22px;border-radius:8px;background:rgba(26,16,13,.94);border:1px solid var(--gold);
+  color:var(--light);font-size:13px;box-shadow:0 8px 30px #000;opacity:0;pointer-events:none;transition:.2s}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+/* 右侧标注面板（桌面预览用） */
+.note{max-width:300px;color:#b59a72;font-size:12px;line-height:1.8;font-family:var(--sans)}
+.note h2{color:var(--gold-l);font-family:var(--serif);font-size:17px;margin-bottom:10px}
+.note b{color:var(--paper)}
+@media(max-width:900px){.note{display:none}}
+</style>
+</head>
+<body>
+
+<div class="phone" id="phone">
+  <!-- 动态背景：视频 24 帧序列（6fps，4 秒无缝循环）。.phone 自带的 bg-altar-fire 是首帧兜底 -->
+  <img class="bgvid" id="bgvid" src="assets/resources/art/lobby/bg-frames/bg-00.jpg" alt="">
+
+  <!-- 会转的金环：外层容器按祭坛后沿 clip-path 裁掉下半圈（clip 不动、内层 img 自转） -->
+  <div class="ringclip"><img class="ring3d" id="ringImg" src="assets/resources/art/lobby/ring-rot.png" alt=""></div>
+
+  <div class="ridge"></div>
+
+  <!-- 顶部 -->
+  <div class="topbar">
+    <div class="seal-avatar">唐</div>
+    <div class="pinfo">
+      <div class="pname">取经人 · 玄奘</div>
+      <div class="pmoney"><span>香火 <b>56/50</b></span><span>功德 <b>0</b></span><span>已盖印 <b>0/81</b></span></div>
+    </div>
+    <div class="capsule"><span class="dotrow"><i></i><i></i><i></i></span><span class="round"></span></div>
+  </div>
+  <div class="forge" onclick="toast('天工阁 · 造化炉')">天工阁 · 造化炉</div>
+  <div class="chapter-top"><span>第 1 章</span><span class="lv" id="trialName">金蝉遭贬</span></div>
+
+  <!-- 场景里的 Q 版唐僧：25 帧 idle 序列原地循环（与 Cocos LobbyHero 同一套帧、同一 fps） -->
+  <img class="hero" id="heroAnim" src="assets/resources/art/frames/tangseng-idle-00.png" alt="唐僧">
+
+  <!-- 主视觉交互区：模式 / 翻页 / 圆点（直接相对手机画布定位） -->
+  <div class="modes">
+    <div class="mode on" data-mode="普通模式" onclick="setMode(this)">普通模式</div>
+    <div class="mode off" data-mode="精英模式" onclick="setMode(this)">精英模式</div>
+  </div>
+  <div class="arrow l" onclick="turn(-1)">‹</div>
+  <div class="arrow r" onclick="turn(1)">›</div>
+  <div class="dots" id="dots"></div>
+
+  <!-- 底部操作区：条件卡 + 出发，整体贴住底栏 -->
+  <div class="action-zone">
+    <div class="conds">
+      <div class="cond" onclick="toast('集齐全套信物')">
+        <img src="assets/resources/art/lobby/icons/A-04-coin-dragon.png" alt="">
+        <div><div class="t">信物</div><div class="d">集齐全套信物</div></div>
+      </div>
+      <div class="cond" onclick="toast('完成剧情')">
+        <img src="assets/resources/art/lobby/icons/A-05-scroll-book.png" alt="">
+        <div><div class="t">行</div><div class="d">完成剧情</div></div>
+      </div>
+      <div class="cond" onclick="toast('坚守 20s 撤离')">
+        <img src="assets/resources/art/lobby/icons/B-08-portal.png" alt="">
+        <div><div class="t">撤离</div><div class="d">坚守 20s</div></div>
+      </div>
+    </div>
+
+    <div class="depart-wrap" onclick="toast('启程 · ' + document.getElementById('trialName').textContent)">
+      <div class="depart">出 发 <span class="chev">›</span></div>
+      <div class="depart-cost">⚡ <b>5</b>　消耗香火</div>
+    </div>
+  </div>
+
+  <!-- 底栏 -->
+  <div class="tabbar" id="tabbar"></div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<div class="note">
+  <h2>大厅 · 新风格定稿（阶段十二）</h2>
+  <p><b>动态背景</b>：换成你最后给的「<b>去掉圆环</b>」那版重制视频——抽成 <b>24 帧 / 6fps / 4 秒无缝循环</b>（首帧与末帧亮度差 1.95/255，相邻帧 1.33，闭环成立）。24 张 JPEG 合计 <b>0.96MB</b>。</p>
+  <p><b>金环现在会转了</b>：环是你单独生成的那张 1024×1024 正圆环（四角武器对称镶嵌）。它在原画里的位置是 <b>环心 (233.25, 288.43) / 480×854</b>，外径 <b>209</b>——这个位置是当初从底图旧环上量出来的（322 列环带中线拟合，残差 &lt;1px），所以叠上去跟原来那个环严丝合缝。转速 <b>5.5°/s</b>：90° 一件武器用 16.4 秒，整圈 65.5 秒——再快就像风扇。</p>
+  <p><b>下半圈怎么藏到祭坛后面</b>：环要转，纹理上的裁剪会跟着转（转到下面就穿帮），所以裁剪必须落在<b>屏幕空间</b>：外层容器按祭坛顶面的<b>远侧边缘</b>做 clip-path，内层图片自转。Cocos 侧是同一套逻辑——<b>Mask (GRAPHICS_STENCIL)</b> + 多边形模板，环的精灵作为子节点在里面转。这个形状是量出来的：顶面远沿在 x=233 处最高（y≈423），向两侧下沉到 y≈443，是<b>椭圆弧</b>不是抛物线（抛物线在两端会高估 8px，环带断口就悬空露缝）。</p>
+  <p><b>为什么不擦旧环、也不做遮挡板</b>：两条都试过——擦除要逐帧补像素，遮挡板更糟：板子的像素取自第 0 帧，背景一旦播到第 13 帧，祭坛表面会裂出一条横缝（实测该区域帧间差 3.2/255，肉眼可见）。换成去环视频后这两个麻烦一起消失了：背景是干净的，环是唯一叠上去的东西，蒙版只裁自己、完全不碰背景。</p>
+  <p><b>人物</b>：仍播战斗场景同一套 25 帧 idle（6fps）。防漂移两条铁律——<b>Y 轴一律不补</b>（脚底交给锚点 0.5,0，补 Y 会把 1~2px 放大一倍），<b>X 的补偿量查实测帧表</b>（<code>core/FrameRect.ts</code>），不问 <code>rect</code>：帧被打进图集后 rect.x 是图集内绝对坐标，拿它算补偿会把人物甩出屏幕。</p>
+  <p><b>切换角色</b>：横向拖拽超过 60px 松手切换，跟手阻尼 + 26px 甩出回弹；目前只有唐僧一位。</p>
+</div>
+
+<script>
+const ICONS='assets/resources/art/lobby/icons/';
+const NAMES=[
+  ['金蝉遭贬','金山寺 · 贬滴夜'],['观音现身','五行山 · 揭帖'],['相逢蜘蛛','盘丝洞 · 化斋'],
+  ['黑风夺袈','黑风山 · 寻裟'],['流沙收徒','流沙河 · 渡劫'],['三打白骨','白虎岭 · 辨尸'],
+  ['智取红孩','火云洞 · 收童'],['车迟斗法','车迟国 · 祈雨'],['通天河险','通天河 · 落水']
+];
+let cur=1, mode='普通模式';
+const tabs=[
+  ['法器',ICONS+'B-05-sword-wheel.png'],
+  ['师徒',ICONS+'B-06-pair.png'],
+  ['藏经',ICONS+'A-05-scroll-book.png'],
+  ['启程',ICONS+'B-13-btn-depart.png'],
+  ['劫簿',ICONS+'B-12-frame-wood.png'],
+  ['试炼',ICONS+'A-06-incense.png'],
+  ['同道',ICONS+'B-11-pair-2.png']
+];
+const tabGlyph=['宝','徒','经','行','簿','炼','众'];
+
+function buildDots(){
+  const el=document.getElementById('dots');
+  el.innerHTML=Array.from({length:7},(_,i)=>`<i class="${i===0?'on':''}" data-i="${i}"></i>`).join('');
+  el.querySelectorAll('i').forEach(d=>d.onclick=()=>go(Number(d.dataset.i)+1));
+}
+function buildTabs(){
+  const el=document.getElementById('tabbar');
+  el.innerHTML=tabs.map((t,i)=>`<div class="tab ${i===3?'on':''}" data-i="${i}">
+    <img src="${t[1]}" alt=""><div class="n">${t[0]}</div></div>`).join('');
+  el.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+    const i=Number(t.dataset.i);
+    if(i===3){toast('已在启程');return;}
+    toast('切换到「'+tabs[i][0]+'」');
+  });
+}
+function setMode(el){
+  document.querySelectorAll('.mode').forEach(m=>{m.classList.remove('on');m.classList.add('off');});
+  el.classList.remove('off');el.classList.add('on');
+  mode=el.dataset.mode;render();
+}
+function go(n){cur=((n-1)%9+9)%9+1;render();}
+function turn(d){go(cur+d);}
+function render(){
+  const [name]=NAMES[(cur-1)%NAMES.length];
+  document.querySelector('.chapter-top span:first-child').textContent=`第 ${Math.floor((cur-1)/9)+1} 章`;
+  document.getElementById('trialName').textContent=name;
+  document.querySelectorAll('#dots i').forEach((d,i)=>d.classList.toggle('on',i===(cur-1)%7));
+}
+let toastTimer;
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),1400);
+}
+// 动态背景：视频 24 帧，6fps 回绕（与 Cocos LobbyBackdrop 同一批帧、同一速度）
+(function(){
+  const el=document.getElementById('bgvid'); if(!el) return;
+  const N=24, FPS=6, imgs=[];
+  for(let i=0;i<N;i++){
+    const im=new Image();
+    im.src=`assets/resources/art/lobby/bg-frames/bg-${String(i).padStart(2,'0')}.jpg`;
+    imgs.push(im);
+  }
+  let idx=0;
+  const start=()=>setInterval(()=>{ idx=(idx+1)%N; el.src=imgs[idx].src; },1000/FPS);
+  if(imgs[0].complete) start(); else imgs[0].onload=start;
+})();
+// 主角待机：25 帧 idle 序列，6fps（= BattleLayout.idleFps），先全部预载再播，切帧不闪白
+(function(){
+  const el=document.getElementById('heroAnim'); if(!el) return;
+  const N=25, FPS=6, imgs=[];
+  for(let i=0;i<N;i++){
+    const im=new Image();
+    im.src=`assets/resources/art/frames/tangseng-idle-${String(i).padStart(2,'0')}.png`;
+    imgs.push(im);
+  }
+  let idx=0;
+  // 首帧就位后再起播，避免网络慢时先显示空图
+  const start=()=>setInterval(()=>{ idx=(idx+1)%N; el.src=imgs[idx].src; },1000/FPS);
+  if(imgs[0].complete) start(); else imgs[0].onload=start;
+})();
+// 手指滑动切换角色：与 Cocos LobbyView.bindSwipe 行为一致
+//（阈值 60px、横向位移必须大于纵向、跟手阻尼 0.55、松手甩出 26px 再回弹）
+(function(){
+  const el=document.getElementById('heroAnim'); if(!el) return;
+  const SWIPE_MIN=60, FOLLOW=0.55, THROW=26;
+  const chars=['唐僧'];              // 目前只有一位，与 CHARACTERS 常量对齐
+  let rosterIdx=0, dragging=false, sx=0, sy=0;
+  const put=dx=>{ el.style.transform = dx===0 ? 'translateX(-50%)' : `translateX(calc(-50% + ${dx}px))`; };
+
+  el.addEventListener('pointerdown',e=>{
+    dragging=true; sx=e.clientX; sy=e.clientY;
+    el.style.transition='none'; el.style.cursor='grabbing';
+    // setPointerCapture 在指针已失效时会抛 NotFoundError，不能让它打断后续逻辑
+    try{ if(el.setPointerCapture) el.setPointerCapture(e.pointerId); }catch(_){}
+  });
+  el.addEventListener('pointermove',e=>{
+    if(!dragging) return;
+    const dx=e.clientX-sx, dy=e.clientY-sy;
+    if(Math.abs(dx)>Math.abs(dy)) put(dx*FOLLOW);   // 横向优先，纵向滑动交给页面
+  });
+  const end=e=>{
+    if(!dragging) return;
+    dragging=false;
+    el.style.transition=''; el.style.cursor='grab';
+    const dx=(e.clientX||sx)-sx, dy=(e.clientY||sy)-sy;
+    if(Math.abs(dx)<SWIPE_MIN || Math.abs(dx)<=Math.abs(dy)){ put(0); return; }
+    const dir = dx<0 ? 1 : -1;                      // 左滑 → 下一位
+    put(-dir*THROW);                                // 甩出一下，给手感
+    setTimeout(()=>put(0),170);
+    if(chars.length<=1){ toast(`滑动切换角色 · 目前只有「${chars[0]}」`); return; }
+    rosterIdx=(rosterIdx+dir+chars.length)%chars.length;
+    toast(`角色 · ${chars[rosterIdx]}`);
+  };
+  el.addEventListener('pointerup',end);
+  el.addEventListener('pointercancel',end);
+  el.addEventListener('dragstart',e=>e.preventDefault());
+})();
+buildDots();buildTabs();render();
+</script>
+</body>
+</html>

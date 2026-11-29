@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "meta": {
+    "title": "技能升级卡 · 数量 / 伤害 / 速度 三系多档位",
+    "note": "每张卡按 skill + track + tier 定位；track=count/damage/speed，tier 1~3 递减概率。掉落时只从当前出战角色的三轨里抽 3 张互不相同的卡供玩家三选一，不跨角色。"
+  },
+  "tracks": {
+    "count": { "label": "数量", "glyph": "众", "color": "#7AC4D0", "hint": "多放一份" },
+    "damage": { "label": "伤害", "glyph": "伤", "color": "#C95A3E", "hint": "打得更疼" },
+    "speed": { "label": "速度", "glyph": "疾", "color": "#E8C96A", "hint": "出手更快" }
+  },
+  "tiers": [
+    { "tier": 1, "label": "初阶", "weight": 6 },
+    { "tier": 2, "label": "中阶", "weight": 3 },
+    { "tier": 3, "label": "高阶", "weight": 1 }
+  ],
+  "skills": {
+    "tangseng": {
+      "name": "话痨",
+      "glyph": "言",
+      "count": [
+        { "tier": 1, "value": 1, "desc": "多发 1 道文字弹" },
+        { "tier": 2, "value": 2, "desc": "多发 2 道文字弹（扇形）" },
+        { "tier": 3, "value": 3, "desc": "多发 3 道文字弹（扇形）" }
+      ],
+      "damage": [
+        { "tier": 1, "value": 4, "desc": "文字弹伤害 +4" },
+        { "tier": 2, "value": 8, "desc": "文字弹伤害 +8" },
+        { "tier": 3, "value": 14, "desc": "文字弹伤害 +14" }
+      ],
+      "speed": [
+        { "tier": 1, "value": 0.2, "desc": "冷却 -0.2 秒" },
+        { "tier": 2, "value": 0.4, "desc": "冷却 -0.4 秒" },
+        { "tier": 3, "value": 0.7, "desc": "冷却 -0.7 秒" }
+      ]
+    },
+    "wukong": {
+      "name": "猴毛分身",
+      "glyph": "毛",
+      "count": [
+        { "tier": 1, "value": 1, "desc": "多唤 1 只小悟空" },
+        { "tier": 2, "value": 2, "desc": "多唤 2 只小悟空" },
+        { "tier": 3, "value": 3, "desc": "多唤 3 只小悟空" }
+      ],
+      "damage": [
+        { "tier": 1, "value": 3, "desc": "分身伤害 +3" },
+        { "tier": 2, "value": 6, "desc": "分身伤害 +6" },
+        { "tier": 3, "value": 11, "desc": "分身伤害 +11" }
+      ],
+      "speed": [
+        { "tier": 1, "value": 0.5, "desc": "分身冷却 -0.5 秒" },
+        { "tier": 2, "value": 1.0, "desc": "分身冷却 -1 秒" },
+        { "tier": 3, "value": 1.8, "desc": "分身冷却 -1.8 秒" }
+      ]
+    },
+    "bajie": {
+      "name": "回旋九齿耙",
+      "glyph": "耙",
+      "count": [
+        { "tier": 1, "value": 1, "desc": "多飞 1 把九齿耙" },
+        { "tier": 2, "value": 2, "desc": "多飞 2 把九齿耙" },
+        { "tier": 3, "value": 3, "desc": "多飞 3 把九齿耙" }
+      ],
+      "damage": [
+        { "tier": 1, "value": 5, "desc": "九齿耙伤害 +5" },
+        { "tier": 2, "value": 10, "desc": "九齿耙伤害 +10" },
+        { "tier": 3, "value": 18, "desc": "九齿耙伤害 +18" }
+      ],
+      "speed": [
+        { "tier": 1, "value": 0.3, "desc": "冷却 -0.3 秒" },
+        { "tier": 2, "value": 0.6, "desc": "冷却 -0.6 秒" },
+        { "tier": 3, "value": 1.0, "desc": "冷却 -1 秒" }
+      ]
+    },
+    "shaseng": {
+      "name": "流沙障",
+      "glyph": "沙",
+      "count": [
+        { "tier": 1, "value": 1, "desc": "多布 1 处流沙" },
+        { "tier": 2, "value": 2, "desc": "多布 2 处流沙" },
+        { "tier": 3, "value": 3, "desc": "多布 3 处流沙" }
+      ],
+      "damage": [
+        { "tier": 1, "value": 4, "desc": "流沙每秒伤害 +4" },
+        { "tier": 2, "value": 8, "desc": "流沙每秒伤害 +8" },
+        { "tier": 3, "value": 15, "desc": "流沙每秒伤害 +15" }
+      ],
+      "speed": [
+        { "tier": 1, "value": 0.5, "desc": "冷却 -0.5 秒" },
+        { "tier": 2, "value": 1.0, "desc": "冷却 -1 秒" },
+        { "tier": 3, "value": 1.8, "desc": "冷却 -1.8 秒" }
+      ]
+    }
+  },
+  "equipment": {
+    "note": "搜索点掉落装备：按 lootTable 的 treasure/rune 生成，走过直接装备，属性即时生效。防御=减免怪物的贴身伤害。",
+    "statNames": {
+      "damage": "攻击力",
+      "defense": "防御力",
+      "hp": "气血",
+      "crit": "暴击",
+      "search": "搜索提速"
+    },
+    "byQuality": {
+      "common": { "min": 2, "max": 5, "chance": 0.10 },
+      "spirit": { "min": 4, "max": 9, "chance": 0.16 },
+      "treasure": { "min": 8, "max": 16, "chance": 0.22 },
+      "buddhist": { "min": 14, "max": 26, "chance": 0.28 }
+    }
+  }
+}

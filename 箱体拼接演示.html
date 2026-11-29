@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>箱体拼接 · 立柱拉直 · 规整网格</title>
+<style>
+  :root{
+    --uw:560px;   /* 单房宽 */
+    --uh:262px;   /* 单房高 */
+    --ox:98px;   /* 横向重叠：共柱 */
+    --oy:24px;    /* 纵向重叠：楼板衔接 */
+    --sx:0px;    /* 斜切水平补偿：每下一行左移 */
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#d9dde2;color:#2b2018;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  header{padding:16px 24px 10px;background:#fff;border-bottom:1px solid #d8dde2}
+  h1{margin:0 0 5px;font-size:19px}
+  .sub{font-size:12.5px;color:#6b7280;line-height:1.65}
+  .toolbar{display:flex;flex-wrap:wrap;gap:13px;align-items:center;padding:11px 24px;background:#fff;border-bottom:1px solid #d8dde2}
+  .toolbar label{font-size:13px;font-weight:600}
+  select,button{font:inherit;font-size:13px;padding:5px 9px;border:1px solid #cbd2d9;border-radius:6px;background:#fff;color:#2b2018;cursor:pointer}
+  button.on{background:#3b6ea8;color:#fff;border-color:#3b6ea8}
+  input[type=range]{width:88px}
+  .hint{font-size:12px;color:#8b93a0;margin-left:auto}
+  .stage-wrap{padding:26px 24px 60px;overflow:auto}
+  .stage{position:relative;margin:0 auto;background:#c8cdd3;border-radius:8px;box-shadow:inset 0 2px 12px rgba(0,0,0,.12)}
+
+  .room{position:absolute;width:var(--uw);height:var(--uh)}
+  /* 背景墙在下层：只从后墙洞里透出，绝不会盖到立柱/侧墙/顶/地板 */
+  .wall{position:absolute;inset:0;z-index:1}
+  .wall::after{content:"";position:absolute;inset:0;
+        background:linear-gradient(105deg,rgba(255,240,200,.12),transparent 40%,rgba(0,0,0,.24))}
+  .wall.wood{background:repeating-linear-gradient(90deg,#7a4a26 0 3px,#8a5730 3px 9px,#6f421f 9px 12px)}
+  .wall.stone{background:
+        radial-gradient(circle at 18% 26%,#8d9299 0 9%,transparent 10%),
+        radial-gradient(circle at 52% 18%,#7d848c 0 11%,transparent 12%),
+        radial-gradient(circle at 80% 38%,#8a9098 0 10%,transparent 11%),
+        radial-gradient(circle at 32% 62%,#848b93 0 12%,transparent 13%),
+        radial-gradient(circle at 68% 66%,#787f87 0 10%,transparent 11%),linear-gradient(#9aa0a7,#757c85)}
+  .wall.water{background:
+        repeating-radial-gradient(ellipse at 50% 120%,rgba(180,225,255,.25) 0 8px,transparent 9px 20px),linear-gradient(#3b6f88,#24536b 60%,#1b4157)}
+  .wall.gold{background:
+        linear-gradient(105deg,transparent 30%,rgba(255,225,140,.5) 46%,transparent 60%),
+        repeating-linear-gradient(45deg,#b8892c 0 2px,#c99a3c 2px 7px),linear-gradient(#a97c24,#7d5715)}
+  .wall.demon{background:
+        radial-gradient(circle at 22% 70%,rgba(120,255,140,.35) 0 5%,transparent 7%),
+        radial-gradient(circle at 74% 40%,rgba(120,255,140,.28) 0 4%,transparent 6%),
+        repeating-linear-gradient(100deg,#4a1f22 0 6px,#5a2629 6px 13px),linear-gradient(#3d181b,#2a1012)}
+  /* 镂空框架在上层：只挖空后墙，其余全部保留 */
+  .frame{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:2}
+  .door{position:absolute;top:41%;width:4.6%;height:21%;transform:skewY(-7deg);z-index:3;
+        border:2px solid #5b3418;border-radius:2px;
+        background:linear-gradient(90deg,#8d2f22,#b34330 45%,#7d291e);box-shadow:0 0 0 2px rgba(212,168,80,.55),inset 0 0 8px rgba(0,0,0,.35)}
+  .door.l{left:8.6%} .door.r{right:8.8%}
+  .door.locked{background:linear-gradient(90deg,#6b4a1c,#a8792a 45%,#5e4118)}
+  .door.ad{background:linear-gradient(90deg,#7b3f8f,#b15ec4 45%,#6c3480)}
+  .tag{position:absolute;left:10px;top:8px;z-index:4;font-size:11px;font-weight:700;background:rgba(28,22,16,.72);color:#f3d99a;padding:3px 7px;border-radius:4px}
+  .badge{position:absolute;right:10px;top:8px;z-index:4;font-size:10px;font-weight:700;padding:3px 7px;border-radius:4px;background:#c9962f;color:#2a1b06}
+  .badge.ad{background:#a24bb5;color:#fff} .badge.lock{background:#4b5563;color:#fff}
+  .legend{display:flex;gap:18px;padding:10px 24px;background:#fff;border-top:1px solid #d8dde2;font-size:12px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+</style>
+</head>
+<body>
+<header>
+  <h1>箱体拼接 · 立柱拉直 · 规整网格</h1>
+  <div class="sub">
+    后墙用原图自带的暗木纹，去掉花哨彩色背景层。
+    每行水平对齐、上下箱体直接贴合（箱柱斜切是箱体自身风格，不做跨行补偿）。
+  </div>
+</header>
+<div class="toolbar">
+  <label>矩阵</label>
+  <select id="cols"><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+  <span>×</span>
+  <select id="rows"><option selected>2</option><option>3</option><option>4</option></select>
+  <label style="margin-left:10px">横重叠</label><input id="ox" type="range" min="0" max="200" value="98">
+  <label>纵重叠</label><input id="oy" type="range" min="0" max="100" value="24">
+  <label>行偏移</label><input id="sx" type="range" min="0" max="70" value="0">
+  <button id="btnTag" class="on">编号</button>
+</div>
+
+<div class="stage-wrap"><div class="stage" id="stage"></div></div>
+
+<div class="legend">
+  <span>立柱/侧墙/顶板/地板均为原图框架，不被覆盖。</span>
+</div>
+
+<script>
+const el = {
+  cols: document.getElementById('cols'),
+  rows: document.getElementById('rows'),
+  ox: document.getElementById('ox'),
+  oy: document.getElementById('oy'),
+  sx: document.getElementById('sx'),
+  stage: document.getElementById('stage')
+};
+const THEMES=['wood','stone','water','gold','demon'];
+const NAMES=['石门','廊道','密室','陷阱','水牢','妖宴','库房','佛殿','禅房','撤离门','苇荡','崖壁','骨穴','符阵','地牢','御道'];
+function build(){
+  const cols=+el.cols.value, rows=+el.rows.value;
+  const ox=+el.ox.value, oy=+el.oy.value, sx=+el.sx.value;
+  const uw=560, uh=262;
+  el.stage.style.width=(cols*uw-(cols-1)*ox)+'px';
+  el.stage.style.height=(rows*uh-(rows-1)*oy)+'px';
+  el.stage.innerHTML='';
+  let n=0;
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      const i=n++;
+      const isAd=(i%7===6), isLock=(i%5===3);
+      const room=document.createElement('div');
+      room.className='room';
+      room.style.left=(c*(uw-ox) - r*sx)+'px';   // 斜切补偿：每下一行左移
+      room.style.top=(r*(uh-oy))+'px';
+      room.innerHTML=`
+        <img class="frame" src="art-source/box/frame-wood-box-upright.png" alt="">
+        <div class="tag">${String(i+1).padStart(2,'0')} · ${NAMES[i%NAMES.length]}</div>
+        ${isAd?'<div class="badge ad">广告房</div>':isLock?'<div class="badge lock">上锁</div>':''}
+      `;
+      el.stage.appendChild(room);
+    }
+  }
+}
+document.querySelectorAll('select,input[type=range]').forEach(e=>e.addEventListener('input',build));
+document.getElementById('btnTag').addEventListener('click',e=>{
+  e.target.classList.toggle('on');
+  document.querySelectorAll('.tag').forEach(t=>t.style.display=e.target.classList.contains('on')?'':'none');
+});
+build();
+</script>
+</body>
+</html>

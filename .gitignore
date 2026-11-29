@@ -1,0 +1,28 @@
+# ===== Cocos Creator 生成目录（可由编辑器重建，不入库）=====
+library/
+temp/
+local/
+profiles/
+build/
+
+# ===== 系统 / 编辑器 =====
+.DS_Store
+Thumbs.db
+node_modules/
+
+# ===== Python 工具链缓存 =====
+__pycache__/
+*.pyc
+
+# ===== 搭建平台（7458）自动备份：每次保存都会生成一份带时间戳的 json =====
+tools/level-server/backup/
+
+# ===== 临时 / 备份产物 =====
+*.bak
+*.bak-*
+*.tmp
+tools/_backup_frames/
+
+# ===== 素材原始视频：体积大且可由生成器重出，不入库 =====
+# 需要时单独放网盘 / 对象存储；art-source 里其余原画仍照常跟踪
+art-source/videos/

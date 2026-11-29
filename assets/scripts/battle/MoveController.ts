@@ -1,0 +1,246 @@
+import { BattleState, TrialRuntime, isBattleFrozen } from '../core/BattleTypes';
+import { BattleLayout } from '../core/ThemeTokens';
+import { playerYOf, layerOfY, ladderFor, clampWorldX, clampWalkX } from '../core/Terrain';
+
+/**
+ * 虚拟摇杆连续移动（剖面侧视 · 大地图版）。
+ *
+ * - 水平分量：角色沿当前层地板线连续左右移动，松杆即停；带死区防手抖漂移。
+ * - 垂直分量：自动寻「离自己最近的可达梯子」→ 走过去 → 垂直换层 → 自动结束。
+ *   换层完成后有短暂冷却，避免一直推着摇杆连爬多层；冷却期内仍可左右走。
+ * - v5.2：爬梯途中松手不再掉落回地板，而是停在当前高度；再次推垂直方向
+ *   从梯段中途继续上/下，横向推才脱离梯子并吸附回就近楼层。
+ * - 爬梯途中横向猛推可取消换层；通往撤离层的梯子在功德封门未开时被拦截。
+ * - 所有分支都走 isBattleFrozen()：时停 / 弹窗 / 搜索中一律不推进。
+ * 梯子位置由地形模板给出，每难完全不同。
+ */
+export class MoveController {
+  constructor(
+    private state: BattleState,
+    private trial: TrialRuntime,
+    private toast: (s: string) => void,
+    /** v37d：搜索中收到行走输入时调用，用于打断搜索；返回 true 表示已取消 */
+    private onWalkInterruptSearch?: () => boolean
+  ) {}
+
+  /** 由 BattleHUD 的摇杆触摸事件写入；x/y 均为 [-1,1]，y 向上为正 */
+  setAxis(x: number, y: number): void {
+    const s = this.state;
+    if (s.searching) {
+      // v37d：搜索中推摇杆 = 用行走打断搜索，打断成功后继续正常处理这次输入。
+      const moving = Math.hypot(x, y) > BattleLayout.joystickDead;
+      if (moving && this.onWalkInterruptSearch && this.onWalkInterruptSearch()) {
+        // 搜索已取消，下面照常写入 moveAxis
+      } else {
+        this.clearAxis();
+        return;
+      }
+    }
+    if (isBattleFrozen(s) || s.phase !== 'explore') {
+      this.clearAxis();
+      return;
+    }
+    // v5.2：松杆不掉落——停在梯子当前高度，再次推垂直方向可继续上/下
+    if (x === 0 && y === 0 && s.climbDir !== 0) this.pauseClimb();
+    const len = Math.hypot(x, y);
+    const k = len > 1 ? 1 / len : 1;
+    s.moveAxis.x = x * k;
+    s.moveAxis.y = y * k;
+  }
+
+  /** 松杆 / 时停 / 结算时调用：方向归零；若正在爬梯则停在梯子当前高度（不掉落） */
+  clearAxis(): void {
+    const s = this.state;
+    s.moveAxis.x = 0;
+    s.moveAxis.y = 0;
+    if (s.climbDir !== 0) this.pauseClimb();
+    s.climbArmed = true;
+  }
+
+  tick(dt: number): void {
+    const s = this.state;
+    if (isBattleFrozen(s) || s.phase !== 'explore' || s.searching) return;
+    const t = this.trial.terrain;
+    const ax = s.moveAxis;
+
+    if (s.climbCooldown > 0) s.climbCooldown = Math.max(0, s.climbCooldown - dt);
+    const wantClimb = Math.abs(ax.y) > BattleLayout.joystickClimb;
+    if (!wantClimb) s.climbArmed = true;   // 松开垂直方向才重新武装，一次推只换一层
+
+    // v5.2：松杆 → 停在梯子当前高度（保留 ladderId，不再吸附回地板线）
+    if (s.climbDir !== 0 && Math.abs(ax.x) < 0.05 && Math.abs(ax.y) < 0.05) {
+      this.pauseClimb();
+      return;
+    }
+    // 爬梯中横向猛推 → 取消换层，角色立刻回到当前层地板线
+    if (s.climbDir !== 0 && Math.abs(ax.x) > 0.6 && Math.abs(ax.y) < 0.2) {
+      this.stopClimb(true);
+      return;
+    }
+
+    if (s.climbDir !== 0) {
+      this.tickClimb(dt);
+      // 爬梯途中用宽边界：梯子可能正好在连通区边缘，按房间卡会把人从梯子上拽下来
+      s.player.x = clampWorldX(t, s.player.x);
+      return;
+    }
+
+    // v5.2：停在梯子上（松手后不掉落）—— y 保持当前高度，只沿梯子中轴
+    if (s.ladderId !== null) {
+      const ladder = t.ladders[s.ladderId];
+      if (!ladder) {
+        s.ladderId = null;
+      } else {
+        // 横向推 → 脱离梯子，吸附回就近楼层
+        if (Math.abs(ax.x) > BattleLayout.joystickDead) {
+          // 按当前 y 就近吸附楼层，而不是掉回出发层（可能已爬到接近目标层）
+          s.layer = layerOfY(t, s.player.y);
+          this.stopClimb(true);
+          s.player.x += ax.x * BattleLayout.playerSpeed * dt;
+          s.player.x = clampWalkX(t, s.layer, s.player.x);
+          return;
+        }
+        // 垂直推 → 从当前高度继续上/下换层（仍需松开再推，一次一段）
+        if (wantClimb && s.climbArmed && s.climbCooldown <= 0) {
+          this.resumeClimb(ax.y > 0 ? -1 : 1);
+        }
+        s.player.x = ladder.x;
+        s.player.x = clampWalkX(t, s.layer, s.player.x);
+        return;   // 停留期间 y 不吸附地板线
+      }
+    }
+
+    // 垂直推 → 发起一次自动寻梯换层；失败也不再重试，避免刷「封门未开」
+    if (wantClimb && s.climbArmed && s.climbCooldown <= 0) {
+      s.climbArmed = false;
+      this.startClimb(ax.y > 0 ? -1 : 1);
+      if (s.climbDir !== 0) return;
+    }
+
+    // 水平连续位移；死区内不动
+    // v37e：移除「搜索点磁吸辅助」——它会把玩家钉死在搜索点 x，导致走不过搜索点、
+    // 且停留搜索与行走打断反复触发（用户反馈「人物走不动、搜索也停止」）。
+    // v38b：只在靠近可用搜索点时降低水平速度，帮玩家停稳；不吸附、不钉位、不改
+    // player.x 目标值，玩家仍能正常走过搜索点。能否停下仍由玩家松杆时机决定。
+    if (Math.abs(ax.x) > BattleLayout.joystickDead) {
+      const speed = BattleLayout.playerSpeed * this.searchBrakeFactor();
+      s.player.x += ax.x * speed * dt;
+    }
+    s.player.y = playerYOf(t, s.layer);
+    s.player.x = clampWalkX(t, s.layer, s.player.x);
+  }
+
+  /**
+   * v38b：靠近搜索点的软减速系数。
+   *
+   * 只影响水平位移速度，不写 player.x 的目标值、不做吸附、不拦截输入：
+   * 玩家从任意方向都能正常走过搜索点，松杆时机决定最终停在哪里。
+   * 已搜尽 / 冷却中的点不减速，避免变成无意义的泥地。
+   */
+  private searchBrakeFactor(): number {
+    const s = this.state;
+    let factor = 1;
+    for (let i = 0; i < this.trial.spots.length; i++) {
+      if (s.spotRemaining[i] <= 0 || s.spotCooldown[i] > 0) continue;
+      const sp = this.trial.spots[i];
+      if (sp.layer !== s.layer) continue;
+      const d = Math.abs(sp.x - s.player.x);
+      if (d >= BattleLayout.spotBrakeRange) continue;
+      const closeness = 1 - d / BattleLayout.spotBrakeRange;
+      factor = Math.min(factor, 1 - closeness * BattleLayout.spotBrakeStrength);
+    }
+    return Math.max(0.35, factor);
+  }
+
+  private startClimb(dir: number): void {
+    const s = this.state;
+    const t = this.trial.terrain;
+    const dest = s.layer + dir;
+    if (dest < 0 || dest >= t.floorLines.length) {
+      this.toast(dir < 0 ? '已在最高层' : '已在最底层');
+      s.climbCooldown = 0.4;
+      return;
+    }
+    if (dest === this.trial.extractLayer && !s.unlocked) {
+      this.toast(`封门未开，先攒够 ${this.trial.doorCost} 功德`);
+      s.climbCooldown = 0.4;
+      return;
+    }
+    const ladder = ladderFor(t, s.layer, dir, s.player.x);
+    if (!ladder) {
+      this.toast('这一侧没有梯子，换个方向走');
+      s.climbCooldown = 0.4;
+      return;
+    }
+    s.ladderId = ladder.id;
+    s.ladderFrom = s.layer;
+    s.climbDir = dir;
+  }
+
+  /** 先横向走到梯子口，再沿梯子垂直移动到目标层地板线 */
+  private tickClimb(dt: number): void {
+    const s = this.state;
+    const t = this.trial.terrain;
+    const ladder = s.ladderId !== null ? t.ladders[s.ladderId] : null;
+    if (!ladder) { this.stopClimb(true); return; }
+
+    // v5.2：目标层由梯子的 from/to 决定（from=上层、to=下层），
+    // 这样从梯段中途恢复时也能正确上/下，不依赖 s.layer + dir
+    const dest = s.climbDir < 0 ? Math.min(ladder.from, ladder.to) : Math.max(ladder.from, ladder.to);
+    if (dest === this.trial.extractLayer && !s.unlocked) {
+      this.toast(`封门未开，先攒够 ${this.trial.doorCost} 功德`);
+      this.stopClimb(true);
+      return;
+    }
+
+    const dx = ladder.x - s.player.x;
+    if (Math.abs(dx) > 8) {
+      s.player.x += Math.sign(dx) * Math.min(Math.abs(dx), BattleLayout.playerSpeed * dt);
+      return;
+    }
+    s.player.x = ladder.x;
+    const destY = playerYOf(t, dest);
+    const dy = destY - s.player.y;
+    if (Math.abs(dy) > 3) {
+      s.player.y += Math.sign(dy) * Math.min(Math.abs(dy), BattleLayout.playerClimbSpeed * dt);
+    } else {
+      s.player.y = destY;
+      s.layer = dest;
+      this.stopClimb(false);
+      s.climbCooldown = 0.4;
+    }
+  }
+
+  /**
+   * v5.2：松手停在梯子上——只清 climbDir，保留 ladderId / ladderFrom 与当前 y。
+   * 再次推垂直方向时由 resumeClimb() 从当前高度继续，不再吸附回地板线。
+   */
+  private pauseClimb(): void {
+    const s = this.state;
+    if (s.climbDir === 0) return;
+    s.climbDir = 0;
+  }
+
+  /** v5.2：从梯段中途继续往上（dir=-1）/ 往下（dir=+1）爬到该端楼层 */
+  private resumeClimb(dir: number): void {
+    const s = this.state;
+    const t = this.trial.terrain;
+    const ladder = s.ladderId !== null ? t.ladders[s.ladderId] : null;
+    if (!ladder) return;
+    const dest = dir < 0 ? Math.min(ladder.from, ladder.to) : Math.max(ladder.from, ladder.to);
+    if (dest === this.trial.extractLayer && !s.unlocked) {
+      this.toast(`封门未开，先攒够 ${this.trial.doorCost} 功德`);
+      s.climbCooldown = 0.4;
+      return;
+    }
+    s.climbArmed = false;
+    s.climbDir = dir;
+  }
+
+  private stopClimb(snap: boolean): void {
+    const s = this.state;
+    s.climbDir = 0;
+    s.ladderId = null;
+    if (snap) s.player.y = playerYOf(this.trial.terrain, s.layer);
+  }
+}

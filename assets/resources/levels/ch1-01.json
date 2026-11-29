@@ -1,0 +1,285 @@
+{
+  "schema": "gengking.level/v1",
+  "schemaVersion": 1,
+  "id": "ch1-01",
+  "name": "第 1 难 · 金蝉遭贬",
+  "chapter": 1,
+  "index": 1,
+  "book": {
+    "no": 1,
+    "name": "金蝉出世"
+  },
+  "note": "",
+  "box": {
+    "rule": "gengking.box/v6.8",
+    "roomWidth": 170,
+    "depth": 44,
+    "wallThickness": 22,
+    "plateThickness": 18,
+    "layerHeight": 150
+  },
+  "layers": [
+    {
+      "index": 0,
+      "count": 5,
+      "stretch": 1,
+      "offset": 0,
+      "widths": [
+        170,
+        170,
+        170,
+        170,
+        170
+      ],
+      "widthPinned": [
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "doors": [
+        false,
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "totalWidth": 850
+    },
+    {
+      "index": 1,
+      "count": 6,
+      "stretch": 1,
+      "offset": 33,
+      "widths": [
+        170,
+        170,
+        170,
+        170,
+        170,
+        170
+      ],
+      "widthPinned": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "doors": [
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "totalWidth": 1020
+    },
+    {
+      "index": 2,
+      "count": 6,
+      "stretch": 1,
+      "offset": -33,
+      "widths": [
+        170,
+        170,
+        170,
+        170,
+        170,
+        170
+      ],
+      "widthPinned": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "doors": [
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "totalWidth": 1020
+    }
+  ],
+  "stairs": [
+    {
+      "fromLayer": 0,
+      "fromRoom": 3,
+      "toLayer": 1,
+      "toRoom": 3,
+      "toRoof": false,
+      "dir": "auto",
+      "pos": "mid",
+      "width": 30,
+      "steps": 8
+    },
+    {
+      "fromLayer": 1,
+      "fromRoom": 2,
+      "toLayer": 2,
+      "toRoom": 2,
+      "toRoof": false,
+      "dir": "auto",
+      "pos": "mid",
+      "width": 30,
+      "steps": 8
+    },
+    {
+      "fromLayer": 2,
+      "fromRoom": 5,
+      "toLayer": -1,
+      "toRoom": -1,
+      "toRoof": true,
+      "dir": "auto",
+      "pos": "mid",
+      "width": 30,
+      "steps": 8
+    }
+  ],
+  "entities": [
+    {
+      "type": "spawn",
+      "layer": 0,
+      "room": 0,
+      "u": 0.25,
+      "v": 0.5,
+      "onRoof": false,
+      "label": "出生"
+    },
+    {
+      "type": "exit",
+      "layer": 2,
+      "room": 5,
+      "u": 0.8,
+      "v": 0.72,
+      "onRoof": true,
+      "label": "撤离"
+    },
+    {
+      "type": "spot",
+      "layer": 0,
+      "room": 0,
+      "u": 0.5,
+      "v": 0.5,
+      "onRoof": false,
+      "label": ""
+    },
+    {
+      "type": "spot",
+      "layer": 1,
+      "room": 1,
+      "u": 0.5,
+      "v": 0.5,
+      "onRoof": false,
+      "label": ""
+    },
+    {
+      "type": "spot",
+      "layer": 2,
+      "room": 1,
+      "u": 0.5,
+      "v": 0.5,
+      "onRoof": false,
+      "label": ""
+    },
+    {
+      "type": "spot",
+      "layer": 0,
+      "room": 2,
+      "u": 0.5,
+      "v": 0.5,
+      "onRoof": false,
+      "label": ""
+    },
+    {
+      "type": "spot",
+      "layer": 1,
+      "room": 3,
+      "u": 0.5,
+      "v": 0.5,
+      "onRoof": false,
+      "label": ""
+    },
+    {
+      "type": "spot",
+      "layer": 2,
+      "room": 3,
+      "u": 0.5,
+      "v": 0.5,
+      "onRoof": false,
+      "label": ""
+    },
+    {
+      "type": "spot",
+      "layer": 0,
+      "room": 4,
+      "u": 0.5,
+      "v": 0.5,
+      "onRoof": false,
+      "label": ""
+    },
+    {
+      "type": "spot",
+      "layer": 1,
+      "room": 5,
+      "u": 0.5,
+      "v": 0.5,
+      "onRoof": false,
+      "label": ""
+    }
+  ],
+  "theme": {
+    "id": "wood",
+    "colors": {
+      "bg": "#dfe4ea",
+      "back": "#c9a878",
+      "backLine": "#a9895c",
+      "backEdge": "#8a6238",
+      "ceil": "#d2a465",
+      "ceilEdge": "#6e4a22",
+      "slab": "#b9814a",
+      "seam": "#a8763c",
+      "wall": "#6b4a28",
+      "wallL": "#5e3f21",
+      "wallEnd": "#7d5a34",
+      "wallEdge": "#3a2818",
+      "door": "#231708",
+      "doorEdge": "#c9a23c",
+      "lintel": "#c9a23c",
+      "lintelEdge": "#8a6a1e",
+      "sill": "#e0bf63",
+      "step": "#dcb377",
+      "stepEdge": "#8a6238",
+      "stairSide": "#b4844a",
+      "stairRise": "#c79b63",
+      "holeFar": "#b0813f",
+      "holeLeft": "#96682f",
+      "sky1": "#aed2e8",
+      "sky2": "#e9f2f4",
+      "cloud": "#ffffff",
+      "hill": "#b2ccd6",
+      "hill2": "#93b9a6",
+      "tree": "#5a7a4c"
+    },
+    "materials": {
+      "back": "mat_wall_wood",
+      "ceil": "mat_floor_wood",
+      "slab": "mat_slab_wood",
+      "wall": "mat_wallside_wood",
+      "door": "mat_door_wood",
+      "step": "mat_stair_wood"
+    }
+  }
+}

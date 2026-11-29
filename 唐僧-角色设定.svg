@@ -1,0 +1,52 @@
+<svg viewBox="0 0 680 434" width="680" height="434" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>唐僧 2D 部件化角色设定板</title>
+<desc>敦煌经卷配色的唐僧剖面侧视全身像、部件清单、色卡与六种动画状态帧。全 2D，不做 3D。</desc>
+<rect x="40" y="40" width="230" height="340" rx="12" fill="#F7F1E2" stroke="#D6C39A" stroke-width="0.5"/>
+<circle cx="155" cy="176" r="66" fill="#EFE2BC" stroke="#C9A227" stroke-width="2"/>
+<circle cx="155" cy="176" r="57" fill="none" stroke="#D9B84A" stroke-width="1" stroke-dasharray="3 5"/>
+<line x1="62" y1="350" x2="248" y2="350" stroke="#2C4A52" stroke-width="2"/>
+<line x1="225" y1="102" x2="225" y2="346" stroke="#8A6A1E" stroke-width="4" stroke-linecap="round"/>
+<circle cx="225" cy="94" r="9" fill="none" stroke="#C9A227" stroke-width="3"/>
+<circle cx="211" cy="102" r="7" fill="none" stroke="#C9A227" stroke-width="2.5"/>
+<circle cx="239" cy="102" r="7" fill="none" stroke="#C9A227" stroke-width="2.5"/>
+<path d="M132 200 L178 200 L192 336 L118 336 Z" fill="#B4472F" stroke="#C9A227" stroke-width="2" stroke-linejoin="round"/>
+<rect x="139" y="208" width="32" height="128" rx="4" fill="#EADCB8" stroke="#C9A227" stroke-width="1.5"/>
+<line x1="139" y1="240" x2="171" y2="240" stroke="#C9A227" stroke-width="1"/>
+<line x1="139" y1="272" x2="171" y2="272" stroke="#C9A227" stroke-width="1"/>
+<line x1="155" y1="208" x2="155" y2="336" stroke="#C9A227" stroke-width="1"/>
+<line x1="126" y1="228" x2="184" y2="228" stroke="#D36A42" stroke-width="3"/>
+<line x1="122" y1="300" x2="188" y2="300" stroke="#D36A42" stroke-width="3"/>
+<circle cx="155" cy="152" r="26" fill="#E8C9A0" stroke="#152C33" stroke-width="1.5"/>
+<path d="M180 152 L190 158 L180 164 Z" fill="#E8C9A0" stroke="#152C33" stroke-width="1"/>
+<circle cx="170" cy="148" r="2.2" fill="#2A2620"/>
+<path d="M164 158 Q171 162 177 158" fill="none" stroke="#993C1D" stroke-width="1.5"/>
+<path d="M126 130 L184 130 L176 108 L134 108 Z" fill="#152C33" stroke="#C9A227" stroke-width="2" stroke-linejoin="round"/>
+<rect x="128" y="126" width="56" height="7" fill="#C9A227"/>
+<circle cx="155" cy="104" r="6" fill="#C9A227"/>
+<line x1="155" y1="98" x2="155" y2="90" stroke="#C9A227" stroke-width="2"/>
+<path d="M176 210 Q196 222 200 244" fill="none" stroke="#B4472F" stroke-width="12" stroke-linecap="round"/>
+<circle cx="201" cy="248" r="8" fill="#E8C9A0" stroke="#152C33" stroke-width="1"/>
+<circle cx="150" cy="220" r="3" fill="#C9A227"/>
+<circle cx="158" cy="226" r="3" fill="#C9A227"/>
+<circle cx="166" cy="232" r="3" fill="#C9A227"/>
+<circle cx="174" cy="238" r="3" fill="#C9A227"/>
+<rect x="122" y="336" width="28" height="13" rx="6" fill="#21434C" stroke="#C9A227" stroke-width="1"/>
+<rect x="158" y="336" width="28" height="13" rx="6" fill="#21434C" stroke="#C9A227" stroke-width="1"/>
+<text x="290" y="52" font-size="14" font-weight="500" fill="#2C2C2A">唐僧 · 部件化 2D 角色</text>
+<text x="290" y="72" font-size="12" fill="#5F5E5A">正交剖面侧视 · 脚底对齐地板线 · 整体 56 × 108 设计像素</text>
+<circle cx="296" cy="98" r="4" fill="#C9A227"/><text x="308" y="102" font-size="12" fill="#2C2C2A">01 背光 · 泥金双环，静态不随帧动</text>
+<circle cx="296" cy="124" r="4" fill="#152C33"/><text x="308" y="128" font-size="12" fill="#2C2C2A">02 毗卢帽 · 墨青 + 金边 + 顶珠</text>
+<circle cx="296" cy="150" r="4" fill="#E8C9A0"/><text x="308" y="154" font-size="12" fill="#2C2C2A">03 头面 · 侧视单眼 / 鼻尖 / 唇线</text>
+<circle cx="296" cy="176" r="4" fill="#B4472F"/><text x="308" y="180" font-size="12" fill="#2C2C2A">04 袈裟 · 朱砂田字格 + 内袍</text>
+<circle cx="296" cy="202" r="4" fill="#8A6A1E"/><text x="308" y="206" font-size="12" fill="#2C2C2A">05 九环锡杖 · 独立节点，行走轻晃</text>
+<circle cx="296" cy="228" r="4" fill="#21434C"/><text x="308" y="232" font-size="12" fill="#2C2C2A">06 僧鞋 · 左右分件，走路交替摆动</text>
+<rect x="290" y="252" width="52" height="26" rx="4" fill="#152C33"/><text x="352" y="270" font-size="11" fill="#5F5E5A">#152C33 墨青</text>
+<rect x="452" y="252" width="52" height="26" rx="4" fill="#B4472F"/><text x="514" y="270" font-size="11" fill="#5F5E5A">#B4472F 朱砂</text>
+<rect x="290" y="284" width="52" height="26" rx="4" fill="#C9A227"/><text x="352" y="302" font-size="11" fill="#5F5E5A">#C9A227 泥金</text>
+<rect x="452" y="284" width="52" height="26" rx="4" fill="#EADCB8"/><text x="514" y="302" font-size="11" fill="#5F5E5A">#EADCB8 经卷黄</text>
+<rect x="290" y="322" width="52" height="26" rx="4" fill="#E8C9A0"/><text x="352" y="340" font-size="11" fill="#5F5E5A">#E8C9A0 肤色</text>
+<rect x="452" y="322" width="52" height="26" rx="4" fill="#5E9A82"/><text x="514" y="340" font-size="11" fill="#5F5E5A">#5E9A82 石绿</text>
+<text x="290" y="372" font-size="12" fill="#5F5E5A">动画帧：待机 · 行走 · 攀梯 · 搜索 · 受击 · 撤离合十</text>
+<text x="290" y="392" font-size="12" fill="#5F5E5A">全部由游戏 dt 驱动，全局时停时逐帧静止</text>
+<text x="40" y="406" font-size="12" fill="#5F5E5A">当前形态：Cocos Graphics 部件节点（0 字节素材）；正式形态：透明 PNG 序列帧图集走 CDN 远程包</text>
+</svg>

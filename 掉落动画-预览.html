@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>掉落动画 · 预览（与 DropFx.ts 同参数）</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #12100c; color: #e8dfc8;
+    font: 13px/1.7 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    display: flex; gap: 22px; padding: 20px; align-items: flex-start; flex-wrap: wrap;
+  }
+  .stage {
+    position: relative; border-radius: 14px; overflow: hidden;
+    box-shadow: 0 12px 40px rgba(0,0,0,.6), 0 0 0 1px #3a3126 inset;
+    flex: none;
+  }
+  canvas { display: block; }
+  .panel { max-width: 330px; }
+  h1 { font-size: 15px; margin: 0 0 4px; letter-spacing: .5px; color: #e8c96a; }
+  p { margin: 6px 0 12px; color: #9c9585; font-size: 12px; }
+  button {
+    appearance: none; border: 1px solid #6a5a34; background: #24201a; color: #e8dfc8;
+    padding: 7px 12px; border-radius: 8px; font-size: 12.5px; cursor: pointer; margin: 0 6px 8px 0;
+  }
+  button:hover { background: #2f2a20; border-color: #8a7440; }
+  button.on { background: #3a3018; border-color: #c9a94e; color: #f0d68a; }
+  code { color: #c9a94e; font-size: 11.5px; }
+  table { border-collapse: collapse; font-size: 11.5px; color: #a9a292; }
+  td { padding: 2px 10px 2px 0; }
+  td:first-child { color: #7d7768; }
+</style>
+</head>
+<body>
+<div class="stage"><canvas id="cv"></canvas></div>
+
+<div class="panel">
+  <h1>掉落动画 · 预览</h1>
+  <p>参数与 <code>battle/DropFx.ts</code> 完全一致，仅用于看手感：物件弹出→落地→躺稳→淡出，钱币弹出→被吸到主角身上→消失。</p>
+  <div>
+    <button id="mix">搜一次（混合）</button>
+    <button id="items">只掉物件</button>
+    <button id="coins">只掉钱币</button>
+    <button id="auto" class="on">自动循环</button>
+  </div>
+  <table>
+    <tr><td>重力</td><td>1250 世界像素/秒²</td></tr>
+    <tr><td>弹出初速</td><td>330（弹起 ≈43px，滞空 0.45~0.6s）</td></tr>
+    <tr><td>回弹</td><td>保留 34% 速度，一次</td></tr>
+    <tr><td>躺稳停留</td><td>0.85s 后淡出 0.42s</td></tr>
+    <tr><td>钱币吸附</td><td>0.10s 后加速，初速 380 + 2600/s</td></tr>
+    <tr><td>令牌尺寸</td><td>物件 13 / 铜钱 10（世界像素）</td></tr>
+  </table>
+</div>
+
+<script>
+// ── 与 DropFx.ts 同口径的常量 ─────────────────────────────
+const GRAVITY = 1250, POP_VY = 330, POP_VX = 46;
+const ITEM_SIZE = 13, COIN_SIZE = 10, BOUNCE_KEEP = 0.34;
+const HOLD = 0.85, FADE = 0.42, COIN_DELAY = 0.10;
+const COIN_SPEED0 = 380, COIN_ACCEL = 2600;
+
+// ── 视图：箱体关卡一间房一屏，camZoom = 750/(170+44) ≈ 3.5 ──
+const ZOOM = 3.5;
+const DESIGN_W = 750, DESIGN_H = 1334, CSS_SCALE = 0.42;
+const cv = document.getElementById('cv');
+const W = Math.round(DESIGN_W * CSS_SCALE), H = Math.round(DESIGN_H * CSS_SCALE);
+const dpr = Math.min(2, window.devicePixelRatio || 1);
+cv.width = W * dpr; cv.height = H * dpr;
+cv.style.width = W + 'px'; cv.style.height = H + 'px';
+const ctx = cv.getContext('2d');
+ctx.scale(dpr * CSS_SCALE, dpr * CSS_SCALE);   // 之后一律用「设计像素」作图
+
+// 世界坐标 → 设计像素：主角脚下固定在屏幕 70% 处，水平居中
+const ORIGIN = { x: DESIGN_W / 2, y: DESIGN_H * 0.70 };
+const sx = wx => ORIGIN.x + wx * ZOOM;
+const sy = wy => ORIGIN.y - wy * ZOOM;
+
+const FLOOR_Y = 0;              // 世界坐标：地板
+const SPOT = { x: 0, y: 26 };   // 搜索点（在地板上方 26px，与真实关卡里的箱体一致）
+const PLAYER = { x: -58, y: 0 };
+
+const QUALITY_INK = { common: '#7C8B92', spirit: '#3F7A5E', treasure: '#A8452F', buddhist: '#B8862B' };
+const SAMPLE = [
+  { glyph: '钵', name: '紫砂钵', kind: 'treasure', quality: 'buddhist', amount: 1 },
+  { glyph: '丹', name: '九转金丹', kind: 'elixir', quality: 'treasure', amount: 2 },
+  { glyph: '符', name: '避水箓', kind: 'charm', quality: 'spirit', amount: 1 },
+  { glyph: '镜', name: '八卦镜', kind: 'treasure', quality: 'buddhist', amount: 1 },
+  { glyph: '石', name: '玄铁砂', kind: 'material', quality: 'common', amount: 3 },
+  { glyph: '信', name: '通关文牒', kind: 'relic', quality: 'spirit', amount: 1 }
+];
+
+let drops = [], t0 = 0;
+function spawn(rec, wx, wy) {
+  const coin = rec.kind === 'coin';
+  const side = Math.random() < 0.5 ? -1 : 1;
+  const toPlayer = PLAYER.x >= wx ? 1 : -1;
+  drops.push({
+    rec, coin, t: 0,
+    x: wx, y: wy + 8,
+    vx: coin ? POP_VX * 0.45 * toPlayer : POP_VX * (0.5 + Math.random()) * side,
+    vy: POP_VY * (coin ? 0.8 : 0.95 + Math.random() * 0.25),
+    ground: FLOOR_Y,
+    landed: false, restT: 0,
+    spin: coin ? 0 : side * (140 + Math.random() * 120),
+    angle: 0
+  });
+}
+
+function step(d, dt) {
+  if (d.coin) {
+    if (d.t < COIN_DELAY) {
+      d.vy -= GRAVITY * dt; d.x += d.vx * dt; d.y += d.vy * dt;
+      return true;
+    }
+    const tx = PLAYER.x, ty = PLAYER.y + 26;
+    const dx = tx - d.x, dy = ty - d.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist <= 10) return false;
+    const speed = COIN_SPEED0 + (d.t - COIN_DELAY) * COIN_ACCEL;
+    const len = Math.min(dist, speed * dt);
+    d.x += dx / dist * len; d.y += dy / dist * len;
+    d.scale = Math.max(0.45, Math.min(1, dist / 70));
+    d.angle += 260 * dt;
+    return true;
+  }
+  if (!d.landed) {
+    d.vy -= GRAVITY * dt; d.x += d.vx * dt; d.y += d.vy * dt;
+    d.angle += d.spin * dt;
+    if (d.y <= d.ground) {
+      d.y = d.ground;
+      if (d.vy < -150) { d.vy = -d.vy * BOUNCE_KEEP; d.vx *= 0.45; d.spin *= 0.4; }
+      else { d.vy = 0; d.vx = 0; d.landed = true; d.restT = 0; d.angle = 0; }
+    }
+    return true;
+  }
+  d.restT += dt;
+  if (d.restT <= HOLD) return true;
+  d.alpha = 1 - (d.restT - HOLD) / FADE;
+  d.y += dt * 10 * (1 - d.alpha);
+  return d.alpha > 0;
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawScene() {
+  // 背景
+  const g = ctx.createLinearGradient(0, 0, 0, DESIGN_H);
+  g.addColorStop(0, '#1b2430'); g.addColorStop(0.62, '#141b24'); g.addColorStop(1, '#0d1117');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, DESIGN_W, DESIGN_H);
+
+  // 地板（一间房的地面）
+  const fy = sy(FLOOR_Y);
+  ctx.fillStyle = '#2a2118';
+  ctx.fillRect(0, fy, DESIGN_W, DESIGN_H - fy);
+  ctx.strokeStyle = '#6a5636'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, fy); ctx.lineTo(DESIGN_W, fy); ctx.stroke();
+
+  // 搜索点：箱体（木箱 + 字形）
+  const cxp = sx(SPOT.x), cyp = sy(SPOT.y), R = 15 * ZOOM;
+  ctx.save();
+  ctx.fillStyle = 'rgba(232,201,106,.10)';
+  ctx.beginPath(); ctx.arc(cxp, cyp, R, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#c9a94e'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(cxp, cyp, R, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#e8c96a'; ctx.font = `${Math.round(R * 0.9)}px "PingFang SC"`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('箱', cxp, cyp);
+  ctx.restore();
+
+  // 主角：真·立绘（相对路径，和工程里的帧同一张）
+  const heroH = 90 * 0.85 * 0.58 * ZOOM;      // ART_TARGET_H × root 0.85 × bodyScale 0.58 × zoom
+  const heroW = heroH * (115 / 218) * 0.90;   // trim bbox 比例 × 收窄系数 ART_SLIM_X
+  if (img.complete && img.naturalWidth) {
+    ctx.drawImage(img, sx(PLAYER.x) - heroW / 2, sy(PLAYER.y) - heroH, heroW, heroH);
+  } else {
+    ctx.fillStyle = '#c9a94e';
+    ctx.fillRect(sx(PLAYER.x) - heroW / 2, sy(PLAYER.y) - heroH, heroW, heroH);
+  }
+
+  // 掉落令牌
+  for (const d of drops) {
+    const size = (d.coin ? COIN_SIZE : ITEM_SIZE) * ZOOM * (d.scale || 1);
+    const x = sx(d.x), y = sy(d.y);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, d.alpha === undefined ? 1 : d.alpha));
+    ctx.translate(x, y); ctx.rotate(d.angle * Math.PI / 180);
+
+    const ink = d.coin ? '#E8C96A' : (QUALITY_INK[d.rec.quality] || '#7C8B92');
+    // 微光
+    ctx.globalAlpha *= 0.22;
+    ctx.fillStyle = ink;
+    ctx.beginPath(); ctx.arc(0, 0, size * 0.9, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha /= 0.22;
+
+    ctx.fillStyle = d.coin ? '#2E2612' : '#151E22';
+    if (d.coin) { ctx.beginPath(); ctx.arc(0, 0, size / 2, 0, Math.PI * 2); ctx.fill(); }
+    else { roundRect(-size / 2, -size / 2, size, size, size * 0.28); ctx.fill(); }
+    ctx.strokeStyle = ink; ctx.lineWidth = size * 0.09;
+    if (d.coin) { ctx.beginPath(); ctx.arc(0, 0, size / 2, 0, Math.PI * 2); ctx.stroke(); }
+    else { roundRect(-size / 2, -size / 2, size, size, size * 0.28); ctx.stroke(); }
+
+    ctx.fillStyle = d.coin ? '#F3DE9E' : '#EFE6CE';
+    ctx.font = `${Math.round(size * 0.56)}px "PingFang SC"`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(d.rec.glyph, 0, size * 0.02);
+    if (!d.coin && d.rec.amount > 1) {
+      ctx.font = `${Math.round(size * 0.34)}px "PingFang SC"`;
+      ctx.fillStyle = '#D8CFB4';
+      ctx.fillText('×' + d.rec.amount, size * 0.22, size * 0.3);
+    }
+    ctx.restore();
+  }
+}
+
+const img = new Image();
+img.src = 'assets/resources/art/frames/tangseng-idle-00.png';
+
+let last = 0;
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0);
+  last = now;
+  for (let i = drops.length - 1; i >= 0; i--) {
+    const d = drops[i];
+    d.t += dt;
+    if (!step(d, dt)) drops.splice(i, 1);
+  }
+  drawScene();
+  requestAnimationFrame(loop);
+}
+
+function burst(mode) {
+  const n = mode === 'mix' ? 3 : 2;
+  for (let i = 0; i < n; i++) {
+    if (mode === 'coins' || (mode === 'mix' && Math.random() < 0.45)) {
+      spawn({ glyph: '钱', name: '功德钱', kind: 'coin', quality: 'common', amount: 40 }, SPOT.x, SPOT.y);
+    } else {
+      setTimeout(() => {
+        spawn(SAMPLE[Math.floor(Math.random() * SAMPLE.length)], SPOT.x, SPOT.y);
+      }, i * 90);
+    }
+  }
+}
+
+let auto = true, autoT = 0;
+setInterval(() => { if (!auto) return; autoT += 1; if (autoT > 3) { autoT = 0; burst('mix'); } }, 520);
+document.getElementById('mix').onclick = () => burst('mix');
+document.getElementById('items').onclick = () => burst('items');
+document.getElementById('coins').onclick = () => burst('coins');
+document.getElementById('auto').onclick = e => {
+  auto = !auto;
+  e.currentTarget.classList.toggle('on', auto);
+};
+burst('mix');
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

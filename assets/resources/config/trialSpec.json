@@ -1,0 +1,678 @@
+{
+  "meta": {
+    "title": "西游记 81 难 · 搜打撤关卡规格 v2",
+    "status": "第 1 章 9 难为实配样板；81 难全量待确认后重配",
+    "reference": "《无限轮回》(大梦龙途, 2026 春节档, 微信小游戏畅销 TOP7 / 抖音 TOP8)：中式微恐「搜打撤 + 肉鸽三选一 + 局外养成」；每关一个独立主题箱庭场景，房间多搜索点，背包容量有限，血月随时间升级，撤离点坚守 30 秒，提前撤离可带物但不算通关。",
+    "reuseFromV1": [
+      "81 难名录与难号",
+      "劫主 / 阻碍源",
+      "9 章结构与难度曲线",
+      "身份层元数据",
+      "CDN 分章预拉 / 后台 7457 / 纯 JSON 配置 / 确定性校验"
+    ],
+    "discardedFromV1": [
+      "塔池与能力标签",
+      "克制矩阵",
+      "波次与守经目标",
+      "塔防六模板（守经/护送/反推/生存/识破）"
+    ],
+    "coreLoop": [
+      "入局（选带出装备）",
+      "搜（房间搜索点 · 救人 · 剧情必需物 · 功德物 · 三选一词条）",
+      "打（自动索敌 · 封门安全屋 · 怪潮 · 劫主）",
+      "撤（抵达撤离点 · 坚守 N 秒 · 顶住怪潮）",
+      "结算（通关文牒盖印 + 带出物转局外养成）"
+    ],
+    "pressureSource": "劫气 / 因果：随时间从 0 涨至 100，满级劫主现身、怪潮强度跃升；替代《无限轮回》的血月。IP 化处理，不用 jump scare。",
+    "passRule": {
+      "layer1": "剧情必需物 2~3 件，散落于指定房间，按该难剧情定义",
+      "layer2": "剧情动作 1 项：救出 / 护送 / 点亮 / 识破 / 净化 / 封印 / 不杀 / 送还 / 献祭 / 限时 / 真假辨",
+      "layer3": "抵达撤离点 + 坚守 N 秒（第 1 章 20~30 秒，第 9 章 45 秒）+ 背包内含全部必需物"
+    },
+    "failRule": "倒下或劫气满被击倒 → 本局带出物清零；局外养成与已盖文牒保留（越死越强）。",
+    "earlyExtract": "未集齐必需物也可撤离，只结算功德物，不盖文牒、不解锁下一难；用于卡关时刷局外养成。",
+    "backpack": "基础 6 格；必需物占格且不可丢弃，功德物按价值取舍，局外可扩容。贪多 → 搜索耗时更长 → 劫气更高。",
+    "taskVerbs": [
+      "取回",
+      "救出",
+      "护送",
+      "识破",
+      "点亮",
+      "净化",
+      "封印",
+      "送还",
+      "献祭",
+      "不杀",
+      "限时",
+      "真假辨"
+    ],
+    "themePrefabs": [
+      {
+        "id": "temple",
+        "name": "寺院 / 古刹",
+        "rooms": [
+          "山门",
+          "佛殿",
+          "藏经阁",
+          "禅房",
+          "后廊",
+          "后山门"
+        ]
+      },
+      {
+        "id": "town",
+        "name": "府衙 / 市井",
+        "rooms": [
+          "街口",
+          "宅院",
+          "内室",
+          "库房",
+          "后巷",
+          "暗门"
+        ]
+      },
+      {
+        "id": "mountain",
+        "name": "山道 / 岭口",
+        "rooms": [
+          "山脚",
+          "岔路",
+          "陷坑",
+          "妖宴",
+          "崖道",
+          "岭口"
+        ]
+      },
+      {
+        "id": "cave",
+        "name": "洞窟 / 蛛网",
+        "rooms": [
+          "洞口",
+          "甬道",
+          "石室",
+          "暗河",
+          "巢穴",
+          "秘门"
+        ]
+      },
+      {
+        "id": "water",
+        "name": "水域 / 渡口",
+        "rooms": [
+          "苇荡",
+          "浅滩",
+          "沉船",
+          "龙窟",
+          "渡口",
+          "江崖"
+        ]
+      },
+      {
+        "id": "palace",
+        "name": "宫殿 / 国都",
+        "rooms": [
+          "宫门",
+          "前殿",
+          "内殿",
+          "偏厅",
+          "地牢",
+          "御道"
+        ]
+      },
+      {
+        "id": "fire",
+        "name": "火窟 / 熔岩",
+        "rooms": [
+          "火墙",
+          "焦殿",
+          "扇房",
+          "熔道",
+          "丹炉",
+          "风口"
+        ]
+      },
+      {
+        "id": "celestial",
+        "name": "天宫 / 幻境",
+        "rooms": [
+          "云门",
+          "幻殿",
+          "镜廊",
+          "星台",
+          "藏器阁",
+          "天门"
+        ]
+      },
+      {
+        "id": "spirit",
+        "name": "灵山 / 渡口",
+        "rooms": [
+          "山阶",
+          "经阁",
+          "晒经石",
+          "无底船",
+          "渡口",
+          "雷音"
+        ]
+      }
+    ],
+    "sceneRule": "81 关 = themePrefab + layoutSeed + 任务清单 + 掉落表 + 敌人表 + 撤离条件。不新建地图美术，只换配置与氛围参数（色调 / 贴花 / 光照 / 天气）。",
+    "uniqueArtPerTrial": "每关仅 2 类专属美术：1 张劫主立绘 + 2~3 个剧情必需物图标；全部走 CDN，进章前预拉该章 9 关资源。",
+    "engineering": {
+      "input": "竖屏浮动摇杆移动 + 走到道具下停留自动解锁（可反复搜刮）×N + 自动索敌攻击；大厅「天工阁」配置掉落表，「藏经阁」管理道具/装备/符文，右下角「章回」书本查看 81 回故事",
+      "roguelite": "搜到「法器 / 魂魄」触发局内三选一 Build，仅本局生效",
+      "generation": "客户端按 seed 生成房间连通图 / 搜索点 / 敌人刷新；服务端只校验撤离结果摘要",
+      "config": "AI 只产出纯 JSON 配置，不产出可执行脚本（微信禁止运行时动态 JS）",
+      "backend": "后台 7457 增加「劫难场景编辑器」：选主题 → 摆搜索点 → 配必需物 → 设撤离条件 → 上传立绘",
+      "package": "主包 4MB / 整包 20MB，超出资源走 CDN",
+      "persistence": "所有存档经 core/SaveStore.ts 单一入口读写；当前 LocalSaveAdapter 落 sys.localStorage（微信 = wx.setStorageSync，单 key 1MB / 总量 10MB），保持裸 JSON + 原 key，浏览器原型共用同一份档案。meta 键记录 rev / deviceId / updatedAt；每局结算按 runId 入 pending 队列，供断网重传与服务端幂等。",
+      "backendBoundary": "接数据库只需 SaveStore.use(new HttpSaveAdapter(...))：读写仍先落本地镜像保证离线可玩，启动时 pull 权威档覆盖本地，结算后 push 并由服务端校验；MySQL 存账号 / 档案 / 资产流水，Redis 存会话 / 在线态 / 排行榜，策划配置走 CDN 下发而非玩家本地可改。"
+    },
+    "riskNotes": [
+      "内容瓶颈不是 81 个场景，而是 81 套『看起来不同』的视觉；复用 9 套主题若不换色调 / 贴花 / 氛围光，约第 10 关即显重复，每关须留 1 个专属钩子。",
+      "《无限轮回》靠中式微恐提供压迫感，西游记是明快神话题材，照搬恐怖氛围会与 IP 冲突；压力源改为『劫气 / 因果』+ 轻悬疑。",
+      "主线 81 难保持固定剧情任务以保叙事；另开「轮回试炼」随机模式提供重复可玩与长线，两者共享美术与逻辑资源。",
+      "自动攻击导致操作深度有限，深度须由背包取舍 + Build 三选一 + 撤离时机承担，而非操作。",
+      "《无限轮回》的榜单成绩来自「微恐 + 射击 + 肉鸽」三重叠加，只移植搜打撤外壳不足以复现留存。"
+    ],
+    "terrainRule": "每难一张非对称大地图：2D 正交剖面侧视不变，但世界尺寸远大于视口，镜头跟随主角并按世界边界钳制，房间随探索逐一点亮；地形模板见 地形模板.json / assets/resources/config/terrain.json。",
+    "fogRule": "房间未解锁时叠一层独立雾罩（覆盖该房间的搜索点/撤离点/敌人，主角始终在雾之上）：未探索为灰青浓雾 + 漂移雾团 + 「迷雾未散」提示，撤离层在功德封门未开时为朱砂封印雾 + 斜纹印 + 「封印未开」。走近点亮或开封门后雾按游戏时间 0.5s 平滑淡出，房间底板亮度同步恢复。视口四角另有固定屏幕暗角，强度 = 基础 0.22 + 未点亮房间比例 × 0.32 + 劫气 × 0.20，随探索推进逐渐变亮。迷雾漂移、淡出与暗角脉动全部由战斗 update(dt) 的游戏时间驱动，时停时完全静止，禁止 CSS animation / setTimeout。实现：assets/scripts/battle/FogOfWar.ts、assets/scripts/core/ThemeTokens.ts 的 FogConfig，原型 battle-prototype.html 的 fogTick(dt) 同步。",
+    "dwellRule": "道具拾取无需点击：走到搜索点范围（同层水平 105 设计像素）内、位置不再变化且摇杆松开，累计 0.6s 停留进度后自动开始 0.75s 搜索；搜索点下方进度条连续显示「停留 → 搜索」两段进度。离开范围 / 重新移动 / 切换目标清空停留计时；剧情动作点在前置信物未集齐时不累计，避免干等必然失败的目标。点击搜索点仍可立即触发，作为快捷方式保留。停留计时与搜索进度全部由战斗 update(dt) 的游戏时间驱动，时停时完全冻结。实现：assets/scripts/battle/LootSystem.ts、ThemeTokens.ts 的 dwellSeconds / dwellMoveTol，原型 battle-prototype.html 同步。",
+    "lootRule": "搜索点不再一次性：每个点带一条 SpotRule（unlockCount 可解锁次数 1~9 / respawnSeconds 两次解锁间隔 / drops 掉落权重表 / guaranteed 前几次必掉）。掉落种类六种：功德钱（钱币）、法宝（装备）、灵丹（血量）、真言（加成）、符箓（符文）、信物（剧情必需物）。掷骰 seed = 难号*7919 + 点下标*131 + 第几次解锁*17 + 13，保证可复现、便于服务端校验。信物龛首次必掉本难指定必需物，后续解锁降级为功德，避免塞进错误必需物；次数耗尽显示「已尽」，冷却中显示「灵气 Xs」。配置真源 掉落表配置.json / assets/resources/config/lootTable.json，大厅「天工阁 · 造化炉」可逐点改次数 / 主掉落 / 间隔，改动写入本地存档，下一局生效，「复归天条」清空覆盖。实现：core/GameData.ts、core/LootTable.ts、battle/LootSystem.ts、ui/AtelierPanel.ts。",
+    "progressionRule": "三套西游化局外系统共用一份档案（sys.localStorage）：乾坤袋=道具（功德钱 / 灵丹 / 法宝 / 符箓）、披挂=装备（锡杖 / 袈裟 / 法器 三槽）、符箓=符文（天符 / 地符 / 人符 三符位）。局内每次解锁由 Progression.applyDrop() 立刻生效（加功德 / 回气 / 伤害加成 / 气血上限），撤离结算由 Progression.commit() 把带出物入库并自动装到空槽位；通关盖印后解锁下一回章回故事。大厅「藏经阁」三页可查看与轮换装配。实现：core/Progression.ts、ui/ReliquaryPanel.ts。",
+    "storyRule": "9 章 × 9 难共 81 回章回故事，真源 章回故事.json / assets/resources/config/story.json（难名与劫主沿用 trials.json 的原著难簿，正文为本项目原创改写，不引用现代影视 / 游戏文本）。大厅右下角「章回」书本打开 StoryPanel：九章切换 + 本章九难列表 + 回目 / 引子 / 劫主 / 正文 / 信物 / 过关提示 + 上一回 / 下一回。未盖印上一难只显示回目与引子；已读回目写入档案进度。实现：core/Story.ts、ui/StoryPanel.ts、ui/LobbyView.ts。",
+    "artRule": "全 2D 正交剖面侧视，不做 3D（视角、引擎裁剪、4MB 主包、工期共同决定）。唐僧 v4 改用用户提供的 Q 版国潮定妆图（art-source/唐僧-Q版定妆-20261116.png，1536×1536 真透明 RGBA）为唯一造型锚点，弃用 v3 敦煌经卷写实风（避免 Q 版唐僧 + 写实妖怪风格撕裂）。动作素材由用户在外部按《唐僧-动作模组规格.md》v2 生成三段 mp4（cast / idle / walk，均 640×640、H264 yuv420p、约 24.15fps、97 帧、4.06 秒、带 AAC），每 4 帧取 1 → 每动作 25 帧，原速 24.15/4≈6fps。抽帧用 ffmpeg 6.1.1。抠背景：cast 因带动态水墨云雾改用 buddy-image-processing matting 逐帧 AI 抠图（25/25），idle 深灰底 / walk 白底用 flood-fill 纯色抠图；归一化保留 640×640 原始画布，只把背景换成透明，不逐帧 trim/resize（防止角色忽大忽小、脚底漂移）。压缩用 ffmpeg 两遍法 pal8 调色板 PNG（palettegen=stats_mode=full:reserve_transparent=1 + paletteuse=dither=sierra2_4a），统一到 240×240，约 16～18KB/帧，三套共 75 帧约 1.28MB（280px 版约 21～23KB/帧、微信包 3.98MB 太贴近 4MB，故降到 240px），转存 assets/resources/art/frames/tangseng-{idle,walk,cast}-00..24.png + tangseng-pray.png（pray 沿用 v3 合十单帧用于 extract 语义）。PlayerAvatar.ts 的 ArtLayer 异步 resources.load 76 个 SpriteFrame，v5.1 按 Cocos trim 后的真实 bbox（idle 约 115×218）用 SizeMode.ORIGINAL + 固定 ART_SCALE≈0.413 等比缩放（v5.2 高度 90/218；v5.1 为 0.275），锚点 y=0 脚底对齐（不再用 CUSTOM 62×62 拉伸、也不再用错误的 228/240=0.95 锚点），idle 到位即接管主视觉；76 帧全失败才回退单帧 art/tangseng/spriteFrame，再失败才恢复 Graphics 矢量部件，主角不会消失。动画、朝向翻转、受击染红、全局时停逐帧静止全部复用游戏 dt，不使用 setTimeout/Tween/CSS animation。正式序列帧走 Asset Bundle + CDN 远程包，不进微信主包。",
+    "artToolchain": "角色生产流水线 v4（用户外部视频 → 助手裁剪）：① 以 Q 版定妆图为造型锚点，按《唐僧-动作模组规格.md》v2 的中文 prompt 在外部生成三段 mp4（cast / idle / walk，原地循环、角色居中、不横移）→ ② ffprobe 探测（640×640、H264 yuv420p、24.15fps、97 帧、4.06s、带 AAC）→ ③ 每 4 帧抽 1 到 art-source/videos/frames-raw/{action}/，每动作 25 帧 → ④ 抠背景脚本 /tmp/xyj-video-cutout.py（idle 深灰底、walk 白底用边缘色检测 + flood-fill + alpha 羽化；cast 动态水墨背景纯色法失效，改 /tmp/xyj-ai-matting-batch.py 走 buddy-image-processing matting 全 25 帧）→ ⑤ /tmp/xyj-normalize-frames.py 保留 640×640 画布只换透明背景，输出 frames-rgba/{action}/ → ⑥ /tmp/xyj-contact.py 合成 5×5 接触表（ffmpeg tile 只出 1 帧不可用）+ preview-v1.html 预览页（默认 6fps 原速，4/6/8/12 快捷按钮）→ ⑦ /tmp/xyj-frames-to-cocos.sh 用 ffmpeg 两遍 pal8 调色板 PNG 压到 240×240，直接输出 tangseng-{action}-%02d.png 到 assets/resources/art/frames/（旧版重命名循环误把 ${action}-palette.png 捕获成 -25 帧，已改 ffmpeg 直接输出精确 25 帧）→ ⑧ 同步到 art/frames/ 供 battle-prototype.html 使用 → ⑨ Creator 构建 H5 / 微信包验证。所有原稿 / 抽帧 / 抠图 / 预览 / 接触表归档 art-source/videos/（在 assets 外，不进包）。",
+    "animationRule": "唐僧 v5.1 三套 25 帧序列帧状态机（脚底对齐+武器外扩收敛+等比缩放修复）（assets/scripts/battle/PlayerAvatar.ts 与 battle-prototype.html 同源），配置真源 ThemeTokens.ts 的 BattleLayout.walkFps=6 / idleFps=6 / castSeconds=0.42：帧集 idle-00..24 / walk-00..24 / cast-00..24 各 25 帧 + pray 单帧；显示改为 trim bbox 等比缩放（v5.1 关键修复）：Cocos 导入 meta trimType:auto 把 240×240 帧按 alpha 自动裁成角色 bbox（idle 约 115×218），必须用 Sprite.SizeMode.ORIGINAL 按真实 bbox 显示（v5 误用 CUSTOM 62×62 把 115×218 硬拉成正方形，宽高比 0.53→1.0 横向拉宽近 2 倍，即用户反馈「显胖」的根因），再用固定 ART_SCALE=ART_TARGET_H/ART_BASE_H=90/218≈0.413 等比缩放（root 再 ×0.85 后约 76.5 设计像素；v5.2 按用户要求由 60 放大 1.5 倍，按用户要求缩到约 1/3，参照《无限轮回》人物/场景比例）；锚点 y=0（trim bbox 底边即脚底，v5 误写 228/240=0.95 指向头顶导致整图下移近一个身位、沉入地下），ArtLayer 下移 playerRadius/scale≈18.8 抵消逻辑抬高；最关键：apply() 每帧必须基于 ART_SCALE 与 ART_FOOT_OFFSET 做呼吸/摇摆，绝不能把 scale 重置为 1、position 重置为 bob——否则 constructor 里设置的缩放与贴地补偿会被每帧覆盖，这正是「没缩小 + 沉地」并存的根本原因。浏览器原型同步改为 84×84 正方形容器 + contain（1:1 等比）、footFix=84*0.05≈4.2px 补偿底部透明贴地（v5.2 同步放大）。状态映射：待机 · 搜刮 → idle 序列按 seqCursor.idle 推进（idleFps=6）；行走 · 攀梯 → walk 序列按 seqCursor.walk 推进（walkFps=6）；撤离坚守 → pray 合十单帧（extract 语义，缺失时用 cast 末帧兜底）；自动攻击命中 → cast：BattleTypes.ts 的 BattleState.castT 由 AutoCombat 置 0.42，BattleScene.update(dt) 按游戏时间递减，PlayerAvatar.pickFrame() 按进度 1-castT/0.42 映射 cast-00..24（挥杖全段）；全局时停（isBattleFrozen）时 update 早退，帧 / 游标 / castT / gameTime 一起静止。frameAt() 对缺帧向前后寻找最近有效帧兜底。v5 归一化：三套帧脚底统一到画布 y=228（消除跨帧浮动），以本体中心为轴把挥杖横扫从 ±122px 收敛到 ±84px（本体 ±60px 不变），宽度跳变从 112→157→236 收敛到 113→135→166，切动作不再忽宽忽窄；object-fit 由 fill 改 contain 防拉伸。攀梯速度 playerClimbSpeed 由 620 降到 200（约 3 秒/层）。预览页步频曾默认 10fps 导致走路像跑步，已修正为原速 6fps 并提供 4/6/8/12 快捷按钮。v5.2 行为调整（与 v5.1 显示修复叠加）：①角色显示高度 60→90（ART_SCALE 0.275→0.413，原型 56→84px、footFix 2.8→4.2px）；②爬梯松手不再掉落——pauseClimb() 保留 ladderId 与当前 y 停在梯段中，再次推垂直方向由 resumeClimb() 按梯子 from/to 继续上/下，横向推才脱离并按 layerOfY 就近吸附楼层（避免掉回出发层）；③受击不打断攻击——动作优先级改为 cast 压过 hurt，受击染红保留但挥杖帧正常播放（AutoCombat 伤害逻辑本就独立，无需改动）。验证：Cocos H5 真包与浏览器原型均通过；微信包 240px 版帧资源约 1.28MB，主包 <4MB。",
+    "roomRule": "第一章 9 难房间布局设计稿 v2（第一章-房间布局与掉落UI设计.md，2026-11-17 拍板）：采用方案 A『2.5D 伪立体剖面』——保留正交剖面侧视与 Terrain 坐标，零逻辑改动，仅靠美术（首饰盒式假厚度：顶面亮+正面本色+侧面暗20%；四层 L1远景视差/L2房间背板/L3玩法层/L4前景遮挡；局部光晕与接触阴影）做立体感；不改用等距箱庭、不上真 3D。房间数 v2 拍板：每关至少 15 间（1/2/3/6/7/9 难=15 间，4/5/8 难=16 间，全章 138 间），单局目标约 20 分钟（§3.10 时长预算）；每关含 1 间『看广告解锁房』（造化宝库），不计剧情与过关条件、不放信物、不通撤离层，看与不看都能通关（见 adRoomRule）。特色房每关 1~2 间（全章 18 间 S1~S18），归为 5 母题 M1贬谪夜浮影/M2信物龛暖光/M3沉船弃婴/M4伏击点/M5妖宴Boss厅换色复用；其余套用 8 种通用原型（门厅/仓储/战斗/廊道/水患/陷阱/秘室/撤离）。房间带 traits.kind（含 ad）/lighting/interaction（含 adgate）/spots/adGate/ambience；配色沿用 Hex 五主题。状态：设计稿，未落地；房间数扩展属配置层，落地时改 地形模板.json（world/楼层/房间/搜索点/广告房坐标），逻辑代码零改动。【v2.1 箱体模块化补充，据 2026-11-17 箱体截图】房间美术改为『可复用箱体框架 + 可替换背景墙』：一个房间=1框架(按材质)+1背景墙(按地点)+家具+交互标记+帷幔；框架6部件(顶/底楼板+左右立柱+梯子口+帷幔挂点)按材质出8套(F1木/F2石/F3金/F4砖/F5水木/F6冰玉/F7妖骨/F8竹茅)全章复用；背景墙按地点出16张(B1石门/B2廊道/B3密室/B4陷阱/B5水牢/B6妖宴/B7库房/B8佛殿/B9禅房/B10撤离门/B11苇荡/B12崖壁/B13骨穴/B14符阵/B15地牢/B16御道)，仅此按房间替换；8框架×16背景墙=128种房间覆盖138间；图层 L0层间暗带→L1背景墙→L2框架→L3家具→L4角色→L5标记→L6帷幔；完整清单见 第一章-箱体房间模块化素材清单.md；仍零逻辑改动。状态：设计稿，未落地。【v2.2 墙洞+斜视补充】墙体中部开通道洞口(约90×120px、底沿贴地板线、位于水平1/3处)：玩家横向穿洞到相邻房间(墙洞管左右、梯子管上下)，门装在洞上(开/关/锁3态，锁需钥匙/功德/广告房看视频)；墙体向后斜切统一38°(35-45°区间)露顶面+侧墙厚，但地板线水平、角色正立横移——沿用正交剖面逻辑，零改动；否决真等距(需重写坐标系)。清单升级v1.1(§0.4视角规范/§3门扇3态/§4洞状态标记)。文案:墙斜、地不斜、人不斜。状态:设计稿，未落地。【v2.3 几何修正】纠正 v2.2『露顶面』表述错误：同一视点下天花板顶面与地板底面不可能同时可见；统一为略俯视视角——地板表面(底面)可见受光、天花板顶面不画内侧，墙面斜切38°后露出『地板表面+一侧墙厚』，顶部仅留薄边框；清单升级v1.2(§0.4/§1/§2/§7的顶面可见改为底面可见顶面不画)。口径:墙斜、底可见、顶不画、地不斜、人不斜。状态:设计稿，未落地。【v2.4 平行斜切补充】采用平行斜切(斜投影 oblique)而非中心透视：左墙与右墙竖边必须互相平行、朝同一方向倾斜(统一向右上╱)，严禁左╱右╲对称八字(会产生中心消失点/鱼眼畸变)；后墙同方向斜切，全章统一38°同方向；清单升级v1.3(§0.4投影类型+左右墙同向/§1框架prompt同向平行并清除残留露出内侧顶面/§2背景墙同向/§7验收同向)。口径:墙斜(左右同向平行)、底可见、顶不画、地不斜、人不斜。【v2.8 最终修正】取消天花板面/顶棚下表面；根因是只加h不加d导致墙窄看不出斜度，改为侧墙宽d=96、h=96、倾角正好45°；地板深度64→96px；门洞平行墙面且下边紧贴地面(与地板边重合)，门扇双扇对开带中缝门把；单房560×300、横重464=560−96(共享侧墙)、纵重300；历史 v2.2 露顶面/v2.4 横重548/v2.5 36.9°斜门/v2.6 竖矩形门/v2.7 53.1°窄墙悬空门口径作废。【v2.9 补充】验证页支持10层×10房逐层房间数/偏移；每层最外侧墙无门（L/R/LR变体），只有内部共享墙开贴地双扇门。状态:设计稿，未落地。",
+    "dropFxRule": "物品掉落与路过拾取设计稿 v2（第一章-房间布局与掉落UI设计.md §6）：搜索点 dwell 完成后物品掉到地面（与搜索点本身的停留拾取是两套机制），六阶段全走游戏 dt：弹出0.15s→抛物落地0.35s→弹跳2次→悬浮待拾→路过拾取0.25s（60px 自动吸附）→飘字0.7s。v2 拍板掉落分类与归属：仅 skillCard（技能卡，新增第 7 类）触发三选一；coin 功德钱直接入袋、elixir 灵丹立即回血、treasure 法宝进披挂槽位、rune 符箓进符文系统、relic 信物进行囊+章回故事系统，均不触发卡片。落地需在 掉落表配置.json 的 meta.kinds 增加 skillCard、kindNames 与 catalog 增加对应条目。状态：设计稿，未落地。",
+    "skillCardRule": "技能强化三选一卡片设计稿 v2（第一章-房间布局与掉落UI设计.md §9）：v2 拍板——只有拾取 skillCard（技能卡）类掉落物才触发三选一；金币/法宝/灵丹/符箓/信物线索一律不触发，各自按 §6.4 归属。每张技能卡触发一次（教学关前 2 次固定引导），从 catalog 按 kind:skillCard 抽 3 张不重复卡，点击即选 1 张其余消失；触发时 s.paused=true 复用 isBattleFrozen 全局时停，选完恢复。卡池为 catalog 新增的 10 张本局强化卡（金刚真言/般若心咒/不动明王印/金钟罩/腾云诀/火眼金睛/七十二变/功德无量/逢凶化吉/波罗蜜多），不新建数据表。UI 为 750×1334 竖屏居中三卡，选中放大 1.08 + 金光描边，支持键盘 1/2/3 快捷选择。音效：卡片出现卷轴展开、确认木鱼+钟磬。状态：设计稿，未落地。",
+    "adRoomRule": "看广告解锁房设计稿 v2（第一章-房间布局与掉落UI设计.md §1.4）：每关 1 间『造化宝库』，位于该关某楼层边角，用金光门 + 锁形角标标识；走到门前弹确认框→播放激励视频→成功则门开、房间点亮、可进入；不计剧情、不算过关、不放 relic 信物、不通撤离层，看与不看都能通关；房内放 1 个高级搜索点（可出技能卡）。广告播放与确认期间全局时停（s.paused=true）；加载失败/中途关闭则保持锁定可重试，不扣已有收益。全章 9 间共用一套门/确认框/奖励展示 UI，只换主题配色与奖励；素材见 第一章-UI素材生成清单.md P2。状态：设计稿，未落地。",
+    "boxReferenceRule": "【箱体拼接定稿 v2.8 / 2026-11-18】用户修正：侧墙看不出45°斜度，根因是 v2.7 只加 h 不加 d、墙太窄；门要紧贴地面。art-source/box/box-guide-3d.svg 升级 v2.8：深度向量 d=96,h=96，倾角 atan(96/96)=45°；侧墙宽48→96px（斜面翻倍、45°一眼可见）、地板深64→96px；不画天花板面；后墙 x∈[96,464]、y∈[0,204]；地板面 (0,300)(464,300)(560,204)(96,204)；左墙 (0,96)(96,0)(96,204)(0,300)；右墙 (464,96)(560,0)(560,204)(464,300)；门洞平行墙面且下边紧贴地面：左 (16,164)(80,100)(80,220)(16,284)、右 (480,164)(544,100)(544,220)(480,284)，门扇双扇对开带中缝和门把，后墙不开门。箱体简图-拼接验证-立体.html 同步 v2.8；横向步进464=560−96（共享侧墙）、纵向300；3×3默认严丝合缝。箱体房间-几何规范-生成用.md 升级 v2.8：prompt/坐标/验收清单/8套材质全部改为「侧墙宽96同向45° + 地板深96 + 门贴地平行斜墙双扇对开 + 横重464/纵重300」。历史 v2.7「53.1°窄墙悬空门」、v2.6「竖矩形门」、v2.4「顶面可见/横重548」口径作废。【v2.9 补充（几何不变）】验证页升级支持10层×每层最多10房、逐层房间数与逐层水平偏移（可负）独立设置、批量应用；新增三个无门变体：box-guide-3d-L.svg（最左房左外墙无门、右内墙有门）、box-guide-3d-R.svg（最右房右外墙无门、左内墙有门）、box-guide-3d-LR.svg（单间房两侧外墙都无门），中间房仍用 box-guide-3d.svg。规则：无论怎么生成，每层最外侧的墙一律无门，只有相邻房共享的内墙才保留贴地双扇门。【v2.9.2 补角】四个箱体简图（含L/R/LR无门变体）补齐右下角实体块 (464,300)(560,204)(560,300)，消除右侧墙下方灰白三角；每层房间数较少时其最右墙是正常行边界，不是多余门。【v3.0 整体展示目标】用户明确拼接后的整体也要有3D效果、顶层展示地板、整体像立方体；验证页新增3D立方体模式（默认3×3×3，正面房间/顶面地板/右侧外墙，可调列层深与旋转），平面矩阵仍用于像素级对齐检查。单房几何与拼接步进不变。【v3.1 最终修正】立方体方案被否定；正确视角是2.5D平台立体：顶层可见地板平台、右侧无多余外框、多层房间向上堆叠。验证页主视图已改为该视角；Cocos 工程新增 assets/scripts/battle/BoxRoomRenderer.ts，用 Graphics 直接在引擎内绘制房间/平台/内门/外墙，BattleScene.buildWorld 与 refreshRooms 已接入，H5构建通过。不再需要把HTML画的东西搬运到Cocos。【v3.2 补齐】用户截图指出缺门/缺每层地板/缺两侧墙；HTML 2.5D 预览与 Cocos BoxRoomRenderer.paint() 同步补齐：每层都有向右上斜的可见地板面，左侧外墙+每个房间右侧墙都可见，内部共享侧墙上画贴地双扇门，最右侧无额外框；H5 构建通过。【v3.4 微调】天台最后画、小门居中贴地、房间高度168。【v3.5 遮挡与适应窗口修复】用户反馈侧墙又被地板遮挡、适应窗口仍不行；根因：HTML 预览顺序是后墙→墙→地板→门→天台，地板后画压住侧墙边缘；fitDiorama() 被误删但 applyView 与按钮仍调用，导致未定义、初始化停在100%。现统一顺序为后墙→后墙竖纹→每层地板→两侧墙→小门→天台；侧墙压地板边缘、天台仍最后画、门保持小门居中贴地。fitDiorama 按容器可用宽高与 dioramaSize 实际内容尺寸计算缩放，window resize 自动重算；Cocos BoxRoomRenderer.paint() 同步顺序；另修复隐藏bug：el.diorama 本身是 .diorama-inner，旧代码把缩放宽高写到 parentElement（dioramaWrap），把容器挤成窄条导致内容靠左且越算越小，现改为写 inner 自身并还原 wrap width:100%；HTML node --check 与无头Chrome截图验证通过。【v3.7 图层与右侧墙最终修正】用户框选反馈墙又把地板遮住、最右侧墙缺一部分。根因：地板朝左下、侧墙朝右上，投影落在同一斜边同侧必然互遮；画布宽度 cols*cw+dep 未计右侧墙纵深，右墙被裁。最终统一地板/两侧墙/天台全部朝左下（观察者方向）45° 延伸，只在边界相接；画布改为 cols*cw+dep × rows*ch+dep，完整显示最右外墙与最下层地板；门平行斜墙贴地。Cocos BoxRoomRenderer.ts 按 y 轴向上重写坐标，与 HTML 同口径。【v3.8 地板分层修正】用户框选反馈地板被遮挡没了；根因是全局顺序：所有地板先画、所有侧墙后画，下层墙盖住上层地板。改为后墙→后墙竖纹→两侧墙→每层地板→小门→天台；地板画在墙之后，每层楼板完整连续，门/天台仍最后画；HTML 与 Cocos BoxRoomRenderer.paint() 同步。【v3.9 单房箱体重构】用户反馈墙视角不对、不像一个个小房间。根因：之前按整面墙网格铺，背墙直接相邻，墙只是压在背墙上的竖条。现按单房几何逐间绘制：背墙缩在左右墙之间，左右墙有厚度，地板只在本房间内，顶部有横梁；邻房共用右墙，最右外墙完整，顶层单独加天台。房间步进=背墙宽+墙厚；HTML 与 Cocos BoxRoomRenderer.ts 同步重写。【回退】v3.9 单房箱体方案已按用户要求回退，当前生效 v3.8：整排墙网格+连续地板+同向斜墙；HTML 预览与 Cocos BoxRoomRenderer.ts 均已回退，H5 构建通过。 【箱体拼接 v4.0 单房拼接 / 2026-11-18】用户要求：还是要单房间拼接，但是要挨在一起，每层可以配置不同的房间数量，可以配置多层；房间之间要有门，但是最外层的墙是没有门的；房间支持横向拉伸，每层所有房间支持一起纵向拉伸。据此重定几何：房间步进 = 后墙宽 rw（相邻房后墙直接相接、中间不留缝）；每间房只画自己右侧那道 45° 斜墙，相邻两间共用同一道；门只开在共用墙上，c=0 的左外墙与最后一间的右外墙都不开门；地板改为整层一整块（不按房间切段），层与层无缝；层高 = 房高 bh + 地板深 fd，逐层累加；顶层只画天台、不画天花板。默认 rw=170 / wt=42 / fd=54 / bh=150，所有斜面剪切量统一取 wt，故墙面斜切角恒为 45° 且左右同向。绘制顺序固定为 后墙+竖纹 → 每层地板+木纹 → 左外墙 → 每间右墙 → 墙脚压线 → 门 → 顶层天台。箱体简图-拼接验证-立体.html 与 Cocos assets/scripts/battle/BoxRoomRenderer.ts（BoxRoomOptions 改为 leftWall/doorRight/topPlatform/roomWidth/wallThickness/floorDepth）已同口径重写，H5 构建通过。历史 v2.8/v3.x 的「侧墙宽96、横重464、纵重300」口径作废，以 v4.0 公式为准。"
+  },
+  "chapters": [
+    {
+      "chapter": 1,
+      "trials": "1-9",
+      "theme": "temple / town / mountain / water",
+      "holdSeconds": 20,
+      "risk": "教学，第 1-2 难关闭劫气",
+      "reward": "通关文牒第 1 印",
+      "terrainPool": [
+        "temple-pagoda",
+        "river-reed"
+      ]
+    },
+    {
+      "chapter": 2,
+      "trials": "10-18",
+      "theme": "temple / town / mountain",
+      "holdSeconds": 25,
+      "risk": "低",
+      "reward": "通关文牒第 2 印",
+      "terrainPool": [
+        "temple-pagoda",
+        "river-reed",
+        "cliff-path"
+      ]
+    },
+    {
+      "chapter": 3,
+      "trials": "19-27",
+      "theme": "cave / palace / town",
+      "holdSeconds": 28,
+      "risk": "中低",
+      "reward": "通关文牒第 3 印",
+      "terrainPool": [
+        "river-reed",
+        "cliff-path",
+        "town-lane"
+      ]
+    },
+    {
+      "chapter": 4,
+      "trials": "28-36",
+      "theme": "fire / water / town",
+      "holdSeconds": 30,
+      "risk": "中",
+      "reward": "通关文牒第 4 印",
+      "terrainPool": [
+        "cliff-path",
+        "town-lane",
+        "mountain-switchback"
+      ]
+    },
+    {
+      "chapter": 5,
+      "trials": "37-45",
+      "theme": "water / palace / town",
+      "holdSeconds": 32,
+      "risk": "中",
+      "reward": "通关文牒第 5 印",
+      "terrainPool": [
+        "town-lane",
+        "mountain-switchback",
+        "cave-branch"
+      ]
+    },
+    {
+      "chapter": 6,
+      "trials": "46-54",
+      "theme": "fire / cave / celestial",
+      "holdSeconds": 35,
+      "risk": "中高",
+      "reward": "通关文牒第 6 印",
+      "terrainPool": [
+        "mountain-switchback",
+        "cave-branch",
+        "five-elements"
+      ]
+    },
+    {
+      "chapter": 7,
+      "trials": "55-63",
+      "theme": "town / cave / mountain",
+      "holdSeconds": 38,
+      "risk": "高",
+      "reward": "通关文牒第 7 印",
+      "terrainPool": [
+        "cave-branch",
+        "five-elements",
+        "dragon-grotto"
+      ]
+    },
+    {
+      "chapter": 8,
+      "trials": "64-72",
+      "theme": "celestial / palace / cave",
+      "holdSeconds": 40,
+      "risk": "高",
+      "reward": "通关文牒第 8 印",
+      "terrainPool": [
+        "five-elements",
+        "dragon-grotto",
+        "palace-side"
+      ]
+    },
+    {
+      "chapter": 9,
+      "trials": "73-81",
+      "theme": "spirit / water / cave",
+      "holdSeconds": 45,
+      "risk": "极高，终章无尽怪潮",
+      "reward": "九九归真 · 全印",
+      "terrainPool": [
+        "dragon-grotto",
+        "palace-side"
+      ]
+    }
+  ],
+  "samples": [
+    {
+      "id": 1,
+      "chapter": 1,
+      "name": "金蝉遭贬",
+      "scene": "金山寺 · 贬谪夜",
+      "theme": "temple",
+      "boss": "贬谪 · 无常 / 巡夜天兵",
+      "verb": "取回",
+      "task": "法力被收尽前找回三件随身信物，全程不惊动巡夜天兵",
+      "objectives": [
+        "佛前灯芯",
+        "贬谪文书",
+        "金蝉旧钵"
+      ],
+      "searchPoints": [
+        "佛殿灯台",
+        "藏经阁经匣",
+        "禅房木箱"
+      ],
+      "extract": "后山门 · 坚守 20 秒",
+      "hazard": "无劫气（教学关），天兵只有视野锥",
+      "risk": "none",
+      "reward": "通关文牒第 1 印 + 功德 20",
+      "tutorial": true,
+      "terrain": "temple-pagoda"
+    },
+    {
+      "id": 2,
+      "chapter": 1,
+      "name": "出胎几杀",
+      "scene": "江流 · 苇荡",
+      "theme": "water",
+      "boss": "江流杀手",
+      "verb": "救出",
+      "task": "从漂木中搜出婴儿，沿苇荡护送到渡口",
+      "objectives": [
+        "江流儿",
+        "襁褓木牌"
+      ],
+      "searchPoints": [
+        "苇丛漂木",
+        "渔棚木箱"
+      ],
+      "extract": "渡口 · 坚守 20 秒",
+      "hazard": "水面上涨，部分搜索点会被淹没",
+      "risk": "none",
+      "reward": "功德 25",
+      "terrain": "river-reed"
+    },
+    {
+      "id": 3,
+      "chapter": 1,
+      "name": "满月抛江",
+      "scene": "金山寺 · 江崖夜",
+      "theme": "water",
+      "boss": "江水 / 追兵",
+      "verb": "点亮",
+      "task": "找回落水木盆与血书，点亮江崖灯为撤离引路",
+      "objectives": [
+        "血书",
+        "木盆",
+        "江崖灯火"
+      ],
+      "searchPoints": [
+        "江崖石缝",
+        "沉木箱",
+        "灯台"
+      ],
+      "extract": "江崖灯下 · 坚守 25 秒",
+      "hazard": "首次引入劫气，灯灭则撤离点消失",
+      "risk": "low",
+      "reward": "功德 30",
+      "terrain": "cliff-path"
+    },
+    {
+      "id": 4,
+      "chapter": 1,
+      "name": "寻亲报冤",
+      "scene": "江州府 · 刘洪宅",
+      "theme": "town",
+      "boss": "刘洪（水贼）",
+      "verb": "取回",
+      "task": "潜入宅院取回证物与官印，不惊动护院",
+      "objectives": [
+        "血书",
+        "官印",
+        "母亲信物"
+      ],
+      "searchPoints": [
+        "内室妆匣",
+        "库房木柜",
+        "书房暗格"
+      ],
+      "extract": "后巷暗门 · 坚守 25 秒",
+      "hazard": "巡逻视野 + 可封门形成安全屋",
+      "risk": "low",
+      "reward": "功德 35",
+      "terrain": "town-lane"
+    },
+    {
+      "id": 5,
+      "chapter": 1,
+      "name": "出城逢虎",
+      "scene": "双叉岭 · 虎穴",
+      "theme": "mountain",
+      "boss": "寅将军（虎精）",
+      "verb": "救出",
+      "task": "从虎穴救出被擒随从并取回行囊",
+      "objectives": [
+        "随从 ×2",
+        "行囊"
+      ],
+      "searchPoints": [
+        "虎穴石牢",
+        "骨料堆"
+      ],
+      "extract": "岭口 · 坚守 25 秒，虎群冲锋",
+      "hazard": "首次精英怪，撤离阶段怪潮集中",
+      "risk": "low",
+      "reward": "功德 40",
+      "terrain": "mountain-switchback"
+    },
+    {
+      "id": 6,
+      "chapter": 1,
+      "name": "落坑折从",
+      "scene": "双叉岭 · 陷坑",
+      "theme": "mountain",
+      "boss": "陷坑 / 猎户",
+      "verb": "真假辨",
+      "task": "辨出真假路径，放下绳梯救出落坑同伴",
+      "objectives": [
+        "绳梯",
+        "落坑同伴"
+      ],
+      "searchPoints": [
+        "猎户小屋",
+        "岔路标记"
+      ],
+      "extract": "猎户小屋 · 坚守 25 秒",
+      "hazard": "塌方改变房间连通，需走回头路",
+      "risk": "low",
+      "reward": "功德 40",
+      "terrain": "cave-branch"
+    },
+    {
+      "id": 7,
+      "chapter": 1,
+      "name": "双叉岭上",
+      "scene": "双叉岭 · 妖宴",
+      "theme": "mountain",
+      "boss": "熊山君 · 特处士",
+      "verb": "取回",
+      "task": "从妖宴取回被夺的白马与行李，避开两名精英",
+      "objectives": [
+        "白马",
+        "行李",
+        "通关文牒"
+      ],
+      "searchPoints": [
+        "宴席长案",
+        "后厨",
+        "马厩"
+      ],
+      "extract": "山道 · 坚守 30 秒",
+      "hazard": "双精英巡逻，需卡门拉扯",
+      "risk": "medium",
+      "reward": "功德 45",
+      "terrain": "five-elements"
+    },
+    {
+      "id": 8,
+      "chapter": 1,
+      "name": "两界山头",
+      "scene": "五行山 · 揭符处",
+      "theme": "mountain",
+      "boss": "五行山 / 收悟空",
+      "verb": "封印解除",
+      "task": "集齐符纸碎片贴上山顶揭符，救出悟空",
+      "objectives": [
+        "符纸碎片 ×3",
+        "金箍"
+      ],
+      "searchPoints": [
+        "山脚石龛",
+        "崖道石匣",
+        "山顶符座"
+      ],
+      "extract": "山门 · 击败劫主后坚守 30 秒",
+      "hazard": "章末 Boss：劫气满即现身",
+      "risk": "medium",
+      "reward": "通关文牒第 1 章印 + 功德 60",
+      "unlock": "悟空（局外伙伴）",
+      "terrain": "dragon-grotto"
+    },
+    {
+      "id": 9,
+      "chapter": 1,
+      "name": "陡涧换马",
+      "scene": "鹰愁涧 · 龙窟",
+      "theme": "water",
+      "boss": "小白龙（鹰愁涧）",
+      "verb": "送还",
+      "task": "找回被吞的马鞍与经卷，带小白龙一同撤离",
+      "objectives": [
+        "马鞍",
+        "经卷",
+        "小白龙"
+      ],
+      "searchPoints": [
+        "沉船",
+        "龙窟石台"
+      ],
+      "extract": "涧口渡 · 坚守 25 秒",
+      "hazard": "水下搜索点限时开放",
+      "risk": "low",
+      "reward": "通关文牒第 1 章结算 + 功德 50",
+      "unlock": "白龙马（局外坐骑）",
+      "seal": true,
+      "terrain": "palace-side"
+    }
+  ],
+  "terrainTemplates": [
+    {
+      "id": "temple-pagoda",
+      "name": "寺塔 · 逐层收窄",
+      "theme": "temple",
+      "desc": "顶层三殿横向铺开，中层收成两进，底层偏右才是后山门；两道梯子一左一右，须绕行下撤。",
+      "world": {
+        "w": 1700,
+        "h": 2100
+      },
+      "floors": [
+        500,
+        1120,
+        1740
+      ],
+      "ladders": 2
+    },
+    {
+      "id": "river-reed",
+      "name": "江流 · 苇荡长滩",
+      "theme": "water",
+      "desc": "两层长横向滩涂，房间宽窄不一且彼此错开；两道梯子分置中段与东段，撤离点远在江崖尽头。",
+      "world": {
+        "w": 2200,
+        "h": 1480
+      },
+      "floors": [
+        500,
+        1120
+      ],
+      "ladders": 2
+    },
+    {
+      "id": "cliff-path",
+      "name": "江崖 · 折返山径",
+      "theme": "mountain",
+      "desc": "Z 字折返：上层梯子在右端、中层梯子在左端，逼玩家来回横穿两层才能到底。",
+      "world": {
+        "w": 1800,
+        "h": 2100
+      },
+      "floors": [
+        500,
+        1120,
+        1740
+      ],
+      "ladders": 2
+    },
+    {
+      "id": "town-lane",
+      "name": "市井 · 窄巷连宅",
+      "theme": "town",
+      "desc": "密集小房间不等距排布，巷道忽宽忽窄；两道梯子藏在最右与偏左的宅院之间。",
+      "world": {
+        "w": 1900,
+        "h": 2100
+      },
+      "floors": [
+        500,
+        1120,
+        1740
+      ],
+      "ladders": 2
+    },
+    {
+      "id": "mountain-switchback",
+      "name": "双叉岭 · 四层盘折",
+      "theme": "mountain",
+      "desc": "四层盘山，梯子右→左→右交替，是全章最长的一条折返路线。",
+      "world": {
+        "w": 2000,
+        "h": 2720
+      },
+      "floors": [
+        500,
+        1120,
+        1740,
+        2360
+      ],
+      "ladders": 3
+    },
+    {
+      "id": "cave-branch",
+      "name": "妖洞 · 竖井分叉",
+      "theme": "cave",
+      "desc": "中央一口竖井贯通上中两层，通往底层的支井却偏在左侧，形成明显分叉。",
+      "world": {
+        "w": 1600,
+        "h": 2100
+      },
+      "floors": [
+        500,
+        1120,
+        1740
+      ],
+      "ladders": 2
+    },
+    {
+      "id": "five-elements",
+      "name": "五行山 · 揭符大开间",
+      "theme": "mountain",
+      "desc": "两层超大开间、房间极少但跨度极长，镜头必须一路横移才能看全符纸与山门。",
+      "world": {
+        "w": 1750,
+        "h": 1480
+      },
+      "floors": [
+        500,
+        1120
+      ],
+      "ladders": 2
+    },
+    {
+      "id": "dragon-grotto",
+      "name": "鹰愁涧 · 龙窟长洞",
+      "theme": "water",
+      "desc": "最宽的一张图，三层水洞左右错位；两道梯子一在近西、一在极东。",
+      "world": {
+        "w": 2300,
+        "h": 2100
+      },
+      "floors": [
+        500,
+        1120,
+        1740
+      ],
+      "ladders": 2
+    },
+    {
+      "id": "palace-side",
+      "name": "宫殿 · 正殿偏廊",
+      "theme": "palace",
+      "desc": "正殿独占中段一大间，偏廊与地牢贴着两侧展开；梯子藏在右廊与左侧暗门。",
+      "world": {
+        "w": 1950,
+        "h": 2100
+      },
+      "floors": [
+        500,
+        1120,
+        1740
+      ],
+      "ladders": 2
+    }
+  ]
+}

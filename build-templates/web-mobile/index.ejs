@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+
+  <title>Cocos Creator | <%= projectName %></title>
+
+  <!--http://www.html5rocks.com/en/mobile/mobifying/-->
+  <meta name="viewport"
+        content="width=device-width,user-scalable=no,initial-scale=1,minimum-scale=1,maximum-scale=1,minimal-ui=true"/>
+
+  <!--https://developer.apple.com/library/safari/documentation/AppleApplications/Reference/SafariHTMLRef/Articles/MetaTags.html-->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+
+  <!-- force webkit on 360 -->
+  <meta name="renderer" content="webkit"/>
+  <meta name="force-rendering" content="webkit"/>
+  <!-- force edge on IE -->
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1"/>
+  <meta name="msapplication-tap-highlight" content="no">
+
+  <!-- force full screen on some browser -->
+  <meta name="full-screen" content="yes"/>
+  <meta name="x5-fullscreen" content="true"/>
+  <meta name="360-fullscreen" content="true"/>
+
+  <!--fix fireball/issues/3568 -->
+  <!--<meta name="browsermode" content="application">-->
+  <meta name="x5-page-mode" content="app">
+
+  <!--<link rel="apple-touch-icon" href=".png" />-->
+  <!--<link rel="apple-touch-icon-precomposed" href=".png" />-->
+
+  <link rel="stylesheet" type="text/css" href="<%= cssUrl %>"/>
+
+  <!--
+    启动遮罩（工程自定义 · build-templates/web-mobile/index.ejs）
+    ————————————————————————————————————————————————————————————
+    这一段是**引擎之外**的东西：它从 HTML 解析完就开始铺满屏，一直压到游戏里
+    真的画出第一帧为止。之前只加场景内过场是不够的 —— 引擎启动（下载 cc.js、
+    反序列化场景、预热首帧）这段时间根本没有任何游戏代码在跑，屏幕上留着的就是
+    上一次的残留（旧版画面 / 黑屏 / 默认 logo），玩家看到的「旧 UI 闪一下」就在这儿。
+    掀开时机由游戏侧决定：GameApp 在**第三帧**把 window.__XIYOU_READY__ 置真，
+    保证画面已经真的画出来过，而不是「建完就掀」。
+  -->
+  <style>
+    #xiyou-boot{
+      position:fixed; inset:0; z-index:9999;
+      background:#152C33; overflow:hidden;
+      font-family:"Songti SC","STSong","Noto Serif CJK SC",Georgia,serif;
+      transition:opacity .38s ease; opacity:1;
+      -webkit-user-select:none; user-select:none;
+    }
+    #xiyou-boot.out{ opacity:0; }
+    /* 泥金日轮：两道极淡的同心环，中心与场景内过场一致，交接时看不出换层。
+       用 vmin 而不是固定 px：窄屏才不会被裁成两条莫名其妙的弧。 */
+    #xiyou-boot .ring{
+      position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+      width:min(78vmin,600px); height:min(78vmin,600px); border-radius:50%;
+      border:2px solid rgba(201,162,39,.20); box-sizing:border-box;
+    }
+    #xiyou-boot .ring2{
+      width:min(85vmin,656px); height:min(85vmin,656px); border-color:rgba(201,162,39,.10);
+    }
+    /* 文字块贴在 9% 高处：和场景内那张经卷的匾额几乎同一个位置，
+       遮罩掀开的瞬间字不会「跳」一下 —— 这是整段接缝里最容易被看出破绽的地方。 */
+    #xiyou-boot .head{
+      position:absolute; top:9%; left:0; right:0; text-align:center;
+    }
+    /* 字号跟视口走：375 宽的机器上缩到 15.7px，15 个字位 × 0.12em 也才 265px，左右都留得住白 */
+    #xiyou-boot .title{
+      color:#EADCB8; font-size:clamp(14px,4.2vw,24px);
+      letter-spacing:.12em; text-indent:.12em; white-space:nowrap;
+    }
+    #xiyou-boot .sub{
+      margin-top:12px; color:#B9A87E; font-size:12px;
+      letter-spacing:.18em; text-indent:.18em;
+    }
+    #xiyou-boot .track{
+      position:absolute; left:50%; bottom:126px; transform:translateX(-50%);
+      width:240px; height:2px; background:rgba(185,168,126,.28); overflow:hidden;
+    }
+    #xiyou-boot .scan{
+      width:72px; height:100%; background:#C9A227;
+      animation:sweep 1.4s cubic-bezier(.45,.05,.55,.95) infinite;
+    }
+    @keyframes sweep{
+      0%{ transform:translateX(-72px); }
+      100%{ transform:translateX(240px); }
+    }
+    #xiyou-boot .hint{
+      position:absolute; left:50%; bottom:96px; transform:translateX(-50%);
+      color:#8C8A73; font-size:11px; letter-spacing:.12em; white-space:nowrap;
+      font-family:"PingFang SC","Hiragino Sans GB",sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <div id="GameDiv" cc_exact_fit_screen="true">
+      <div id="Cocos3dGameContainer">
+        <canvas id="GameCanvas" oncontextmenu="event.preventDefault()" tabindex="99"></canvas>
+      </div>
+    </div>
+
+  <div id="xiyou-boot">
+    <div class="ring"></div>
+    <div class="ring ring2"></div>
+    <div class="head">
+      <div class="title">西 游 记 · 八 十 一 难</div>
+      <div class="sub">一难一印　取经路远</div>
+    </div>
+    <div class="track"><div class="scan"></div></div>
+    <div class="hint" id="xiyou-hint">正在展开经卷…</div>
+  </div>
+
+  <script>
+    /* 遮罩的唯一出口是「游戏说它准备好了」。在此之前不许有任何东西露出来。 */
+    (function () {
+      var el = document.getElementById('xiyou-boot');
+      var hint = document.getElementById('xiyou-hint');
+      if (!el) return;
+      var lifted = false;
+      function lift() {
+        if (lifted) return;
+        lifted = true;
+        el.className = 'out';
+        setTimeout(function () {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 460);
+      }
+      // 游戏侧可以置标志位，也可以直接派事件，两种都认
+      window.__XIYOU_READY__ = false;
+      window.__XIYOU_LIFT__ = lift;
+      window.addEventListener('xiyou-ready', lift);
+      var t0 = Date.now();
+      var timer = setInterval(function () {
+        if (window.__XIYOU_READY__ === true) { clearInterval(timer); lift(); return; }
+        // 12 秒还没起来：给一句人话，别让人对着一个不动的环发呆
+        if (hint && Date.now() - t0 > 12000) {
+          hint.textContent = '首次加载较慢，请检查网络；长时间无响应请刷新页面';
+        }
+      }, 100);
+    })();
+  </script>
+
+  <%- include(cocosTemplate, {}) %>
+</body>
+</html>

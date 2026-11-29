@@ -1,0 +1,659 @@
+{
+  "version": 3,
+  "meta": {
+    "title": "天工阁 · 造化炉掉落表",
+    "note": "搜索点不再一次性：每个点按 unlockCount 可反复解锁，每次独立掷骰；respawnSeconds 为两次解锁之间的冷却（游戏时间）。",
+    "kinds": [
+      "coin",
+      "treasure",
+      "elixir",
+      "charm",
+      "rune",
+      "relic"
+    ],
+    "kindNames": {
+      "coin": "功德钱（钱币）",
+      "treasure": "法宝（装备）",
+      "elixir": "灵丹（血量）",
+      "charm": "真言（加成）",
+      "rune": "符箓（符文）",
+      "relic": "信物（剧情必需）"
+    },
+    "kindDesc": {
+      "coin": "功德钱：直接加功德，撤离后可带走",
+      "treasure": "法宝：进入披挂系统，可装备到锡杖 / 袈裟 / 法器位",
+      "elixir": "灵丹：立即回复气血",
+      "charm": "真言：本局永久伤害加成，局外可转化符箓",
+      "rune": "符箓：进入符文系统，可镶入天 / 地 / 人三符位",
+      "relic": "信物：剧情必需物，占行囊且不可丢弃"
+    },
+    "overrideKey": "「难号:搜索点 id」，例如 1:spot-4；未覆盖的点按 defaults 里的类型取规则",
+    "persist": "大厅「天工阁 · 造化炉」改动后写入本地存档，下一局立即生效；点「复归天条」可清掉覆盖。",
+    "determinism": "掷骰用 seed = 难号 * 7919 + 搜索点下标 * 131 + 第几次解锁，保证同一局可复现，便于后续服务端校验。"
+  },
+  "defaults": {
+    "objective": {
+      "unlockCount": 3,
+      "respawnSeconds": 1,
+      "drops": [
+        {
+          "kind": "coin",
+          "itemId": "功德钱",
+          "amount": 40,
+          "weight": 1
+        },
+        {
+          "kind": "elixir",
+          "itemId": "金疮丹",
+          "amount": 30,
+          "weight": 1
+        },
+        {
+          "kind": "charm",
+          "itemId": "金刚真言",
+          "amount": 6,
+          "weight": 1
+        }
+      ],
+      "guaranteed": [
+        {
+          "kind": "relic",
+          "itemId": "佛前灯芯",
+          "amount": 1,
+          "weight": 1
+        }
+      ]
+    },
+    "action": {
+      "unlockCount": 2,
+      "respawnSeconds": 1,
+      "drops": [
+        {
+          "kind": "coin",
+          "itemId": "功德钱",
+          "amount": 60,
+          "weight": 1
+        },
+        {
+          "kind": "elixir",
+          "itemId": "金疮丹",
+          "amount": 30,
+          "weight": 1
+        }
+      ]
+    },
+    "coin": {
+      "unlockCount": 3,
+      "respawnSeconds": 1.2,
+      "drops": [
+        {
+          "kind": "coin",
+          "itemId": "功德钱",
+          "amount": 60,
+          "weight": 1
+        },
+        {
+          "kind": "coin",
+          "itemId": "功德钱",
+          "amount": 90,
+          "weight": 1
+        },
+        {
+          "kind": "elixir",
+          "itemId": "金疮丹",
+          "amount": 30,
+          "weight": 1
+        },
+        {
+          "kind": "charm",
+          "itemId": "金刚真言",
+          "amount": 6,
+          "weight": 1
+        }
+      ]
+    },
+    "artifact": {
+      "unlockCount": 3,
+      "respawnSeconds": 1.5,
+      "drops": [
+        {
+          "kind": "treasure",
+          "itemId": "九环锡杖",
+          "amount": 12,
+          "weight": 1
+        },
+        {
+          "kind": "treasure",
+          "itemId": "锦襕袈裟",
+          "amount": 20,
+          "weight": 1
+        },
+        {
+          "kind": "treasure",
+          "itemId": "紫金葫芦",
+          "amount": 10,
+          "weight": 1
+        },
+        {
+          "kind": "treasure",
+          "itemId": "如意金环",
+          "amount": 5,
+          "weight": 1
+        },
+        {
+          "kind": "treasure",
+          "itemId": "长明灯",
+          "amount": 4,
+          "weight": 1
+        },
+        {
+          "kind": "rune",
+          "itemId": "伏魔符",
+          "amount": 5,
+          "weight": 1
+        },
+        {
+          "kind": "rune",
+          "itemId": "定风印",
+          "amount": 6,
+          "weight": 1
+        },
+        {
+          "kind": "charm",
+          "itemId": "金刚真言",
+          "amount": 6,
+          "weight": 1
+        },
+        {
+          "kind": "treasure",
+          "itemId": "紫砂钵",
+          "amount": 8,
+          "weight": 1
+        },
+        {
+          "kind": "rune",
+          "itemId": "避水箓",
+          "amount": 15,
+          "weight": 1
+        },
+        {
+          "kind": "treasure",
+          "itemId": "八卦镜",
+          "amount": 6,
+          "weight": 1
+        },
+        {
+          "kind": "treasure",
+          "itemId": "摄魂铃",
+          "amount": 4,
+          "weight": 1
+        },
+        {
+          "kind": "treasure",
+          "itemId": "济公扇",
+          "amount": 3,
+          "weight": 1
+        }
+      ]
+    },
+    "supply": {
+      "unlockCount": 4,
+      "respawnSeconds": 1,
+      "drops": [
+        {
+          "kind": "elixir",
+          "itemId": "金疮丹",
+          "amount": 35,
+          "weight": 1
+        },
+        {
+          "kind": "elixir",
+          "itemId": "琼浆玉露",
+          "amount": 60,
+          "weight": 1
+        },
+        {
+          "kind": "coin",
+          "itemId": "功德钱",
+          "amount": 40,
+          "weight": 1
+        },
+        {
+          "kind": "rune",
+          "itemId": "伏魔符",
+          "amount": 5,
+          "weight": 1
+        },
+        {
+          "kind": "material",
+          "itemId": "玉简",
+          "amount": 1,
+          "weight": 2
+        }
+      ]
+    }
+  },
+  "overrides": {
+    "1:spot-4": {
+      "unlockCount": 3,
+      "respawnSeconds": 1,
+      "drops": [
+        {
+          "kind": "coin",
+          "itemId": "功德钱",
+          "amount": 120,
+          "weight": 1
+        },
+        {
+          "kind": "elixir",
+          "itemId": "金疮丹",
+          "amount": 35,
+          "weight": 1
+        },
+        {
+          "kind": "charm",
+          "itemId": "金刚真言",
+          "amount": 6,
+          "weight": 1
+        }
+      ]
+    },
+    "1:spot-5": {
+      "unlockCount": 2,
+      "respawnSeconds": 1.5,
+      "drops": [
+        {
+          "kind": "treasure",
+          "itemId": "九环锡杖",
+          "amount": 12,
+          "weight": 1
+        },
+        {
+          "kind": "rune",
+          "itemId": "伏魔符",
+          "amount": 5,
+          "weight": 1
+        }
+      ]
+    },
+    "1:spot-6": {
+      "unlockCount": 4,
+      "respawnSeconds": 0.8,
+      "drops": [
+        {
+          "kind": "coin",
+          "itemId": "功德钱",
+          "amount": 90,
+          "weight": 1
+        },
+        {
+          "kind": "elixir",
+          "itemId": "金疮丹",
+          "amount": 35,
+          "weight": 1
+        }
+      ]
+    },
+    "1:spot-7": {
+      "unlockCount": 4,
+      "respawnSeconds": 0.8,
+      "drops": [
+        {
+          "kind": "coin",
+          "itemId": "功德钱",
+          "amount": 90,
+          "weight": 1
+        },
+        {
+          "kind": "rune",
+          "itemId": "定风印",
+          "amount": 7,
+          "weight": 1
+        }
+      ]
+    }
+  },
+  "catalog": [
+    {
+      "id": "staff",
+      "kind": "treasure",
+      "glyph": "杖",
+      "name": "九环锡杖",
+      "quality": "treasure",
+      "slot": "staff",
+      "desc": "锡杖位 · 伤害 +12",
+      "amount": 12,
+      "icon": "art/items/staff",
+      "tier": 3,
+      "maxLevel": 5,
+      "perLevel": 3,
+      "stat": "damage"
+    },
+    {
+      "id": "robe",
+      "kind": "treasure",
+      "glyph": "裟",
+      "name": "锦襕袈裟",
+      "quality": "buddhist",
+      "slot": "robe",
+      "desc": "袈裟位 · 气血上限 +20",
+      "amount": 20,
+      "icon": "art/items/robe",
+      "tier": 3,
+      "maxLevel": 5,
+      "perLevel": 6,
+      "stat": "hp"
+    },
+    {
+      "id": "gourd",
+      "kind": "treasure",
+      "glyph": "葫",
+      "name": "紫金葫芦",
+      "quality": "treasure",
+      "slot": "vessel",
+      "desc": "法器位 · 伤害 +10",
+      "amount": 10,
+      "icon": "art/items/gourd",
+      "tier": 2,
+      "maxLevel": 5,
+      "perLevel": 2,
+      "stat": "damage"
+    },
+    {
+      "id": "bowl",
+      "kind": "treasure",
+      "glyph": "钵",
+      "name": "紫砂钵",
+      "quality": "spirit",
+      "slot": "vessel",
+      "desc": "法器位 · 伤害 +8",
+      "amount": 8,
+      "tier": 2,
+      "maxLevel": 5,
+      "perLevel": 2,
+      "stat": "hp",
+      "unlock": {
+        "kind": "level",
+        "at": 2
+      }
+    },
+    {
+      "id": "ring",
+      "kind": "treasure",
+      "glyph": "环",
+      "name": "如意金环",
+      "quality": "treasure",
+      "desc": "饰物位 · 暴击伤害 +5%",
+      "amount": 5,
+      "slot": "ring",
+      "icon": "art/items/ring",
+      "tier": 2,
+      "maxLevel": 5,
+      "perLevel": 2,
+      "stat": "crit",
+      "unlock": {
+        "kind": "stage",
+        "at": 3
+      }
+    },
+    {
+      "id": "lamp",
+      "kind": "treasure",
+      "glyph": "灯",
+      "name": "长明灯",
+      "quality": "spirit",
+      "desc": "法器位 · 搜索提速 4%",
+      "amount": 4,
+      "slot": "vessel",
+      "icon": "art/items/lamp",
+      "tier": 2,
+      "maxLevel": 5,
+      "perLevel": 1,
+      "stat": "search",
+      "unlock": {
+        "kind": "level",
+        "at": 4
+      }
+    },
+    {
+      "id": "mirror",
+      "kind": "treasure",
+      "glyph": "镜",
+      "name": "八卦镜",
+      "quality": "spirit",
+      "desc": "法器位 · 伤害 +6",
+      "amount": 6,
+      "slot": "vessel",
+      "tier": 2,
+      "maxLevel": 5,
+      "perLevel": 2,
+      "stat": "damage",
+      "unlock": {
+        "kind": "level",
+        "at": 3
+      }
+    },
+    {
+      "id": "bell",
+      "kind": "treasure",
+      "glyph": "铃",
+      "name": "摄魂铃",
+      "quality": "treasure",
+      "desc": "法器位 · 暴击伤害 +4%",
+      "amount": 4,
+      "slot": "vessel",
+      "tier": 2,
+      "maxLevel": 5,
+      "perLevel": 2,
+      "stat": "crit",
+      "unlock": {
+        "kind": "stage",
+        "at": 6
+      }
+    },
+    {
+      "id": "fan",
+      "kind": "treasure",
+      "glyph": "扇",
+      "name": "济公扇",
+      "quality": "spirit",
+      "desc": "法器位 · 搜索提速 +3%",
+      "amount": 3,
+      "slot": "vessel",
+      "tier": 3,
+      "maxLevel": 5,
+      "perLevel": 1,
+      "stat": "search",
+      "unlock": {
+        "kind": "level",
+        "at": 6
+      }
+    },
+    {
+      "id": "rune-fu",
+      "kind": "rune",
+      "glyph": "符",
+      "name": "伏魔符",
+      "quality": "spirit",
+      "desc": "符位 · 伤害 +5",
+      "amount": 5,
+      "icon": "art/items/fu",
+      "tier": 2,
+      "maxLevel": 5,
+      "perLevel": 2,
+      "stat": "damage"
+    },
+    {
+      "id": "rune-shui",
+      "kind": "rune",
+      "glyph": "箓",
+      "name": "避水箓",
+      "quality": "spirit",
+      "desc": "符位 · 气血上限 +15",
+      "amount": 15,
+      "tier": 2,
+      "maxLevel": 5,
+      "perLevel": 3,
+      "stat": "hp",
+      "unlock": {
+        "kind": "stage",
+        "at": 2
+      }
+    },
+    {
+      "id": "rune-feng",
+      "kind": "rune",
+      "glyph": "印",
+      "name": "定风印",
+      "quality": "treasure",
+      "desc": "符位 · 伤害 +7",
+      "amount": 7,
+      "icon": "art/items/seal",
+      "tier": 3,
+      "maxLevel": 5,
+      "perLevel": 2,
+      "stat": "damage",
+      "unlock": {
+        "kind": "level",
+        "at": 3
+      }
+    },
+    {
+      "id": "charm",
+      "kind": "charm",
+      "glyph": "言",
+      "name": "金刚真言",
+      "quality": "spirit",
+      "desc": "本局伤害 +6",
+      "amount": 6,
+      "tier": 2,
+      "maxLevel": 3,
+      "perLevel": 2,
+      "stat": "damage"
+    },
+    {
+      "id": "heart",
+      "kind": "charm",
+      "glyph": "咒",
+      "name": "般若心咒",
+      "quality": "treasure",
+      "desc": "本局伤害 +9",
+      "amount": 9,
+      "tier": 3,
+      "maxLevel": 3,
+      "perLevel": 3,
+      "stat": "damage"
+    },
+    {
+      "id": "elixir",
+      "kind": "elixir",
+      "glyph": "丹",
+      "name": "金疮丹",
+      "quality": "common",
+      "desc": "即刻回复 35 点气血",
+      "amount": 35,
+      "tier": 1,
+      "maxLevel": 1,
+      "perLevel": 0,
+      "stat": "hp"
+    },
+    {
+      "id": "nectar",
+      "kind": "elixir",
+      "glyph": "露",
+      "name": "琼浆玉露",
+      "quality": "spirit",
+      "desc": "即刻回复 60 点气血",
+      "amount": 60,
+      "tier": 1,
+      "maxLevel": 1,
+      "perLevel": 0,
+      "stat": "hp"
+    },
+    {
+      "id": "jade",
+      "kind": "material",
+      "glyph": "简",
+      "name": "玉简",
+      "quality": "spirit",
+      "desc": "材料 · 强化披挂用",
+      "amount": 1,
+      "icon": "art/items/jade",
+      "tier": 1,
+      "maxLevel": 1,
+      "perLevel": 0,
+      "stat": "damage"
+    },
+    {
+      "id": "blood",
+      "kind": "relic",
+      "glyph": "血",
+      "name": "血书",
+      "quality": "buddhist",
+      "desc": "剧情信物 · 不可丢弃",
+      "amount": 1,
+      "icon": "art/items/blood",
+      "tier": 3,
+      "maxLevel": 1,
+      "perLevel": 0,
+      "stat": "damage"
+    },
+    {
+      "id": "coin",
+      "kind": "coin",
+      "glyph": "钱",
+      "name": "功德钱",
+      "quality": "common",
+      "desc": "一难一钱，积功德可开山门",
+      "amount": 60,
+      "tier": 1,
+      "maxLevel": 1,
+      "perLevel": 0,
+      "stat": "damage"
+    }
+  ],
+  "slots": [
+    {
+      "id": "staff",
+      "name": "锡杖",
+      "glyph": "杖",
+      "note": "主兵器，主伤害"
+    },
+    {
+      "id": "robe",
+      "name": "袈裟",
+      "glyph": "裟",
+      "note": "护体，主气血"
+    },
+    {
+      "id": "vessel",
+      "name": "法器",
+      "glyph": "器",
+      "note": "神通，主增益"
+    },
+    {
+      "id": "rune1",
+      "name": "天符",
+      "glyph": "天",
+      "note": "符箓 · 天位"
+    },
+    {
+      "id": "rune2",
+      "name": "地符",
+      "glyph": "地",
+      "note": "符箓 · 地位"
+    },
+    {
+      "id": "rune3",
+      "name": "人符",
+      "glyph": "人",
+      "note": "符箓 · 人位"
+    },
+    {
+      "id": "ring",
+      "name": "饰物",
+      "glyph": "环",
+      "note": "副饰，主暴击"
+    }
+  ]
+}

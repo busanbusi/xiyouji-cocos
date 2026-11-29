@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>八类通用小兵 · 行走 / 攻击动作预览</title>
+<style>
+  :root{
+    --bg:#0f171c; --panel:#17252c; --panel2:#1d3039; --line:#2b444f;
+    --txt:#e8f0f2; --sub:#9fb6bf; --gold:#e8c96a; --cyan:#7ac4d0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:14px;line-height:1.6}
+  header{padding:20px 28px;background:linear-gradient(90deg,#16262e,#0f171c);
+    border-bottom:2px solid var(--gold)}
+  h1{margin:0;font-size:22px;letter-spacing:1px}
+  header p{margin:6px 0 0;color:var(--sub)}
+  .wrap{max-width:1300px;margin:0 auto;padding:20px 28px 60px}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0 20px}
+  .toolbar button{background:var(--panel2);border:1px solid var(--line);color:var(--sub);
+    border-radius:6px;padding:7px 16px;cursor:pointer;font-size:13px}
+  .toolbar button:hover{border-color:var(--cyan);color:var(--txt)}
+  .toolbar button.primary{background:var(--gold);color:#1a1206;border-color:var(--gold);font-weight:700}
+  .toolbar .hint{color:var(--sub);font-size:12px;margin-left:auto}
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  @media(max-width:1100px){.cards{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:640px){.cards{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .card .top{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;
+    justify-content:space-between;align-items:center}
+  .card .top b{font-size:15px}
+  .card .top .id{font-size:11px;color:var(--sub);font-family:monospace}
+  .gait{font-size:10.5px;padding:2px 8px;border-radius:10px;white-space:nowrap;
+    border:1px solid var(--line);color:var(--sub);background:var(--panel2)}
+  .gait.crawl{color:#7ac4d0;border-color:#3a6b78;background:#173038}
+  .gait.hop{color:#e0a06a;border-color:#6b4a2c;background:#2e2118}
+  .stage{height:170px;position:relative;overflow:hidden;
+    background:radial-gradient(ellipse at 50% 88%,#1d3039 0%,#0c1418 70%)}
+  .ground{position:absolute;left:6%;right:6%;bottom:24px;height:2px;
+    background:linear-gradient(90deg,transparent,#3a5560,transparent)}
+  .shadow{position:absolute;left:50%;bottom:20px;width:70px;height:12px;
+    transform:translateX(-50%);background:radial-gradient(ellipse,rgba(0,0,0,.55),transparent 70%)}
+  .art{position:absolute;left:50%;bottom:26px;height:100px;width:100px;
+    transform-origin:50% 100%;will-change:transform}
+  .art img{height:100%;width:100%;object-fit:contain;object-position:bottom center;
+    display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+  .ctrl{padding:9px 14px;display:flex;gap:8px}
+  .ctrl button{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--sub);
+    border-radius:5px;padding:5px 0;cursor:pointer;font-size:12px}
+  .ctrl button.on{background:var(--cyan);color:#0c1418;border-color:var(--cyan);font-weight:700}
+  .ctrl button.attack{background:#3a2620;color:#e2a98f;border-color:#5a3a2c}
+  .ctrl button.attack:active{background:#c95a3e;color:#fff}
+  .meta{padding:0 14px 10px;font-size:11.5px;color:var(--sub)}
+  .meta .row{display:flex;justify-content:space-between;padding:2px 0}
+  .meta b{color:var(--gold);font-weight:600}
+  .note{padding:0 14px 12px;color:#b9cbd1;font-size:11.5px;border-top:1px dashed var(--line);margin-top:4px;padding-top:8px}
+  footer{margin-top:26px;padding:16px 20px;background:var(--panel);border:1px solid var(--line);
+    border-radius:8px;color:var(--sub);font-size:12.5px}
+  footer code{color:var(--cyan);font-family:monospace}
+</style>
+</head>
+<body>
+<header>
+  <h1>八类通用小兵 · 行走 / 攻击动作预览</h1>
+  <p>立绘来自 4×2 网格切图（白底抠透明、统一高 300px）；动作由程序化节点变换驱动，与 Cocos 侧 <code style="color:#e8c96a">MinionAvatar.apply()</code> 同一套公式</p>
+</header>
+<div class="wrap">
+  <div class="toolbar">
+    <button class="primary" id="allWalk">全部行走</button>
+    <button id="allIdle">全部静止</button>
+    <button id="allAttack">全部攻击一次</button>
+    <span class="hint">行走 = 循环起伏/摇摆/倾斜/呼吸　·　攻击 = 突进/旋转/膨胀（点击卡片按钮或上方批量触发）　·　幅度按 1.6× 放大便于观察</span>
+  </div>
+  <div class="cards" id="cards"></div>
+  <footer>
+    参数唯一数据源：<code>assets/resources/config/minionAnim.json</code>（本页参数由脚本内联，与配置逐字一致）。
+    Cocos 播放实现：<code>assets/scripts/battle/MinionAvatar.ts</code>；战斗接入：<code>assets/scripts/battle/AutoCombat.ts</code>。<br>
+    <b style="color:#e8c96a">三种步态</b>：<code>踏步 step</code>（6 类，正弦起伏摇摆）、
+    <code>双手爬行 crawl</code>（水鬼：无腿、低伏前倾、双手交替前拖）、
+    <code>僵尸跳 hop</code>（尸傀：一跳一停、空中拉伸落地压扁）。<br>
+    爬行 <code>oy=sin(2ph)·bob·0.45, angle=-tilt·0.8, ky=0.92</code>（贴地）；
+    僵尸跳 <code>oy=sin(π·t/0.55)·bob (t&lt;0.55)</code>，落地段 <code>ky=1-0.10·land, kx=1+0.08·land</code>。
+  </footer>
+</div>
+<script>
+const DATA = {
+  "yaobing": {
+    "name": "妖兵",
+    "walk": {
+      "period": 0.9,
+      "bob": 4,
+      "sway": 5,
+      "tilt": 3,
+      "pulse": 0.02,
+      "note": "扛枪踏步：左右脚交替，长枪随肩上下颠，甲片轻响"
+    },
+    "attack": {
+      "period": 0.5,
+      "lunge": 22,
+      "rotate": 6,
+      "swell": 0.1,
+      "squash": 0.02,
+      "note": "长枪突刺：沉肩→前刺→收枪，身体前倾"
+    }
+  },
+  "ghostsoldier": {
+    "name": "阴兵",
+    "walk": {
+      "period": 1.2,
+      "bob": 8,
+      "sway": 3,
+      "tilt": 2,
+      "pulse": 0.04,
+      "note": "幽灵飘行：脚不沾地，雾气向后拖，幡旗轻摆"
+    },
+    "attack": {
+      "period": 0.6,
+      "lunge": 12,
+      "rotate": 10,
+      "swell": 0.16,
+      "squash": 0.04,
+      "note": "阴气爆发：幡旗前挥，周身雾气骤然膨胀"
+    }
+  },
+  "bandit": {
+    "name": "山贼",
+    "walk": {
+      "period": 0.85,
+      "bob": 5,
+      "sway": 7,
+      "tilt": 5,
+      "pulse": 0.02,
+      "note": "大步流星：棍扛肩上，身体左右大幅摇摆"
+    },
+    "attack": {
+      "period": 0.55,
+      "lunge": 16,
+      "rotate": 18,
+      "swell": 0.08,
+      "squash": 0.03,
+      "note": "木棍横扫：抡棍过顶→横扫→收势"
+    }
+  },
+  "beast": {
+    "name": "兽兵",
+    "walk": {
+      "period": 0.7,
+      "bob": 6,
+      "sway": 4,
+      "tilt": 3,
+      "pulse": 0.03,
+      "note": "四足小跑：脊背起伏，尾巴左右甩"
+    },
+    "attack": {
+      "period": 0.45,
+      "lunge": 28,
+      "rotate": 12,
+      "swell": 0.06,
+      "squash": 0.12,
+      "note": "猛虎扑击：压低身→前扑→落地，身体拉长"
+    }
+  },
+  "spiderling": {
+    "name": "蛛妖",
+    "walk": {
+      "period": 0.8,
+      "bob": 3,
+      "sway": 8,
+      "tilt": 7,
+      "pulse": 0.02,
+      "note": "多足爬行：八足交替，身体左右倾斜"
+    },
+    "attack": {
+      "period": 0.5,
+      "lunge": 20,
+      "rotate": 8,
+      "swell": 0.12,
+      "squash": 0.05,
+      "note": "蛛口突刺：前足撑地→头胸前刺→张口"
+    }
+  },
+  "fireimp": {
+    "name": "火精",
+    "walk": {
+      "period": 1.0,
+      "bob": 7,
+      "sway": 5,
+      "tilt": 4,
+      "pulse": 0.08,
+      "note": "火焰跳动：整体忽大忽小，火苗向上飘"
+    },
+    "attack": {
+      "period": 0.6,
+      "lunge": 14,
+      "rotate": 0,
+      "swell": 0.25,
+      "squash": 0.08,
+      "note": "烈焰喷射：先膨胀蓄力→猛地前冲喷火"
+    }
+  },
+  "waterspirit": {
+    "name": "水鬼",
+    "gait": "crawl",
+    "walk": {
+      "period": 1.1,
+      "bob": 2,
+      "sway": 9,
+      "tilt": 8,
+      "pulse": 0.03,
+      "note": "双手爬行：无腿，双臂交替扒地前拖，身体贴水面低伏前倾，水草随手势后摆"
+    },
+    "attack": {
+      "period": 0.6,
+      "lunge": 20,
+      "rotate": 14,
+      "swell": 0.1,
+      "squash": 0.04,
+      "note": "双手前扑：双臂猛地前伸抓挠，身体向前一窜，水花炸开"
+    }
+  },
+  "corpse": {
+    "name": "尸傀",
+    "gait": "hop",
+    "walk": {
+      "period": 0.9,
+      "bob": 16,
+      "sway": 3,
+      "tilt": 4,
+      "pulse": 0.06,
+      "note": "僵尸跳：双脚并拢绷直，一次一跳，落地咚然，双臂平举僵硬"
+    },
+    "attack": {
+      "period": 0.65,
+      "lunge": 22,
+      "rotate": 4,
+      "swell": 0.06,
+      "squash": 0.1,
+      "note": "跳扑前推：原地一跳后双臂僵直前推，符纸飘，落地压扁"
+    }
+  }
+};
+const K = 1.6;               // 预览放大系数（Cocos 显示高度 62px，此处 100px）
+const cards = document.getElementById('cards');
+const actors = [];
+
+const GAIT_LABEL = { step: '踏步', crawl: '双手爬行', hop: '僵尸跳' };
+Object.keys(DATA).forEach(id => {
+  const d = DATA[id];
+  const w = d.walk, a = d.attack, gait = d.gait || 'step';
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML =
+    '<div class="top"><b style="color:#e8c96a">' + d.name + '</b><span class="gait ' + gait + '">' + (GAIT_LABEL[gait] || gait) + '</span></div>' +
+    '<div class="stage"><div class="ground"></div><div class="shadow"></div>' +
+      '<div class="art"><img src="assets/resources/art/minions/' + id + '.png" alt="' + d.name + '"></div></div>' +
+    '<div class="ctrl"><button class="walk on">行走</button><button class="attack">攻击</button></div>' +
+    '<div class="meta">' +
+      '<div class="row"><span>行走周期</span><b>' + w.period + 's</b></div>' +
+      '<div class="row"><span>起伏 / 摇摆</span><b>' + w.bob + ' / ' + w.sway + ' px</b></div>' +
+      '<div class="row"><span>攻击周期</span><b>' + a.period + 's</b></div>' +
+      '<div class="row"><span>突进 / 膨胀</span><b>' + a.lunge + 'px / ' + a.swell + '</b></div>' +
+    '</div>' +
+    '<div class="note">' + (w.note || '') + '；' + (a.note || '') + '</div>';
+  cards.appendChild(card);
+
+  const el = card.querySelector('.art');
+  const walkBtn = card.querySelector('.walk');
+  const atkBtn = card.querySelector('.attack');
+  const actor = { id, d, el, walk: true, attackT: 0, walkT: 0 };
+  actors.push(actor);
+
+  walkBtn.addEventListener('click', () => {
+    actor.walk = !actor.walk;
+    walkBtn.classList.toggle('on', actor.walk);
+  });
+  atkBtn.addEventListener('click', () => { actor.attackT = a.period; });
+});
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - (frame.last || now)) / 1000);
+  frame.last = now;
+  actors.forEach(ac => {
+    const w = ac.d.walk, a = ac.d.attack, gait = ac.d.gait || 'step';
+    let ox = 0, oy = 0, ang = 0, kx = 1, ky = 1;
+    if (ac.attackT > 0) {
+      ac.attackT = Math.max(0, ac.attackT - dt);
+      const p = 1 - ac.attackT / a.period;
+      const env = Math.sin(Math.PI * p);
+      if (gait === 'crawl') {
+        ox = (a.lunge || 0) * env;
+        oy = -(a.lunge || 0) * 0.08 * env;
+        ang = -((w.tilt || 0) * 0.6 + (a.rotate || 0) * env);
+        ky = 1 - (a.squash || 0) * env * 0.5;
+        kx = 1 + (a.swell || 0) * env * 0.5;
+      } else if (gait === 'hop') {
+        const arc = Math.sin(Math.PI * p);
+        ox = (a.lunge || 0) * arc;
+        oy = (w.bob || 0) * 0.6 * arc;
+        ang = -(a.rotate || 0) * env;
+        if (p > 0.72) {
+          const land = (p - 0.72) / 0.28;
+          ky = 1 - (a.squash || 0) * land;
+          kx = 1 + (a.squash || 0) * land * 0.8;
+        } else {
+          ky = 1 + (a.swell || 0) * arc;
+          kx = 1 - (a.swell || 0) * arc * 0.6;
+        }
+      } else {
+        ox = (a.lunge || 0) * env;
+        ang = -(a.rotate || 0) * env;
+        const pl = ((a.swell || 0) - (a.squash || 0)) * env;
+        kx = 1 + pl; ky = 1 + pl;
+      }
+    } else if (ac.walk) {
+      ac.walkT = (ac.walkT + dt / w.period) % 1;
+      const ph = ac.walkT * Math.PI * 2;
+      if (gait === 'crawl') {
+        const alt = Math.sin(ph);
+        ox = alt * (w.sway || 0) * 0.35;
+        oy = Math.sin(ph * 2) * (w.bob || 0) * 0.45;
+        ang = -(w.tilt || 0) * 0.8;
+        ky = 0.92 + (w.pulse || 0) * alt;
+        kx = 1.05 - (w.pulse || 0) * alt;
+      } else if (gait === 'hop') {
+        const HOP = 0.55;
+        if (ac.walkT < HOP) {
+          const arc = Math.sin(Math.PI * ac.walkT / HOP);
+          oy = arc * (w.bob || 0);
+          ox = arc * (w.sway || 0) * 0.25;
+          ang = Math.sin(ph) * (w.tilt || 0) * 0.3;
+          ky = 1 + arc * 0.10;
+          kx = 1 - arc * 0.06;
+        } else {
+          const land = 1 - (ac.walkT - HOP) / (1 - HOP);
+          ky = 1 - 0.10 * land;
+          kx = 1 + 0.08 * land;
+        }
+      } else {
+        oy = Math.sin(ph) * (w.bob || 0);
+        ox = Math.sin(ph) * (w.sway || 0) * 0.35;
+        ang = Math.sin(ph) * (w.tilt || 0);
+        const pl = (w.pulse || 0) * Math.sin(ph * 2);
+        kx = 1 + pl; ky = 1 + pl;
+      }
+    } else {
+      if (gait === 'crawl') { ang = -(w.tilt || 0) * 0.8; ky = 0.92; kx = 1.05; }
+      else if (gait === 'hop') { const pl = (w.pulse || 0) * 0.3 * Math.sin(ac.walkT * Math.PI * 2); kx = 1 - pl * 0.5; ky = 1 + pl; }
+      else { const pl = (w.pulse || 0) * 0.5 * Math.sin(ac.walkT * Math.PI * 2); kx = 1 + pl; ky = 1 + pl; }
+    }
+    ac.el.style.transform =
+      'translate(' + (ox * K).toFixed(2) + 'px,' + (-oy * K).toFixed(2) + 'px) ' +
+      'rotate(' + (-ang).toFixed(2) + 'deg) ' +
+      'scale(' + kx.toFixed(3) + ',' + ky.toFixed(3) + ')';
+  });
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+document.getElementById('allWalk').addEventListener('click', () => {
+  actors.forEach(ac => { ac.walk = true; });
+  document.querySelectorAll('.walk').forEach(b => b.classList.add('on'));
+});
+document.getElementById('allIdle').addEventListener('click', () => {
+  actors.forEach(ac => { ac.walk = false; ac.walkT = 0; });
+  document.querySelectorAll('.walk').forEach(b => b.classList.remove('on'));
+});
+document.getElementById('allAttack').addEventListener('click', () => {
+  actors.forEach(ac => { ac.attackT = ac.d.attack.period; });
+});
+</script>
+</body>
+</html>

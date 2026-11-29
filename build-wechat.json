@@ -1,0 +1,19 @@
+{
+  "platform": "wechatgame",
+  "debug": false,
+  "startScene": "a2fd1699-59fe-4257-822c-6e46d3134754",
+  "buildPath": "project://build",
+  "outputName": "wechatgame",
+  "name": "西游81难",
+  "packages": {
+    "wechatgame": {
+      "appid": "wx4b2d5be35ce0b59f",
+      "orientation": "portrait",
+      "separateEngine": false
+    }
+  },
+  "useSplashScreen": false,
+  "overwriteProjectSettings": {
+    "includeModules": {}
+  }
+}

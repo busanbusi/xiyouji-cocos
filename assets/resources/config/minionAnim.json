@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "meta": {
+    "title": "八类通用小兵 · 行走 / 攻击动作参数",
+    "source": "用户提供的 8 张小兵立绘（assets/resources/art/minions/）",
+    "note": "动作走程序化变换（位移/起伏/摇摆/倾斜/缩放），不依赖序列帧即可播放；参数也可作为后续生成序列帧的时序依据。"
+  },
+  "anims": {
+    "yaobing": {
+      "name": "妖兵",
+      "walk": {
+        "period": 0.9,
+        "bob": 4,
+        "sway": 5,
+        "tilt": 3,
+        "pulse": 0.02,
+        "note": "扛枪踏步：左右脚交替，长枪随肩上下颠，甲片轻响"
+      },
+      "attack": {
+        "period": 0.5,
+        "lunge": 22,
+        "rotate": 6,
+        "swell": 0.1,
+        "squash": 0.02,
+        "note": "长枪突刺：沉肩→前刺→收枪，身体前倾"
+      }
+    },
+    "ghostsoldier": {
+      "name": "阴兵",
+      "walk": {
+        "period": 1.2,
+        "bob": 8,
+        "sway": 3,
+        "tilt": 2,
+        "pulse": 0.04,
+        "note": "幽灵飘行：脚不沾地，雾气向后拖，幡旗轻摆"
+      },
+      "attack": {
+        "period": 0.6,
+        "lunge": 12,
+        "rotate": 10,
+        "swell": 0.16,
+        "squash": 0.04,
+        "note": "阴气爆发：幡旗前挥，周身雾气骤然膨胀"
+      }
+    },
+    "bandit": {
+      "name": "山贼",
+      "walk": {
+        "period": 0.85,
+        "bob": 5,
+        "sway": 7,
+        "tilt": 5,
+        "pulse": 0.02,
+        "note": "大步流星：棍扛肩上，身体左右大幅摇摆"
+      },
+      "attack": {
+        "period": 0.55,
+        "lunge": 16,
+        "rotate": 18,
+        "swell": 0.08,
+        "squash": 0.03,
+        "note": "木棍横扫：抡棍过顶→横扫→收势"
+      }
+    },
+    "beast": {
+      "name": "兽兵",
+      "walk": {
+        "period": 0.7,
+        "bob": 6,
+        "sway": 4,
+        "tilt": 3,
+        "pulse": 0.03,
+        "note": "四足小跑：脊背起伏，尾巴左右甩"
+      },
+      "attack": {
+        "period": 0.45,
+        "lunge": 28,
+        "rotate": 12,
+        "swell": 0.06,
+        "squash": 0.12,
+        "note": "猛虎扑击：压低身→前扑→落地，身体拉长"
+      }
+    },
+    "spiderling": {
+      "name": "蛛妖",
+      "walk": {
+        "period": 0.8,
+        "bob": 3,
+        "sway": 8,
+        "tilt": 7,
+        "pulse": 0.02,
+        "note": "多足爬行：八足交替，身体左右倾斜"
+      },
+      "attack": {
+        "period": 0.5,
+        "lunge": 20,
+        "rotate": 8,
+        "swell": 0.12,
+        "squash": 0.05,
+        "note": "蛛口突刺：前足撑地→头胸前刺→张口"
+      }
+    },
+    "fireimp": {
+      "name": "火精",
+      "walk": {
+        "period": 1.0,
+        "bob": 7,
+        "sway": 5,
+        "tilt": 4,
+        "pulse": 0.08,
+        "note": "火焰跳动：整体忽大忽小，火苗向上飘"
+      },
+      "attack": {
+        "period": 0.6,
+        "lunge": 14,
+        "rotate": 0,
+        "swell": 0.25,
+        "squash": 0.08,
+        "note": "烈焰喷射：先膨胀蓄力→猛地前冲喷火"
+      }
+    },
+    "waterspirit": {
+      "name": "水鬼",
+      "gait": "crawl",
+      "walk": {
+        "period": 1.1,
+        "bob": 2,
+        "sway": 9,
+        "tilt": 8,
+        "pulse": 0.03,
+        "note": "双手爬行：无腿，双臂交替扒地前拖，身体贴水面低伏前倾，水草随手势后摆"
+      },
+      "attack": {
+        "period": 0.6,
+        "lunge": 20,
+        "rotate": 14,
+        "swell": 0.1,
+        "squash": 0.04,
+        "note": "双手前扑：双臂猛地前伸抓挠，身体向前一窜，水花炸开"
+      }
+    },
+    "corpse": {
+      "name": "尸傀",
+      "gait": "hop",
+      "walk": {
+        "period": 0.9,
+        "bob": 16,
+        "sway": 3,
+        "tilt": 4,
+        "pulse": 0.06,
+        "note": "僵尸跳：双脚并拢绷直，一次一跳，落地咚然，双臂平举僵硬"
+      },
+      "attack": {
+        "period": 0.65,
+        "lunge": 22,
+        "rotate": 4,
+        "swell": 0.06,
+        "squash": 0.1,
+        "note": "跳扑前推：原地一跳后双臂僵直前推，符纸飘，落地压扁"
+      }
+    }
+  }
+}

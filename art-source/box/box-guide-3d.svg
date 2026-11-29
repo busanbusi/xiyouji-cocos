@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="300" viewBox="0 0 560 300">
+  <!--
+    箱体房间 · 立体版几何规范简图 v2.8
+    用户修正：侧墙看不出45°斜度（之前只加 h 不加 d，墙太窄）；
+    改为加宽侧墙 d=96，h=96，倾角正好45°，房间更深且斜面明显。
+    门必须紧贴地面：门洞下边与侧墙下沿(地板边)完全重合。
+    无天花板面；左右侧墙同向；外轮廓矩形，可像素级拼接。
+  -->
+  <defs>
+    <linearGradient id="floorFace" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c99a5e"/><stop offset="1" stop-color="#7d5227"/>
+    </linearGradient>
+    <linearGradient id="sideFace" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6b4a28"/><stop offset="1" stop-color="#482f18"/>
+    </linearGradient>
+  </defs>
+
+  <!-- ===== 后墙（最里面，可替换背景层）：x∈[96,464]、y∈[0,204] ===== -->
+  <rect x="96" y="0" width="368" height="204" fill="#c4a272"/>
+  <g stroke="#a98853" stroke-width="1.5" opacity="0.5">
+    <line x1="150" y1="4" x2="150" y2="200"/>
+    <line x1="210" y1="4" x2="210" y2="200"/>
+    <line x1="280" y1="4" x2="280" y2="200"/>
+    <line x1="350" y1="4" x2="350" y2="200"/>
+    <line x1="410" y1="4" x2="410" y2="200"/>
+  </g>
+
+  <!-- ===== 地板面：深度96px，前缘 y=300、后缘 y=204 ===== -->
+  <polygon points="0,300 464,300 560,204 96,204" fill="url(#floorFace)"/>
+  <g stroke="#6e4a22" stroke-width="1" opacity="0.45">
+    <line x1="110" y1="300" x2="206" y2="204"/>
+    <line x1="230" y1="300" x2="326" y2="204"/>
+    <line x1="350" y1="300" x2="446" y2="204"/>
+  </g>
+
+  <!-- ===== 左上 / 右上 / 右下实体角块：只补外轮廓，不是天花板 ===== -->
+  <polygon points="0,0 96,0 0,96" fill="#4d321b"/>
+  <polygon points="464,0 560,0 464,96" fill="#4d321b"/>
+  <!-- 右下角：右侧墙下沿与画布右下角之间的空缺，补上后不再露出灰白三角 -->
+  <polygon points="464,300 560,204 560,300" fill="#4d321b"/>
+
+  <!-- ===== 左侧墙：宽96px，深度边向右上正好45°，与右侧墙同向 ===== -->
+  <polygon points="0,96 96,0 96,204 0,300" fill="url(#sideFace)"/>
+
+  <!-- 左门洞：平行墙面，且下边紧贴地板线（x=16→y=284、x=80→y=220） -->
+  <polygon points="16,164 80,100 80,220 16,284" fill="#2e1e10"/>
+  <!-- 左门双扇对开 -->
+  <polygon points="16,164 47,133 47,253 16,284" fill="#8a6238" stroke="#c9a23c" stroke-width="1.5"/>
+  <polygon points="49,131 80,100 80,220 49,251" fill="#7a5230" stroke="#c9a23c" stroke-width="1.5"/>
+  <circle cx="43" cy="200" r="2.8" fill="#e3c15c"/>
+  <circle cx="53" cy="200" r="2.8" fill="#e3c15c"/>
+
+  <!-- ===== 右侧墙：宽96px，同样向右上45°，严禁对称八字 ===== -->
+  <polygon points="464,96 560,0 560,204 464,300" fill="url(#sideFace)"/>
+
+  <!-- 右门洞：同样紧贴地板线 -->
+  <polygon points="480,164 544,100 544,220 480,284" fill="#2e1e10"/>
+  <!-- 右门双扇对开 -->
+  <polygon points="480,164 511,133 511,253 480,284" fill="#8a6238" stroke="#c9a23c" stroke-width="1.5"/>
+  <polygon points="513,131 544,100 544,220 513,251" fill="#7a5230" stroke="#c9a23c" stroke-width="1.5"/>
+  <circle cx="507" cy="200" r="2.8" fill="#e3c15c"/>
+  <circle cx="517" cy="200" r="2.8" fill="#e3c15c"/>
+
+  <!-- ===== 顶部 / 底部前缘：水平贴画布边 ===== -->
+  <rect x="0" y="0" width="560" height="10" fill="#a8763c"/>
+  <rect x="0" y="288" width="560" height="12" fill="#a8763c"/>
+  <rect x="0" y="288" width="560" height="3" fill="#6e4a22"/>
+
+  <!-- ===== 左右立柱：垂直贴边，共墙拼接用 ===== -->
+  <rect x="0" y="0" width="12" height="300" fill="#7a5230"/>
+  <rect x="548" y="0" width="12" height="300" fill="#7a5230"/>
+  <rect x="0" y="16" width="12" height="9" fill="#c9a23c"/>
+  <rect x="0" y="275" width="12" height="9" fill="#c9a23c"/>
+  <rect x="548" y="16" width="12" height="9" fill="#c9a23c"/>
+  <rect x="548" y="275" width="12" height="9" fill="#c9a23c"/>
+</svg>

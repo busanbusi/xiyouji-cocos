@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>劫簿大厅 · 暗黑火焰国风 · 高保真原型</title>
+<style>
+:root{
+  /* 新风格色板：暗黑火焰国风 */
+  --bg0:#120c0b; --bg1:#241412; --bg2:#3a1d16; --ember:#c9612e; --ember-l:#f0a04b;
+  --gold:#d9b24c; --gold-d:#8a6a24; --gold-l:#f5dd93; --paper:#f0e2bf; --paper-d:#d8c69a;
+  --cinnabar:#8e2f22; --cinnabar-l:#b8452f; --ink:#1a100d; --light:#f7ead0; --muted:#a68a68;
+  --line:rgba(217,178,76,.45);
+  --serif:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC",serif;
+  --sans:"PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;background:#080605;display:flex;align-items:center;justify-content:center;font-family:var(--sans);padding:14px;gap:20px;flex-wrap:wrap}
+
+/* 手机画布：1080×1920 设计稿等比缩放 */
+.phone{position:relative;width:min(430px,100vw);aspect-ratio:1080/1920;overflow:hidden;
+  background:radial-gradient(120% 60% at 50% 32%,#3a1d16 0%,#241412 42%,#120c0b 78%);
+  border:1px solid #6b4a2a;border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.7),inset 0 0 60px rgba(0,0,0,.5)}
+/* 山影剪影层 */
+.ridge{position:absolute;left:-5%;right:-5%;bottom:20%;height:46%;pointer-events:none;opacity:.55;
+  background:linear-gradient(180deg,transparent,#1a0e0c 70%);
+  clip-path:polygon(0 60%,8% 42%,16% 52%,26% 28%,36% 46%,46% 20%,58% 44%,68% 30%,78% 50%,88% 34%,100% 56%,100% 100%,0 100%)}
+.embers{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ember{position:absolute;width:3px;height:3px;border-radius:50%;background:#f0a04b;box-shadow:0 0 8px 2px rgba(240,160,75,.7);animation:rise linear infinite;opacity:.7}
+@keyframes rise{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:.8}100%{transform:translateY(-320px) scale(1.2);opacity:0}}
+
+/* 顶部状态栏 */
+.topbar{position:relative;z-index:5;display:flex;align-items:center;gap:10px;padding:14px 14px 0}
+.seal-avatar{width:54px;height:58px;flex:0 0 auto;border-radius:6px;
+  background:linear-gradient(160deg,#f3e6c6,#d9c69a);border:3px solid var(--gold-d);
+  box-shadow:0 0 0 2px #3a2415,inset 0 0 12px rgba(138,106,36,.35);
+  display:grid;place-items:center;font-family:var(--serif);font-size:32px;font-weight:700;color:var(--cinnabar)}
+.pinfo{flex:1;min-width:0}
+.pname{font-family:var(--serif);font-size:15px;color:var(--light);letter-spacing:1px;text-shadow:0 2px 4px #000}
+.pmoney{display:flex;gap:9px;margin-top:6px;font-size:10px;color:var(--paper-d);white-space:nowrap}
+.pmoney b{color:var(--gold-l);font-weight:600}
+.capsule{height:26px;padding:0 8px;border-radius:14px;border:1px solid var(--line);
+  background:rgba(18,12,11,.5);display:flex;align-items:center;gap:8px;color:var(--paper);font-size:13px;flex:0 0 auto}
+.capsule .dotrow{display:flex;gap:3px}
+.capsule i{width:4px;height:4px;border-radius:50%;background:var(--paper-d)}
+.capsule .round{width:14px;height:14px;border-radius:50%;border:2px solid var(--gold);position:relative}
+.capsule .round:after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--gold)}
+
+/* 造化炉入口 */
+.forge{position:absolute;z-index:6;right:14px;top:84px;height:28px;padding:0 12px 0 16px;
+  border-radius:14px 4px 4px 14px;background:linear-gradient(90deg,rgba(58,29,22,.9),rgba(26,16,13,.9));
+  border:1px solid var(--gold-d);color:var(--gold-l);font-family:var(--serif);font-size:11px;letter-spacing:1px;
+  display:flex;align-items:center;gap:8px;cursor:pointer}
+.forge:after{content:"◆";color:var(--gold);font-size:10px}
+
+/* 中央圆形主视觉 */
+.stage{position:relative;z-index:3;margin:8px auto 0;width:calc(100% - 20px);aspect-ratio:1.02}
+.ring{position:absolute;inset:0;border-radius:50%;
+  background:
+    radial-gradient(circle at 50% 42%,rgba(120,52,28,.28) 0%,rgba(20,12,10,.1) 55%,transparent 70%),
+    conic-gradient(from 0deg,#6b4a24,#d9b24c 8%,#7a5628 18%,#e6c96f 26%,#6b4a24 38%,#c8a343 50%,#6b4a24 62%,#e6c96f 74%,#7a5628 86%,#d9b24c 94%,#6b4a24);
+  box-shadow:0 0 0 3px #2a1a12,0 0 34px rgba(217,178,76,.28),inset 0 0 0 6px rgba(26,16,13,.55);
+  padding:4px}
+.ring:before{content:"";position:absolute;inset:13px;border-radius:50%;
+  border:2px solid rgba(217,178,76,.5);box-shadow:inset 0 0 0 3px rgba(26,16,13,.6),inset 0 0 40px rgba(0,0,0,.75)}
+.ring-inner{position:absolute;inset:20px;border-radius:50%;overflow:hidden;
+  background:radial-gradient(80% 60% at 50% 62%,#5c2b1c 0%,#2c1712 46%,#160c0a 100%)}
+/* 圆内背景素材 */
+.scene-mountain{position:absolute;left:2%;right:2%;bottom:6%;width:96%;opacity:.9;filter:saturate(.7) brightness(.72)}
+.scene-temple{position:absolute;bottom:9%;width:34%;opacity:.85;filter:brightness(.6) sepia(.3)}
+.scene-temple.l{left:3%} .scene-temple.r{right:3%;transform:scaleX(-1)}
+.scene-fire{position:absolute;width:26%;bottom:2%;opacity:.75;filter:blur(.3px)}
+.scene-fire.f1{left:6%} .scene-fire.f2{right:6%;transform:scaleX(-1)}
+.scene-glow{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:78%;height:78%;border-radius:50%;
+  background:radial-gradient(circle,rgba(240,140,60,.22),transparent 66%);pointer-events:none}
+/* 法阵台（在角色下层，作为脚下的圆形法台） */
+.altar{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);width:58%;opacity:.9;filter:drop-shadow(0 6px 10px #000)}
+/* 角色立绘（主体，压在法阵之上） */
+.hero{position:absolute;left:50%;bottom:14%;transform:translateX(-50%);height:74%;max-width:none;z-index:2;
+  filter:drop-shadow(0 12px 18px rgba(0,0,0,.7)) drop-shadow(0 0 18px rgba(240,150,70,.18))}
+/* 模式切换 */
+.modes{position:absolute;z-index:7;left:0;right:0;top:12%;display:flex;justify-content:center;gap:10px}
+.mode{min-width:88px;height:32px;padding:0 16px;border-radius:5px;font-family:var(--serif);font-size:12px;letter-spacing:1px;
+  display:grid;place-items:center;cursor:pointer;border:1px solid}
+.mode.on{background:linear-gradient(180deg,#f0e2bf,#d8c69a);color:#5a3a12;border-color:#8a6a24;box-shadow:0 3px 10px rgba(0,0,0,.5)}
+.mode.off{background:linear-gradient(180deg,#7a2a20,#5a1e16);color:#e8cfa0;border-color:#a8583c;box-shadow:0 3px 10px rgba(0,0,0,.5)}
+/* 左右翻页箭头 */
+.arrow{position:absolute;z-index:7;top:20%;width:34px;height:34px;border-radius:50%;
+  background:linear-gradient(145deg,#e0c477,#8a6a24);border:2px solid #3a2415;color:#2a1a10;
+  display:grid;place-items:center;font-size:20px;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.6)}
+.arrow.l{left:1%} .arrow.r{right:1%}
+/* 圆点分页 */
+.dots{position:absolute;z-index:7;left:0;right:0;top:27%;display:flex;justify-content:center;gap:6px}
+.dots i{width:6px;height:6px;border-radius:50%;background:rgba(240,226,191,.35);box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.dots i.on{background:var(--gold-l);box-shadow:0 0 8px 2px rgba(245,221,147,.8)}
+/* 顶部角饰 */
+.crest{position:absolute;z-index:7;left:50%;top:-1%;transform:translateX(-50%);width:44px;height:36px;
+  background:linear-gradient(180deg,#d9b24c,#6b4a24);clip-path:polygon(50% 0,88% 30%,100% 72%,50% 100%,0 72%,12% 30%);
+  box-shadow:0 2px 8px rgba(0,0,0,.5)}
+
+/* 卷轴匾额 */
+.scroll{position:relative;z-index:5;margin:6px 12px 0;min-height:96px;padding:12px 16px 12px 62px;
+  background:linear-gradient(180deg,#f4e7c6 0%,#e8d7ad 55%,#d8c39a 100%);
+  border:2px solid #9a7434;border-radius:3px;box-shadow:0 8px 20px rgba(0,0,0,.55),inset 0 0 24px rgba(160,120,52,.22);
+  display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden}
+.scroll:before,.scroll:after{content:"";position:absolute;top:0;bottom:0;width:14px;
+  background:linear-gradient(90deg,#9a7434,#d9b24c,#8a6a24)}
+.scroll:before{left:0} .scroll:after{right:0}
+.chapter-tag{position:absolute;z-index:2;left:14px;top:10px;bottom:10px;width:40px;border-radius:2px;
+  background:linear-gradient(180deg,#9c3826,#6e2418);border:1px solid #d9b24c;
+  color:#f3d99a;font-family:var(--serif);font-size:13px;line-height:1.25;letter-spacing:2px;
+  display:flex;align-items:center;justify-content:center;text-align:center;writing-mode:vertical-rl;padding:6px 0}
+.scroll .no{font-size:10px;color:#8a6a3a;letter-spacing:1px}
+.scroll .name{font-family:var(--serif);font-size:26px;color:#3a2610;letter-spacing:3px;margin:4px 0 6px;text-shadow:0 1px 0 #fff5d8}
+.scroll .sub{font-size:10px;color:#7a6038;letter-spacing:1px}
+
+/* 三条件卡 */
+.conds{position:relative;z-index:5;display:flex;gap:8px;margin:12px 12px 0}
+.cond{flex:1;height:64px;border-radius:4px;background:linear-gradient(180deg,#f0e2bf,#d8c69a);
+  border:2px solid #9a7434;box-shadow:0 4px 12px rgba(0,0,0,.5);
+  display:flex;align-items:center;gap:8px;padding:0 8px;cursor:pointer;transition:transform .12s}
+.cond:active{transform:scale(.97)}
+.cond img{width:36px;height:36px;object-fit:contain;flex:0 0 auto}
+.cond .t{font-family:var(--serif);font-size:14px;color:#3a2610;white-space:nowrap}
+.cond .d{font-size:9px;color:#8a6a3a;margin-top:3px;white-space:nowrap}
+
+/* 出发按钮 */
+.depart{position:relative;z-index:5;margin:16px auto 0;width:74%;height:58px;cursor:pointer;
+  background:linear-gradient(180deg,#a83a28,#752317);border:2px solid var(--gold);
+  border-radius:8px;box-shadow:0 6px 16px rgba(0,0,0,.55),inset 0 0 18px rgba(0,0,0,.25),0 0 18px rgba(200,70,40,.25);
+  color:#f7e6b8;font-family:var(--serif);font-size:24px;letter-spacing:6px;
+  display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s,filter .12s}
+.depart:active{transform:scale(.98);filter:brightness(1.15)}
+.depart .chev{font-size:18px;color:var(--gold-l)}
+.cost{position:relative;z-index:5;text-align:center;font-size:10px;color:var(--muted);margin-top:7px}
+
+/* 底部七宫格 */
+.tabbar{position:absolute;z-index:6;left:0;right:0;bottom:0;height:96px;display:flex;align-items:stretch;
+  padding:8px 6px 12px;background:linear-gradient(180deg,transparent,rgba(10,6,5,.92) 26%);gap:4px}
+.tab{flex:1;border-radius:6px;border:1px solid rgba(217,178,76,.28);background:linear-gradient(180deg,rgba(58,29,22,.85),rgba(26,16,13,.9));
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;transition:transform .12s}
+.tab:active{transform:translateY(-2px)}
+.tab.on{background:linear-gradient(180deg,#9c3826,#6e2418);border-color:var(--gold-l);box-shadow:0 0 14px rgba(200,80,40,.4)}
+.tab img{width:26px;height:26px;object-fit:contain;filter:drop-shadow(0 2px 3px #000)}
+.tab .g{font-family:var(--serif);font-size:19px;color:var(--gold-l);line-height:1}
+.tab .n{font-family:var(--serif);font-size:10px;color:var(--paper-d);white-space:nowrap}
+.tab.on .n{color:#f7dca0}
+
+/* Toast */
+.toast{position:absolute;z-index:99;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);
+  padding:12px 22px;border-radius:8px;background:rgba(26,16,13,.94);border:1px solid var(--gold);
+  color:var(--light);font-size:13px;box-shadow:0 8px 30px #000;opacity:0;pointer-events:none;transition:.2s}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+/* 右侧标注面板（桌面预览用） */
+.note{max-width:300px;color:#b59a72;font-size:12px;line-height:1.8;font-family:var(--sans)}
+.note h2{color:var(--gold-l);font-family:var(--serif);font-size:17px;margin-bottom:10px}
+.note b{color:var(--paper)}
+@media(max-width:900px){.note{display:none}}
+</style>
+</head>
+<body>
+
+<div class="phone" id="phone">
+  <div class="ridge"></div>
+  <div class="embers" id="embers"></div>
+
+  <!-- 顶部 -->
+  <div class="topbar">
+    <div class="seal-avatar">唐</div>
+    <div class="pinfo">
+      <div class="pname">取经人 · 玄奘</div>
+      <div class="pmoney"><span>香火 <b>56/50</b></span><span>功德 <b>0</b></span><span>已盖印 <b>0/81</b></span></div>
+    </div>
+    <div class="capsule"><span class="dotrow"><i></i><i></i><i></i></span><span class="round"></span></div>
+  </div>
+  <div class="forge" onclick="toast('天工阁 · 造化炉')">天工阁 · 造化炉</div>
+
+  <!-- 圆形主视觉 -->
+  <div class="stage">
+    <div class="ring"><div class="ring-inner">
+      <div class="scene-glow"></div>
+      <img class="scene-mountain" src="assets/resources/art/lobby/icons/A-08-mountain.png" alt="">
+      <img class="scene-temple l" src="assets/resources/art/lobby/icons/A-07-temple.png" alt="">
+      <img class="scene-temple r" src="assets/resources/art/lobby/icons/A-07-temple.png" alt="">
+      <img class="scene-fire f1" src="assets/resources/art/lobby/icons/A-09-fire.png" alt="">
+      <img class="scene-fire f2" src="assets/resources/art/lobby/icons/A-09-fire.png" alt="">
+      <img class="hero" src="assets/resources/art/lobby/hero-pray.png" alt="唐僧">
+      <img class="altar" src="assets/resources/art/lobby/icons/A-14-ritual-array.png" alt="">
+    </div></div>
+    <div class="crest"></div>
+    <div class="modes">
+      <div class="mode on" data-mode="普通模式" onclick="setMode(this)">普通模式</div>
+      <div class="mode off" data-mode="精英模式" onclick="setMode(this)">精英模式</div>
+    </div>
+    <div class="arrow l" onclick="turn(-1)">‹</div>
+    <div class="arrow r" onclick="turn(1)">›</div>
+    <div class="dots" id="dots"></div>
+  </div>
+
+  <!-- 卷轴匾额 -->
+  <div class="scroll">
+    <div class="chapter-tag">第1章</div>
+    <div class="no" id="trialNo">第 1 难 · 九九八十一难</div>
+    <div class="name" id="trialName">金蝉遭贬</div>
+    <div class="sub" id="trialSub">金山寺 · 贬滴夜　｜　普通模式</div>
+  </div>
+
+  <!-- 三条件 -->
+  <div class="conds">
+    <div class="cond" onclick="toast('集齐全套信物')">
+      <img src="assets/resources/art/lobby/icons/A-04-coin-dragon.png" alt="">
+      <div><div class="t">信物</div><div class="d">集齐全套信物</div></div>
+    </div>
+    <div class="cond" onclick="toast('完成剧情')">
+      <img src="assets/resources/art/lobby/icons/A-05-scroll-book.png" alt="">
+      <div><div class="t">行</div><div class="d">完成剧情</div></div>
+    </div>
+    <div class="cond" onclick="toast('坚守 20s 撤离')">
+      <img src="assets/resources/art/lobby/icons/B-08-portal.png" alt="">
+      <div><div class="t">撤离</div><div class="d">坚守 20s</div></div>
+    </div>
+  </div>
+
+  <!-- 出发 -->
+  <div class="depart" onclick="toast('启程 · ' + document.getElementById('trialName').textContent)">出发 <span class="chev">›</span></div>
+  <div class="cost">消耗香火 5　·　本难无劫气（教学）</div>
+
+  <!-- 底栏 -->
+  <div class="tabbar" id="tabbar"></div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<div class="note">
+  <h2>大厅 · 新风格定稿</h2>
+  <p><b>视觉</b>：暗黑火焰国风，圆形铜雕法阵承载唐僧 v3 立绘，卷轴匾额承载关卡信息，朱红金边出发按钮。</p>
+  <p><b>素材</b>：两条 4×4 网格已切成 32 张透明图标，存于 <b>assets/resources/art/lobby/icons/</b>，本页与主程序共用。</p>
+  <p><b>交互</b>：模式切换、翻页圆点、左右箭头、三条件卡、出发、七宫格底栏均可点击（弹出提示）。</p>
+  <p><b>定稿后</b>：按此布局落地 <b>LobbyView.ts</b> + <b>ThemeTokens.ts</b>，数据逻辑（关卡/进度/面板）保持不变。</p>
+</div>
+
+<script>
+const ICONS='assets/resources/art/lobby/icons/';
+const NAMES=[
+  ['金蝉遭贬','金山寺 · 贬滴夜'],['观音现身','五行山 · 揭帖'],['相逢蜘蛛','盘丝洞 · 化斋'],
+  ['黑风夺袈','黑风山 · 寻裟'],['流沙收徒','流沙河 · 渡劫'],['三打白骨','白虎岭 · 辨尸'],
+  ['智取红孩','火云洞 · 收童'],['车迟斗法','车迟国 · 祈雨'],['通天河险','通天河 · 落水']
+];
+let cur=1, mode='普通模式';
+const tabs=[
+  ['法器',ICONS+'B-05-sword-wheel.png'],
+  ['师徒',ICONS+'B-06-pair.png'],
+  ['藏经',ICONS+'A-05-scroll-book.png'],
+  ['启程',ICONS+'B-13-btn-depart.png'],
+  ['劫簿',ICONS+'B-12-frame-wood.png'],
+  ['试炼',ICONS+'A-06-incense.png'],
+  ['同道',ICONS+'B-11-pair-2.png']
+];
+const tabGlyph=['宝','徒','经','行','簿','炼','众'];
+
+function buildDots(){
+  const el=document.getElementById('dots');
+  el.innerHTML=Array.from({length:7},(_,i)=>`<i class="${i===0?'on':''}" data-i="${i}"></i>`).join('');
+  el.querySelectorAll('i').forEach(d=>d.onclick=()=>go(Number(d.dataset.i)+1));
+}
+function buildTabs(){
+  const el=document.getElementById('tabbar');
+  el.innerHTML=tabs.map((t,i)=>`<div class="tab ${i===3?'on':''}" data-i="${i}">
+    <img src="${t[1]}" alt=""><div class="n">${t[0]}</div></div>`).join('');
+  el.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+    const i=Number(t.dataset.i);
+    if(i===3){toast('已在启程');return;}
+    toast('切换到「'+tabs[i][0]+'」');
+  });
+}
+function setMode(el){
+  document.querySelectorAll('.mode').forEach(m=>{m.classList.remove('on');m.classList.add('off');});
+  el.classList.remove('off');el.classList.add('on');
+  mode=el.dataset.mode;render();
+}
+function go(n){cur=((n-1)%9+9)%9+1;render();}
+function turn(d){go(cur+d);}
+function render(){
+  const [name,scene]=NAMES[(cur-1)%NAMES.length];
+  document.getElementById('trialNo').textContent=`第 ${cur} 难 · 九九八十一难`;
+  document.getElementById('trialName').textContent=name;
+  document.getElementById('trialSub').textContent=`${scene}　｜　${mode}`;
+  document.querySelectorAll('#dots i').forEach((d,i)=>d.classList.toggle('on',i===(cur-1)%7));
+}
+let toastTimer;
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),1400);
+}
+// 火星粒子
+(function(){
+  const box=document.getElementById('embers');
+  for(let i=0;i<22;i++){
+    const e=document.createElement('span');e.className='ember';
+    e.style.left=(6+Math.random()*88)+'%';
+    e.style.bottom=(18+Math.random()*46)+'%';
+    e.style.animationDuration=(3+Math.random()*4)+'s';
+    e.style.animationDelay=(-Math.random()*6)+'s';
+    e.style.transform=`scale(${.6+Math.random()})`;
+    box.appendChild(e);
+  }
+})();
+buildDots();buildTabs();render();
+</script>
+</body>
+</html>

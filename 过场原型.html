@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>《西游记》81 难 · 启动过场原型</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b1418;display:flex;align-items:center;justify-content:center;
+    font-family:"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC",sans-serif}
+  #stage{width:750px;height:1334px;transform-origin:center center;box-shadow:0 0 40px #000}
+  canvas{display:block;width:750px;height:1334px}
+  .hint{position:fixed;left:12px;bottom:10px;color:#46565b;font-size:12px}
+  .bar{position:fixed;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:9}
+  .bar button{background:#1b3038;color:#cfc3a0;border:1px solid #3a5560;border-radius:6px;
+    font-size:12px;padding:4px 9px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="bar">
+  <button onclick="setTip(0)">1 斜月三星</button>
+  <button onclick="setTip(4)">5 降妖宝杖</button>
+  <button onclick="setTip(9)">10 定海神针</button>
+  <button onclick="setTip(13)">14 四个名字</button>
+  <button onclick="setProgress(2,7)">进度 2/7</button>
+  <button onclick="setProgress(7,7)">进度 7/7</button>
+</div>
+<div id="stage"><canvas id="cv" width="750" height="1334"></canvas></div>
+<div class="hint">原型 · 坐标与 SplashScreen.ts 一一对齐；用于对版式与文案，最终以引擎渲染为准</div>
+<script>
+/* 与 ThemeTokens.Hex 一一对应，改色请先改那边 */
+const C = {
+  ink:'#152C33', ink2:'#21434C', ink3:'#2E5A63', deep:'#0E2026',
+  paper:'#EADCB8', paper3:'#B9A87E', cinnabar:'#B4472F', cinnabarInk:'#93331F',
+  gold:'#C9A227', text:'#2A2620', paper2:'#D6C39A', muted:'#8C8A73'
+};
+/* 与 LoreTips.ts 同源 */
+const TIPS = [
+  ['斜月三星','孙悟空拜师的「灵台方寸山 · 斜月三星洞」，斜月是一勾、三星是三点，合起来正是一个「心」字。'],
+  ['十万八千','一个筋斗十万八千里，取经路也正好十万八千里。路就在心上，翻得再远也翻不出这条路。'],
+  ['三个箍儿','如来给观音三个箍：紧箍套了孙悟空，禁箍套了黑熊精，金箍套了红孩儿。咒名「定心真言」。'],
+  ['九齿钉耙','猪八戒的九齿钉耙叫「上宝沁金钯」，太上老君亲手锻造、玉帝钦赐，出身比金箍棒还显赫。'],
+  ['降妖宝杖','沙僧扛的不是月牙铲，是「降妖宝杖」：吴刚伐下月宫梭罗仙木，鲁班亲手所造。'],
+  ['火焰山','火焰山那八百里火，是孙悟空五百年前蹬倒太上老君的八卦炉，掉下来的几块砖。'],
+  ['三打白骨精','白骨精是全书唯一被打三次的妖：一变村姑、二变老妇、三变老翁，每次都留下一具假尸。'],
+  ['第一个妖','唐僧西出长安遇上的第一个妖怪，是双叉岭的寅将军。两个随从当场被吃，他独自上路。'],
+  ['十四年','贞观十三年出发、二十七年回朝，取经一共走了十四年，带回梵本佛经五千零四十八卷。'],
+  ['定海神针','金箍棒原是东海龙宫的「定海神针铁」，重一万三千五百斤——相传正合一昼夜的呼吸次数。'],
+  ['白龙马','白龙马是西海龙王的三太子，纵火烧了殿上明珠被贬，吃了唐僧的马，才化作白马驮经。'],
+  ['自己人','八十一难里不少妖怪是「自己人」：观音的金毛犼、文殊的青毛狮子、普贤的白象，都下界为妖。'],
+  ['锦襕袈裟','唐僧那件袈裟叫「锦襕袈裟」，如来所赐、观音转交，上缀七宝——观音院一难就因它而起。'],
+  ['四个名字','唐僧其实有四个名字：乳名陈祎、江流儿，法名玄奘，御赐三藏，世人称唐僧。']
+];
+
+const CARD_W=620, CARD_H=700, PIC_W=560, PIC_H=300, PER_LINE=15, CARD_Y=130;
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const FONT=(s,w)=>`${w||400} ${s}px "PingFang SC","Hiragino Sans GB","Noto Sans CJK SC",sans-serif`;
+
+/** 画布坐标：游戏里 (0,0) 是屏幕中心、y 向上 */
+function gx(x){ return 375 + x; }
+function gy(y){ return 667 - y; }
+
+function panel(cx,cy,w,h,fill,border,lw,r){
+  ctx.beginPath(); ctx.roundRect(gx(cx)-w/2, gy(cy)-h/2, w, h, r);
+  ctx.fillStyle=fill; ctx.fill();
+  if(lw>0){ ctx.lineWidth=lw; ctx.strokeStyle=border; ctx.stroke(); }
+}
+
+/** align: center 时 x 是中心；left 时 x 是左沿 */
+function label(txt,x,y,size,color,align,weight){
+  ctx.fillStyle=color; ctx.font=FONT(size,weight); ctx.textBaseline='middle';
+  ctx.textAlign=align==='left'?'left':'center';
+  ctx.fillText(txt, gx(x), gy(y));
+}
+
+function wrapCn(s,per){
+  const out=[]; let line='';
+  for(const ch of s){ line+=ch; if(line.length>=per){ out.push(line); line=''; } }
+  if(line) out.push(line);
+  return out;
+}
+
+/* 与 SplashScreen.fitBody 同算法：一遍贪心 + 行首行尾禁则 + 末行不留孤字 */
+const NO_LINE_START='。，、；：？！）」』】…·—';
+const OPEN_BRACKET='「『（【《“‘';
+function fitBody(body){
+  const lines=[]; let i=0;
+  while(i<body.length){
+    let end=Math.min(body.length,i+PER_LINE);
+    while(end<body.length && OPEN_BRACKET.indexOf(body[end-1])>=0) end++;
+    while(end<body.length && NO_LINE_START.indexOf(body[end])>=0) end++;
+    lines.push(body.slice(i,end)); i=end;
+  }
+  while(lines.length>1 && lines[lines.length-1].length<=2) lines[lines.length-2]+=lines.pop();
+  return lines;
+}
+
+/** 卡片局部的 y 向上坐标系：translate 到卡片中心再 y 翻转 */
+function withCard(fn){
+  ctx.save(); ctx.translate(gx(0), gy(CARD_Y)); ctx.scale(1,-1);
+  fn(); ctx.restore();
+}
+
+/** 自绘配图：石青底 + 泥金日轮 + 两重山影 + 三缕云纹 */
+function drawInk(i){
+  withCard(()=>{
+    const L=-PIC_W/2, B=170-PIC_H/2, w=PIC_W, h=PIC_H;
+    ctx.fillStyle=C.ink2; ctx.fillRect(L,B,w,h);
+
+    const sx=L+140+(i%3)*76, cy=B+196-(i%2)*22;
+    ctx.beginPath(); ctx.arc(sx,cy,76,0,Math.PI*2);
+    ctx.fillStyle='rgba(201,162,39,0.204)'; ctx.fill();
+    ctx.lineWidth=1.5; ctx.strokeStyle='rgba(201,162,39,0.51)'; ctx.stroke();
+
+    ctx.beginPath(); ctx.moveTo(L,B); ctx.lineTo(L,B+96);
+    ctx.bezierCurveTo(L+120,B+172,L+210,B+54,L+300,B+122);
+    ctx.bezierCurveTo(L+380,B+186,L+470,B+76,L+w,B+134);
+    ctx.lineTo(L+w,B); ctx.closePath(); ctx.fillStyle=C.ink3; ctx.fill();
+
+    ctx.beginPath(); ctx.moveTo(L,B); ctx.lineTo(L,B+34);
+    ctx.bezierCurveTo(L+110,B+122,L+200,B+18,L+310,B+72);
+    ctx.bezierCurveTo(L+400,B+116,L+480,B+22,L+w,B+48);
+    ctx.lineTo(L+w,B); ctx.closePath(); ctx.fillStyle=C.deep; ctx.fill();
+
+    for(let k=0;k<3;k++){
+      ctx.beginPath(); ctx.lineWidth=2;
+      ctx.strokeStyle=`rgba(185,168,126,${((104-k*26)/255).toFixed(3)})`;
+      const y=B+176+k*30, x0=L+44+k*30;
+      ctx.moveTo(x0,y);
+      ctx.bezierCurveTo(x0+66,y+20,x0+142,y-16,x0+204,y+6);
+      ctx.stroke();
+    }
+    ctx.lineWidth=2; ctx.strokeStyle=C.gold; ctx.strokeRect(L+1,B+1,w-2,h-2);
+  });
+}
+
+let tipIdx=0, done=4, total=7, SUB='一难一印　取经路远';
+
+function draw(){
+  ctx.clearRect(0,0,750,1334);
+  ctx.fillStyle=C.ink; ctx.fillRect(0,0,750,1334);
+
+  // 泥金日轮（两道极淡的同心环，圆心 520：再低就被经卷整块盖住，只剩两段弧像括号）
+  ctx.save(); ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(gx(0),gy(520),300,0,Math.PI*2); ctx.strokeStyle='rgba(201,162,39,0.204)'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(gx(0),gy(520),328,0,Math.PI*2); ctx.strokeStyle='rgba(201,162,39,0.11)'; ctx.stroke();
+  ctx.restore();
+
+  // 顶部匾额
+  panel(0,556,500,96,C.paper,C.cinnabar,2,4);
+  label('西 游 记 · 八 十 一 难',0,564,26,C.text,'center','600');
+  label(SUB,0,530,11,'#756649');
+
+  // 经卷卡片
+  panel(0,CARD_Y,CARD_W,CARD_H,C.paper,C.cinnabar,2,6);
+  drawInk(tipIdx);
+
+  const [title,body]=TIPS[tipIdx];
+  label(title,0,CARD_Y-30,20,C.cinnabarInk,'center','600');
+
+  // 泥金短线：标题与正文的分隔（卡片局部 y=-54）
+  withCard(()=>{ ctx.fillStyle=C.gold; ctx.fillRect(-80,-55,160,2); });
+
+  // 正文：2~4 行居中块，左对齐排版
+  const lines=fitBody(body);
+  const blockH=(lines.length-1)*32;
+  lines.forEach((ln,k)=>{
+    label(ln,-260,CARD_Y-155+blockH/2-k*32,17,C.text,'left');
+  });
+
+  label(`第 ${tipIdx+1} / ${TIPS.length} 则　·　轻点换一则`,0,CARD_Y-270,11,'#756649');
+
+  // 进度条
+  const bw=520,bh=12,bx=gx(0)-bw/2,by=gy(-400)-bh/2;
+  ctx.beginPath(); ctx.roundRect(bx,by,bw,bh,6); ctx.fillStyle='#22383D'; ctx.fill();
+  ctx.lineWidth=1; ctx.strokeStyle=C.paper3; ctx.stroke();
+  const r=Math.max(0,Math.min(1,total>0?done/total:0));
+  if(r>0){ ctx.beginPath(); ctx.roundRect(bx,by,Math.max(bh,bw*r),bh,6); ctx.fillStyle=C.gold; ctx.fill(); }
+
+  const dots='·'.repeat(1+done%3);
+  label(`正在研磨泥金颜料${dots}　${done}/${total}`,0,-444,11,C.paper2);
+  label('八十一难 · 取经路上',0,-560,11,C.paper3);
+}
+
+function setTip(i){ tipIdx=i; draw(); }
+function setProgress(d,t){ done=d; total=t; draw(); }
+/* 支持 ?tip=9&done=7 直接定格某一则，方便截图验收 */
+const qs=new URLSearchParams(location.search);
+if(qs.has('tip')) tipIdx=Math.max(0,Math.min(TIPS.length-1,+qs.get('tip')||0));
+if(qs.has('sub')) SUB=qs.get('sub');
+if(qs.has('done')){ done=+qs.get('done')||0; total=+qs.get('total')||7; }
+function fit(){
+  const s=Math.min(window.innerWidth/770,(window.innerHeight-60)/1354,1);
+  document.getElementById('stage').style.transform=`scale(${s})`;
+}
+window.addEventListener('resize',fit); fit(); draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,278 @@
+/**
+ * 关卡数据 → 地形运行时数据（纯逻辑 · 不 import 'cc'）
+ * ===========================================================================
+ * 玩案子系统（移动 / 搜索 / 战斗 / 撤离 / 迷雾 / 相机）只认 TerrainDef，
+ * 这里把「箱体关卡」翻译成同一套结构，好处是**玩法一行都不用改**，
+ * 换掉的只是「地图从哪来」和「画面怎么画」。
+ *
+ * 坐标沿用箱体投影：P(g,x,y,z) = (g.off + x − z·d + ox,  g.baseY + y − z·d + oy)
+ * 角色沿 z = STAND_Z（= 0.5，房间纵深正中）这条线走 —— 用户要求「在房间中间走」。
+ *
+ * 基准平面是**墙面 xF**，不是墙厚中线 bx：standOff 里补的那个 WT/2 就是从 bx 到 xF。
+ * 这样「门洞中心 = pj(xF, z=STAND_Z)」和「人物 = pj(xF, z=STAND_Z)」是同一个点，
+ * 门居中与人居中可以同时成立（上一版沿 bx 走，两者互斥，只能顾一头）。
+ * 完整推导见 LevelBoxLayout.STAND_Z 的注释。
+ *
+ * 楼层编号约定（沿用旧地形）：**下标 0 = 最上面**，越往下越大。
+ *   0        屋顶（虚拟层，只在屋顶有一段梯子上来，撤离点在这层）
+ *   1..n     真实楼层，1 = 关卡最顶层
+ * 这样 ladderFor(from, -1) 天然就能把人送上屋顶，不用给玩法加特例。
+ */
+
+import type { LevelData } from './LevelTypes';
+import { buildGeometry, STAND_Z } from './LevelBoxLayout';
+import type { LayerGeo, LevelGeometry } from './LevelBoxLayout';
+import type { TerrainDef, TerrainRoom, TerrainLadder, WalkBand } from '../core/Terrain';
+import { BattleLayout } from '../core/ThemeTokens';
+
+/** 角色站立线纵深：与绘制侧判前后遮挡用的是同一个常量，从几何内核转出 */
+export { STAND_Z };
+
+export interface LevelTerrainResult {
+  terrain: TerrainDef;
+  geo: LevelGeometry;
+  /** 关卡层下标（geo.layers 下标）→ 地形层下标 */
+  layerToTerrain: number[];
+  /** 地形层下标 → 关卡层下标；屋顶为 -1 */
+  terrainToLayer: number[];
+}
+
+const ROOM_NAMES = ['前厅', '厢房', '偏殿', '后堂', '耳室', '廊道', '阁楼', '斋房', '库房', '经堂'];
+
+export function terrainFromLevel(data: LevelData): LevelTerrainResult {
+  const geo = buildGeometry(data);
+  const nLev = geo.layers.length;
+  const d = geo.box.depth;
+
+  /* ---------- 楼层映射 ---------- */
+  const layerToTerrain: number[] = [];      // geo.layers 下标 → 地形层
+  for (let j = 0; j < nLev; j++) layerToTerrain.push(1 + (nLev - 1 - j));
+  const terrainToLayer: number[] = [-1];    // 0 是屋顶
+  for (let j = nLev - 1; j >= 0; j--) terrainToLayer.push(j);
+
+  /** 某地形层的地板线（角色脚底 y） */
+  const floorOf = (t: number): number => {
+    if (t === 0) {
+      const top = geo.top;
+      return top.baseY + top.bh + geo.oy - 0.35 * d;
+    }
+    const g = geo.layers[terrainToLayer[t]];
+    return g.baseY + geo.oy - STAND_Z * d;
+  };
+
+  const floorLines: number[] = [];
+  for (let t = 0; t <= nLev; t++) floorLines.push(floorOf(t));
+
+  /* ---------- 房间 ---------- */
+  const rooms: TerrainRoom[] = [];
+  for (let t = 1; t <= nLev; t++) {
+    const j = terrainToLayer[t];
+    const g = geo.layers[j];
+    let ax = 0;
+    for (let i = 0; i < g.n; i++) {
+      const w = g.ws[i];
+      rooms.push({
+        id: 'L' + t + 'R' + i,
+        name: (nLev - t + 1) + '层 · ' + (ROOM_NAMES[i % ROOM_NAMES.length]),
+        x: g.off + ax + w / 2 + geo.ox - STAND_Z * d,
+        y: g.baseY + geo.oy - STAND_Z * d + g.bh / 2,
+        w,
+        h: g.bh,
+        layer: t
+      });
+      ax += w;
+    }
+  }
+
+  /* ---------- 梯子（关卡里的楼梯 → 玩法里的换层通道） ---------- */
+  const ladders: TerrainLadder[] = [];
+  let lid = 0;
+  for (const sg of geo.stairs) {
+    const fromLevel = sg.layer;
+    const fromT = layerToTerrain[fromLevel];
+    const toT = sg.roof ? 0 : layerToTerrain[fromLevel + 1];
+    if (toT === undefined || toT < 0) continue;
+    // v38g：梯子投影后的横向中心。
+    // 旧式 (uz0 + wid*0.5) 只对 side 梯子成立（side 的 zTop=uz0/zBase=uz0+wid）；
+    // mid 梯子 uz0=0/wid=0，但绘制时踏面实际落在 z=zAt(y)∈[zTop,zBase]=[0.44,0.62]，
+    // 中点纵深 0.53，屏幕要减 0.53*d ≈ 18px。旧公式减 0 → 玩家爬梯 x 比可视梯子偏右一截，
+    // 即「上楼梯位置偏移」。统一改用 (zTop+zBase)/2，side/mid 两种梯子都精确对齐踏面中心。
+    const ladderZ = (sg.zTop + sg.zBase) * 0.5;
+    const px = sg.gL.off + sg.ux0 + sg.du * sg.run * 0.5 - ladderZ * d + geo.ox;
+    ladders.push({
+      id: lid++,
+      x: px,
+      from: fromT,
+      to: toT,
+      yTop: floorLines[Math.min(fromT, toT)],
+      yBottom: floorLines[Math.max(fromT, toT)],
+      gate: false
+    });
+  }
+
+  /* ---------- 封门：卡在「上屋顶」那道梯子脚下 ---------- */
+  const extractLayer = 0;                 // 撤离层 = 屋顶（虚拟层 0）
+  const entryStair = geo.stairs.find(s => s.roof) || geo.stairs.find(s => !s.roof && s.layer === nLev - 2);
+  const gateBaseLayer = entryStair ? layerToTerrain[entryStair.layer] : nLev;
+  const gateX = entryStair
+    ? entryStair.gL.off + entryStair.ux0 + entryStair.du * entryStair.run * 0.5
+      - (entryStair.zTop + entryStair.zBase) * 0.5 * d + geo.ox
+    : 0;
+  const gate: TerrainDef['gate'] = {
+    x: gateX,
+    y: floorLines[gateBaseLayer] + 28,
+    w: 48,
+    h: 56,
+    ladder: entryStair ? (ladders.find(l => l.from === layerToTerrain[entryStair.layer])?.id ?? 0) : 0
+  };
+
+  /* ---------- 出生 / 撤离 ---------- */
+  const spawnEnt = data.entities.find(e => e.type === 'spawn');
+  const exitEnt = data.entities.find(e => e.type === 'exit');
+
+  const startT = spawnEnt ? layerToTerrain[Math.min(spawnEnt.layer, nLev - 1)] : nLev;
+  const startRoom = spawnEnt ? Math.min(spawnEnt.room, (geo.layers[terrainToLayer[startT]] || geo.layers[0]).n - 1) : 0;
+  const startRoomRect = rooms.find(r => r.layer === startT && r.id === 'L' + startT + 'R' + startRoom) || rooms[rooms.length - 1];
+  const start = {
+    x: startRoomRect.x + (spawnEnt ? (spawnEnt.u - 0.5) * startRoomRect.w : 0),
+    y: floorLines[startT],
+    layer: startT
+  };
+
+  // 撤离点：屋顶（onRoof）优先按出口实体的 u/v 定位，否则落在屋顶梯子旁
+  const roofStair = geo.stairs.find(s => s.roof);
+  const topG = geo.layers[nLev - 1];
+  let exitX = roofStair
+    ? roofStair.gL.off + roofStair.ux0 + roofStair.run * 0.5
+      - (roofStair.zTop + roofStair.zBase) * 0.5 * d + geo.ox
+    : topG.off + topG.total * 0.7 + geo.ox;
+  if (exitEnt) {
+    const lvl = Math.min(exitEnt.layer, nLev - 1);
+    const gl = geo.layers[lvl];
+    let ax = 0;
+    for (let k = 0; k < Math.min(exitEnt.room, gl.n); k++) ax += gl.ws[k];
+    const w = gl.ws[Math.min(exitEnt.room, gl.n - 1)];
+    exitX = gl.off + ax + exitEnt.u * w + geo.ox - exitEnt.v * d;
+  }
+  const exitY = exitEnt && exitEnt.onRoof ? floorLines[0] : floorLines[Math.min(1, floorLines.length - 1)];
+  const extract = {
+    x: exitX,
+    y: exitY,
+    radius: 26,
+    layer: extractLayer
+  };
+
+  /* ---------- 搜索点槽位 ----------
+     优先用关卡里手放 / 自动布好的 spot 实体（搭建平台「事件点 → 搜索点」）；
+     没有就退回按层均匀自动铺 8 个。
+     视觉位置：房间正中 + 人物头顶高度（人站到下面，脑袋刚好碰到它）。 */
+  const SPOT_HEAD = BattleLayout.spotHeight; // =52：角色显示高约 44，圈底落在头顶正上方
+  const spotSlots: TerrainDef['spotSlots'] = [];
+  const roomOf = (t: number, i: number) => rooms.find(r => r.layer === t && r.id === 'L' + t + 'R' + i);
+
+  const spotEnts = data.entities.filter(e => e.type === 'spot');
+  if (spotEnts.length) {
+    for (const e of spotEnts) {
+      const t = layerToTerrain[Math.min(e.layer, nLev - 1)];
+      const r = roomOf(t, e.room);
+      if (!r) continue;
+      spotSlots.push({
+        x: r.x + (e.u - 0.5) * r.w,
+        // v 与搭建平台同一口径：0.5 = 正对站立线（头顶高度），往 0/1 各偏 ±d/2
+        y: floorOf(t) + SPOT_HEAD - (e.v - 0.5) * d,
+        layer: t
+      });
+    }
+  }
+  if (!spotSlots.length) {
+    const low = rooms.filter(r => r.layer >= 2).sort((a, b) => b.layer - a.layer || a.x - b.x);
+    const high = rooms.filter(r => r.layer === 1).sort((a, b) => a.x - b.x);
+    const pickFrom = (arr: TerrainRoom[], k: number, total: number): TerrainRoom | null => {
+      if (!arr.length) return null;
+      return arr[Math.min(arr.length - 1, Math.round((k / Math.max(1, total - 1)) * (arr.length - 1)))];
+    };
+    for (let k = 0; k < 8; k++) {
+      const useHigh = k >= 6 || !low.length;
+      const arr = useHigh ? (high.length ? high : low) : low;
+      const r = pickFrom(arr, useHigh ? k - 6 : k, useHigh ? 2 : 6);
+      if (!r) continue;
+      spotSlots.push({ x: r.x, y: floorOf(r.layer) + SPOT_HEAD, layer: r.layer });
+    }
+  }
+
+  /* ---------- 可走区间（横向边界） ----------
+     一间房 = 一屏后，房间两侧就是楼体外墙：不按房间卡边，人会直接走进楼外。
+     相邻两间之间**门开着**（doors[i] === true）才把两间连成一段，
+     关门的那道墙就是硬边界，人走到墙根就停。
+
+     两端内缩量按**墙体真实厚度**算，不看纵深：
+       内墙占半厚（WT/2），外墙整厚（WT），再加半身宽 BODY_HALF ——
+     这样身体外沿正好落在墙的内表面上，既不会陷进墙里（人看起来像在墙前/墙里），
+     也不会离墙留一段空气墙。
+     旧算法用的是「半纵深 − 半身宽 + 半墙厚」，把纵深 d 也算进了边界，
+     纵深一大就把人往房间中间推、纵深一小又让人嵌进墙里，是错的。 */
+  const walkBands: WalkBand[] = [];
+  const WT = geo.box.wallThickness;
+  const BODY_HALF = 16;                 // 角色半身宽（世界像素）
+  /** 站在某个房间边界 x 处时，身体外沿到该边界要留的距离 */
+  const insetAt = (g: LayerGeo, x: number): number => {
+    const outer = x <= 0.001 || x >= g.total - 0.001;
+    return (outer ? WT : WT / 2) + BODY_HALF;
+  };
+  /**
+   * 把「房间边界 bx」换成角色的屏幕 x。
+   *
+   * 这里补的 WT/2 = 从墙厚中线到墙面 xF。因为门洞画在 xF 上、人物 z = STAND_Z，
+   * 两者取同一个平面之后，门洞中心与人物屏幕 x 才严格相等（不再差那 WT/2 的偏移）。
+   * 屏 x 与上一版（沿 bx 走、STAND_Z=0.25）完全相同，只有脚底 y 下移了 11px。
+   */
+  const standOff = (g: LayerGeo, x: number): number => g.off + x + geo.ox + WT / 2 - STAND_Z * d;
+  for (let t = 1; t <= nLev; t++) {
+    const g = geo.layers[terrainToLayer[t]];
+    let ax = 0;
+    let bandStart = 0;                  // 本段区间左沿的「层内」x
+    for (let i = 0; i < g.n; i++) {
+      const right = ax + g.ws[i];
+      const openToNext = i < g.n - 1 && g.doors[i + 1] === true;
+      if (!openToNext) {
+        const x0 = standOff(g, bandStart) + insetAt(g, bandStart);
+        const x1 = standOff(g, right) - insetAt(g, right);
+        walkBands.push(x1 > x0 ? { layer: t, x0, x1 } : { layer: t, x0: (x0 + x1) / 2, x1: (x0 + x1) / 2 });
+        bandStart = right;
+      }
+      ax = right;
+    }
+  }
+  // 屋顶（虚拟层 0）：按顶层 footprint 走，不然上去就只剩 worldW 兜底
+  const roofG = geo.layers[nLev - 1];
+  walkBands.push({
+    layer: 0,
+    x0: standOff(roofG, 0) + insetAt(roofG, 0),
+    x1: standOff(roofG, roofG.total) - insetAt(roofG, roofG.total)
+  });
+
+  const terrain: TerrainDef = {
+    id: data.id,
+    name: data.name,
+    desc: data.note,
+    theme: data.theme.id,
+    // worldW/H 同时是角色的活动边界（clampWorldX 用它），所以只放一点点余量
+    worldW: geo.worldW + 40,
+    worldH: geo.worldH + 40,
+    // 相机另给一块更宽的留白：一间房 = 一屏时，最底/最顶层也要能按 7:3 取景
+    // （横向不用加：一间房 214 宽 ×3.5 倍 ≈ 750，正好铺满，最外侧房间也够）
+    cameraW: geo.worldW + 40,
+    cameraH: geo.worldH + 40 + 800,
+    floorLines,
+    rooms,
+    ladders,
+    gate,
+    extract,
+    start,
+    spotSlots,
+    cliffs: [],
+    walkBands
+  };
+
+  return { terrain, geo, layerToTerrain, terrainToLayer };
+}

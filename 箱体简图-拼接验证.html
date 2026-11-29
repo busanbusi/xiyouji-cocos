@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>箱体简图 · 完美对齐拼接验证</title>
+<style>
+  :root{
+    /* 单房几何（与 box-guide.svg 严格一致） */
+    --w:560px;   /* 图宽 */
+    --h:262px;   /* 图高 = 层高 */
+    --pillar:24px; /* 柱宽 */
+    /* 步进：横向 = 图宽-柱宽(共柱)；纵向 = 图高(贴合) */
+    --stepx:536px;
+    --stepy:262px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#eef1f4;color:#2b2018;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  header{padding:16px 24px 10px;background:#fff;border-bottom:1px solid #d8dde2}
+  h1{margin:0 0 5px;font-size:19px}
+  .sub{font-size:12.5px;color:#6b7280;line-height:1.65}
+  .sub code{background:#f1f3f5;padding:1px 5px;border-radius:3px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:13px;align-items:center;padding:11px 24px;background:#fff;border-bottom:1px solid #d8dde2}
+  .toolbar label{font-size:13px;font-weight:600}
+  select,button{font:inherit;font-size:13px;padding:5px 9px;border:1px solid #cbd2d9;border-radius:6px;background:#fff;color:#2b2018;cursor:pointer}
+  button.on{background:#3b6ea8;color:#fff;border-color:#3b6ea8}
+  input[type=range]{width:100px}
+  .hint{font-size:12px;color:#8b93a0;margin-left:auto}
+  .stage-wrap{padding:24px;overflow:auto}
+  .stage{position:relative;margin:0 auto;background:#b9c0c8}
+  .room{position:absolute;width:var(--w);height:var(--h)}
+  .room img{width:100%;height:100%;display:block}
+  /* 网格辅助线（可关），画在房间之上，用来核对是否对齐 */
+  .grid{position:absolute;inset:0;z-index:9;pointer-events:none;display:none}
+  .grid.on{display:block}
+  .grid .vl,.grid .hl{position:absolute;background:rgba(231,76,60,.55)}
+  .grid .vl{width:1px;top:0;bottom:0}
+  .grid .hl{height:1px;left:0;right:0}
+  .legend{display:flex;gap:20px;padding:10px 24px;background:#fff;border-top:1px solid #d8dde2;font-size:12px;flex-wrap:wrap}
+  .ok{color:#1e7d34;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <h1>箱体简图 · 完美对齐拼接验证</h1>
+  <div class="sub">
+    这是用代码画的<b>几何规范简图</b>（柱垂直、顶板/地板严格水平、边界贴边），用于验证拼接能否像素级无缝。
+    横向步进 <code>536 = 图宽560 − 柱宽24</code>（共柱）；纵向步进 <code>262 = 图高</code>（贴合）。
+    默认参数下应<b class="ok">完全严丝合缝</b>；用滑块可故意调错，观察错位如何产生。
+  </div>
+</header>
+<div class="toolbar">
+  <label>矩阵</label>
+  <select id="cols"><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+  <span>×</span>
+  <select id="rows"><option>2</option><option selected>3</option><option>4</option></select>
+  <label style="margin-left:10px">横向步进</label><input id="stepx" type="range" min="500" max="560" value="536">
+  <label>纵向步进</label><input id="stepy" type="range" min="240" max="280" value="262">
+  <button id="btnGrid">网格辅助线</button>
+  <button id="btnReset" class="on">重置为完美</button>
+</div>
+
+<div class="stage-wrap"><div class="stage" id="stage"><div class="grid" id="grid"></div></div></div>
+
+<div class="legend">
+  <span class="ok">✓ 完美参数：横向步进 536px、纵向步进 262px</span>
+  <span>横向步进 = 图宽560 − 柱宽24 → 相邻房共用一根柱</span>
+  <span>纵向步进 = 图高262 → 上房地板贴下房顶板</span>
+  <span>验证通过后，按此几何规范生成正式素材</span>
+</div>
+
+<script>
+const el={
+  cols:document.getElementById('cols'), rows:document.getElementById('rows'),
+  stepx:document.getElementById('stepx'), stepy:document.getElementById('stepy'),
+  stage:document.getElementById('stage'), grid:document.getElementById('grid'),
+  btnGrid:document.getElementById('btnGrid'), btnReset:document.getElementById('btnReset')
+};
+const W=560,H=262;
+function build(){
+  const cols=+el.cols.value, rows=+el.rows.value, sx=+el.stepx.value, sy=+el.stepy.value;
+  el.stage.style.width=(W+(cols-1)*sx)+'px';
+  el.stage.style.height=(H+(rows-1)*sy)+'px';
+  // 清空除 grid 外的房间
+  [...el.stage.children].forEach(c=>{if(c!==el.grid) c.remove();});
+  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
+    const d=document.createElement('div'); d.className='room';
+    d.style.left=(c*sx)+'px'; d.style.top=(r*sy)+'px';
+    d.innerHTML='<img src="art-source/box/box-guide.svg" alt="">';
+    el.stage.appendChild(d);
+  }
+  // 网格辅助线：在每个柱心 x 和楼层线 y 画一条线
+  el.grid.innerHTML='';
+  for(let c=0;c<cols;c++){
+    const v=document.createElement('div'); v.className='vl';
+    v.style.left=(c*sx+12)+'px'; // 左柱中心
+    el.grid.appendChild(v);
+    if(c===cols-1){ const v2=document.createElement('div'); v2.className='vl'; v2.style.left=(c*sx+548)+'px'; el.grid.appendChild(v2); }
+  }
+  for(let r=0;r<rows;r++){
+    const h=document.createElement('div'); h.className='hl'; h.style.top=(r*sy+248)+'px';
+    el.grid.appendChild(h);
+    if(r===rows-1){ const h2=document.createElement('div'); h2.className='hl'; h2.style.top=(r*sy+26)+'px'; el.grid.appendChild(h2); }
+  }
+}
+[el.cols,el.rows,el.stepx,el.stepy].forEach(e=>e.addEventListener('input',()=>{
+  el.btnReset.classList.remove('on'); build();
+}));
+el.btnGrid.addEventListener('click',()=>{el.grid.classList.toggle('on');el.btnGrid.classList.toggle('on');});
+el.btnReset.addEventListener('click',()=>{
+  el.stepx.value=536; el.stepy.value=262; el.btnReset.classList.add('on'); build();
+});
+build();
+</script>
+</body>
+</html>

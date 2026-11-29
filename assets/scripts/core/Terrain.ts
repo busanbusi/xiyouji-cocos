@@ -1,0 +1,276 @@
+import { JsonAsset, resources } from 'cc';
+import { BattleLayout } from './ThemeTokens';
+import { TrialSpec } from './TrialConfig';
+
+/**
+ * 地形真源：assets/resources/config/terrain.json（与根目录 地形模板.json 同步）。
+ *
+ * 模板坐标是「左上原点 / y 向下 / 房间左上角」，便于策划直接读表；
+ * 运行时统一转成 Cocos 的「世界中心原点 / y 向上 / 房间中心」坐标，
+ * 因此移动、搜索、战斗子系统全部只认世界坐标，不关心镜头在哪。
+ *
+ * 视角仍是 2D 正交剖面侧视，但世界尺寸远大于视口：
+ * 相机跟随主角并按世界边界钳制，房间随探索逐一点亮。
+ */
+
+export const TERRAIN_PATH = 'config/terrain';
+
+export interface RawRoom { x: number; y: number; w: number; h: number; layer: number; name: string }
+export interface RawLadder { x: number; from: number; to: number; top: number; bottom: number; gate: boolean }
+export interface RawPoint { x: number; layer: number }
+export interface RawRect { x: number; y: number; w: number; h: number }
+
+export interface TemplateRaw {
+  id: string;
+  name: string;
+  theme: string;
+  desc: string;
+  world: { w: number; h: number };
+  floors: number[];
+  rooms: RawRoom[];
+  ladders: RawLadder[];
+  gate: { x: number; y: number; w: number; h: number; ladder: number };
+  extract: { x: number; y: number; r: number; layer: number };
+  start: RawPoint;
+  spots: RawPoint[];
+  cliffs: RawRect[];
+}
+
+export interface TerrainDoc {
+  viewport: { w: number; h: number };
+  roomHeight: number;
+  templates: TemplateRaw[];
+  trialTerrain: Record<string, string>;
+  themeFallback: Record<string, string>;
+}
+
+export interface TerrainRoom {
+  id: string;
+  name: string;
+  x: number;      // 世界中心坐标
+  y: number;
+  w: number;
+  h: number;
+  layer: number;
+}
+
+export interface TerrainLadder {
+  id: number;
+  x: number;
+  from: number;
+  to: number;
+  yTop: number;
+  yBottom: number;
+  gate: boolean;
+}
+
+export interface TerrainGate { x: number; y: number; w: number; h: number; ladder: number }
+
+export interface TerrainSpotSlot { x: number; y: number; layer: number }
+
+/** 同层「连通可走区间」：门开着的相邻房间连成一段，关着的各自独立 */
+export interface WalkBand {
+  layer: number;
+  /** 角色站立线口径的世界 x（已含 −STAND_Z·depth 的投影位移） */
+  x0: number;
+  x1: number;
+}
+
+/** 单局地形运行时数据（Cocos 坐标）；TrialRuntime.terrain 持有它 */
+export interface TerrainDef {
+  id: string;
+  name: string;
+  desc: string;
+  theme: string;
+  worldW: number;
+  worldH: number;
+  /**
+   * 相机可移动范围（含留白）。缺省等于 worldW / worldH。
+   * 箱体关卡「一间房 = 一屏」时，为了让最底层 / 最顶层也能按 7:3 取景，
+   * 相机会允许走到楼体轮廓之外，看到背景；但角色仍受 worldW 约束，不会走出墙。
+   */
+  cameraW?: number;
+  cameraH?: number;
+  floorLines: number[];        // 由高到低，角色脚底 y
+  rooms: TerrainRoom[];
+  ladders: TerrainLadder[];
+  gate: TerrainGate;
+  extract: { x: number; y: number; radius: number; layer: number };
+  start: { x: number; y: number; layer: number };
+  spotSlots: TerrainSpotSlot[];
+  cliffs: Array<{ x: number; y: number; w: number; h: number }>;
+  /**
+   * 每层可走区间。箱体关卡「一间房 = 一屏」时，角色必须先被房间卡住 ——
+   * 只按 worldW 卡会把「外墙」当空气，人能直接走进楼外的黑背景里。
+   */
+  walkBands?: WalkBand[];
+}
+
+/** 配置加载后的全局缓存；GameApp 载入后写入，SceneRouter 进入战斗时读取 */
+export const TerrainStore: { doc: TerrainDoc | null } = { doc: null };
+
+export function loadTerrainDoc(): Promise<TerrainDoc> {
+  return new Promise((resolve, reject) => {
+    resources.load(TERRAIN_PATH, JsonAsset, (err, asset) => {
+      if (err || !asset) { reject(err ?? new Error('terrain.json 未找到')); return; }
+      const doc = asset.json as TerrainDoc;
+      TerrainStore.doc = doc;
+      resolve(doc);
+    });
+  });
+}
+
+/** 配置未就绪时的兜底：仍是一张非对称三层大地图，不退回对称全景 */
+function fallbackTemplate(): TemplateRaw {
+  const W = 1700, H = 2100, floors = [500, 1120, 1740], rh = 250;
+  const mk = (x: number, w: number, layer: number, name: string): RawRoom =>
+    ({ x, y: floors[layer] - rh, w, h: rh, layer, name });
+  return {
+    id: 'fallback', name: '兜底 · 寺塔收窄', theme: 'temple', desc: '配置未加载时的兜底大地图',
+    world: { w: W, h: H }, floors,
+    rooms: [mk(40, 420, 0, '山门'), mk(500, 300, 0, '佛殿'), mk(860, 380, 0, '藏经阁'),
+            mk(240, 520, 1, '禅房'), mk(860, 460, 1, '后廊'),
+            mk(100, 400, 2, '地宫'), mk(1080, 520, 2, '后山门')],
+    ladders: [{ x: 430, from: 0, to: 1, top: floors[0], bottom: floors[1], gate: false },
+              { x: 900, from: 1, to: 2, top: floors[1], bottom: floors[2], gate: true }],
+    gate: { x: 900, y: (floors[1] + floors[2]) / 2, w: 44, h: 60, ladder: 1 },
+    extract: { x: 1320, y: floors[2] - 36, r: 44, layer: 2 },
+    start: { x: 160, layer: 0 },
+    spots: [{ x: 160, layer: 0 }, { x: 640, layer: 0 }, { x: 420, layer: 1 },
+            { x: 1080, layer: 1 }, { x: 320, layer: 0 }, { x: 1080, layer: 1 },
+            { x: 280, layer: 2 }, { x: 1240, layer: 2 }],
+    cliffs: [{ x: 60, y: 40, w: 220, h: 460 }, { x: 700, y: 20, w: 290, h: 420 }]
+  };
+}
+
+/** 按难号 / 主题选模板；同一难号永远拿到同一张地形 */
+export function pickTemplate(id: number, spec: TrialSpec | null, doc: TerrainDoc | null): TemplateRaw {
+  const fallback = fallbackTemplate();
+  if (!doc || !doc.templates?.length) return fallback;
+  const sample = spec?.samples.find(t => t.id === id);
+  const wanted = (sample as unknown as { terrain?: string } | undefined)?.terrain
+    ?? doc.trialTerrain?.[String(id)];
+  let tpl = doc.templates.find(t => t.id === wanted);
+  if (!tpl) {
+    const theme = sample?.theme ?? 'temple';
+    tpl = doc.templates.find(t => t.id === doc.themeFallback?.[theme]);
+  }
+  return tpl ?? doc.templates[0] ?? fallback;
+}
+
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** 模板坐标 → Cocos 世界坐标；layoutSeed 只微调搜索点，地形骨架保持稳定可复现 */
+export function buildTerrain(id: number, spec: TrialSpec | null, doc: TerrainDoc | null): TerrainDef {
+  const t = pickTemplate(id, spec, doc);
+  const W = t.world.w, H = t.world.h;
+  const cx = (x: number): number => x - W / 2;
+  const cy = (y: number): number => H / 2 - y;
+  const floorLines = t.floors.map(cy);
+  const rnd = mulberry32(id * 7919 + 13);
+
+  const rooms: TerrainRoom[] = t.rooms.map((r, i) => ({
+    id: `room-${i}`, name: r.name,
+    x: cx(r.x + r.w / 2), y: cy(r.y + r.h / 2),
+    w: r.w, h: r.h, layer: r.layer
+  }));
+
+  const ladders: TerrainLadder[] = t.ladders.map((l, i) => ({
+    id: i, x: cx(l.x), from: l.from, to: l.to,
+    yTop: cy(l.top), yBottom: cy(l.bottom), gate: l.gate
+  }));
+
+  const spotSlots: TerrainSpotSlot[] = t.spots.map(s => ({
+    x: cx(s.x) + Math.round((rnd() - 0.5) * 24),
+    y: floorLines[s.layer] + BattleLayout.spotHeight,
+    layer: s.layer
+  }));
+
+  return {
+    id: t.id, name: t.name, desc: t.desc, theme: t.theme,
+    worldW: W, worldH: H, floorLines,
+    rooms, ladders,
+    gate: { x: cx(t.gate.x), y: cy(t.gate.y), w: t.gate.w, h: t.gate.h, ladder: t.gate.ladder },
+    extract: { x: cx(t.extract.x), y: cy(t.extract.y), radius: t.extract.r, layer: t.extract.layer },
+    start: { x: cx(t.start.x), y: floorLines[t.start.layer] + BattleLayout.playerRadius, layer: t.start.layer },
+    spotSlots,
+    cliffs: t.cliffs.map(c => ({ x: cx(c.x + c.w / 2), y: cy(c.y + c.h / 2), w: c.w, h: c.h }))
+  };
+}
+
+/** 由点击世界 y 反推楼层：floorLines 由高到低，按地板线区间划分 */
+export function layerOfY(t: TerrainDef, y: number): number {
+  const f = t.floorLines;
+  for (let i = 0; i < f.length - 1; i++) {
+    if (y >= f[i]) return i;
+  }
+  return f.length - 1;
+}
+
+/** 玩家碰撞中心 y（脚底再加半个身位），只给玩家自己用 */
+export function playerYOf(t: TerrainDef, layer: number): number {
+  return t.floorLines[layer] + BattleLayout.playerRadius;
+}
+
+/**
+ * 小兵 / 分身的贴地 y：直接落在地板线上。
+ *
+ * 玩家根节点带 playerRadius(16) 的碰撞中心，PlayerAvatar 内部用 ART_FOOT_OFFSET 把这
+ * 16px 抵消掉，脚底才贴地；MinionAvatar / CloneAvatar 没有这层抵消，若继续用 playerYOf
+ * 会整体悬空 16px。两者与玩家同层同行时，必须用这个地板线口径。
+ */
+export function groundYOf(t: TerrainDef, layer: number): number {
+  const i = Math.max(0, Math.min(t.floorLines.length - 1, layer | 0));
+  return t.floorLines[i];
+}
+
+/** 找从 fromLayer 朝 dir 方向、离 x 最近的梯子；同层多条梯子时优先近的 */
+export function ladderFor(t: TerrainDef, from: number, dir: number, x: number): TerrainLadder | null {
+  const dest = from + dir;
+  let best: TerrainLadder | null = null;
+  let bestD = Number.POSITIVE_INFINITY;
+  t.ladders.forEach(l => {
+    if (!((l.from === from && l.to === dest) || (l.to === from && l.from === dest))) return;
+    const d = Math.abs(l.x - x);
+    if (d < bestD) { bestD = d; best = l; }
+  });
+  return best;
+}
+
+export function clampWorldX(t: TerrainDef, x: number): number {
+  return Math.max(-t.worldW / 2 + 24, Math.min(t.worldW / 2 - 24, x));
+}
+
+/**
+ * 角色横向边界：优先按「本层连通可走区间」卡，没有区间才退回整幅世界边界。
+ *
+ * 这是箱体关卡的必须项：一间房 = 一屏后，房间两侧就是楼体外墙，
+ * 只按 worldW 卡等于让人穿过外墙走到楼外。
+ * 区间（walkBands）已经内缩过一个墙厚，所以这里 margin 默认 0。
+ */
+export function clampWalkX(t: TerrainDef, layer: number, x: number, margin = 0): number {
+  const bands = t.walkBands;
+  if (!bands || !bands.length) return clampWorldX(t, x);
+
+  const same = bands.filter(b => b.layer === layer);
+  if (!same.length) return clampWorldX(t, x);
+
+  let band = same.find(b => x >= b.x0 - 0.5 && x <= b.x1 + 0.5);
+  if (!band) {
+    // 落点不在任何区间内（换层瞬间 / 出生点偏移）→ 取最近的一段，别把人卡死在原地
+    band = same.reduce((a, b) =>
+      Math.abs((a.x0 + a.x1) / 2 - x) <= Math.abs((b.x0 + b.x1) / 2 - x) ? a : b);
+  }
+  const lo = band.x0 + margin;
+  const hi = band.x1 - margin;
+  if (hi <= lo) return (band.x0 + band.x1) / 2;
+  return Math.max(lo, Math.min(hi, x));
+}

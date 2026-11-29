@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>箱体简图 · v5.6 单房拼接 · 洞口裁剪 / 单间宽 / 指定墙开门 / 板端面封口</title>
+<style>
+  :root{ --w:560px; --h:300px; --side:96px; --stepx:464px; --stepy:300px; }
+  *{box-sizing:border-box}
+  body{margin:0;background:#eef1f4;color:#2b2018;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  header{padding:14px 24px 10px;background:#fff;border-bottom:1px solid #d8dde2}
+  h1{margin:0 0 5px;font-size:19px}
+  .sub{font-size:12.5px;color:#6b7280;line-height:1.7}
+  .sub code{background:#f1f3f5;padding:1px 5px;border-radius:3px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:13px;align-items:center;padding:10px 24px;background:#fff;border-bottom:1px solid #d8dde2}
+  .toolbar label{font-size:13px;font-weight:600}
+  select,button,input[type=number]{font:inherit;font-size:13px;padding:5px 9px;border:1px solid #cbd2d9;border-radius:6px;background:#fff;color:#2b2018;cursor:pointer}
+  button.on{background:#3b6ea8;color:#fff;border-color:#3b6ea8}
+  input[type=range]{width:110px;vertical-align:middle}
+  .panel{padding:10px 24px 14px;background:#fafbfc;border-bottom:1px solid #d8dde2}
+  .panel-head{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:8px;font-size:13px}
+  .bulk{display:flex;gap:8px;align-items:center;color:#6b7280}
+  .bulk input[type=number]{width:62px;cursor:text}
+  .layer-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(460px,1fr));gap:6px 14px}
+  .layer-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:5px 8px;background:#fff;border:1px solid #e6eaee;border-radius:6px;font-size:12.5px}
+  .layer-row .lname{width:48px;font-weight:700;color:#3b6ea8}
+  .layer-row label{display:flex;align-items:center;gap:5px;white-space:nowrap}
+  .layer-row input[type=number]{width:54px;padding:3px 5px}
+  .layer-row input[type=range]{width:82px}
+  .layer-row .wrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+  .layer-row .wlbl{color:#8b93a0;font-size:12px}
+  .layer-row .w{width:56px!important;padding:3px 4px!important}
+  .offv{display:inline-block;width:42px;text-align:right;color:#8b93a0;font-variant-numeric:tabular-nums}
+  .stage-wrap{padding:24px;overflow:auto;position:relative}
+  .stage-wrap.off{display:none}
+  .stage-scale{position:relative;margin:0 auto}
+  .stage{position:absolute;top:0;left:0;transform-origin:0 0;background:#b9c0c8}
+  .room{position:absolute;width:var(--w);height:var(--h)}
+  .room img{width:100%;height:100%;display:block}
+  .grid{position:absolute;inset:0;z-index:9;pointer-events:none;display:none}
+  .grid.on{display:block}
+  .grid .vl,.grid .hl{position:absolute;background:rgba(231,76,60,.55)}
+  .grid .vl{width:1px;top:0;bottom:0}
+  .grid .hl{height:1px;left:0;right:0}
+  .diorama-wrap{display:none;padding:24px;background:#dfe4ea;min-height:620px;overflow:auto}
+  .diorama-wrap.on{display:block}
+  .diorama-inner{margin:0 auto;display:inline-block}
+  .diorama-inner svg{display:block;box-shadow:0 12px 28px rgba(40,30,20,.18)}
+  .legend{display:flex;gap:18px;padding:10px 24px;background:#fff;border-top:1px solid #d8dde2;font-size:12px;flex-wrap:wrap}
+  .ok{color:#1e7d34;font-weight:700}
+.stair-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:5px 8px;background:#fff;border:1px solid #e6eaee;border-radius:6px;font-size:12.5px}
+.stair-row .sname{width:64px;font-weight:700;color:#8a5a2b}
+.stair-row select{font-size:12px;padding:3px 5px}
+.stair-row .del{margin-left:auto;padding:2px 10px;font-size:12px;color:#b03030;border-color:#e6b8b8;background:#fff}
+.stair-row .warn{color:#b03030}
+.stair-row .hint{color:#8b93a0}
+.door-row{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:5px 8px;background:#fff;border:1px solid #e6eaee;border-radius:6px;font-size:12.5px}
+.door-row .dname{width:48px;font-weight:700;color:#3b6ea8}
+.wallbtn{min-width:46px;padding:3px 6px;font-size:12px;border-radius:5px;border:1px solid #d8c9a8;background:#fff;color:#8a7a5a;cursor:pointer}
+.wallbtn.on{background:#c9a23c;border-color:#8a6a1e;color:#2b2018;font-weight:700}
+.wallbtn.edge{box-shadow:inset 0 0 0 1px #b98a2a}
+</style>
+</head>
+<body>
+<header>
+  <h1>箱体简图 · v5.5 单房拼接 · 洞口裁剪 / 单间宽 / 指定墙开门</h1>
+  <div class="sub">
+    单房逐间拼接、左右紧挨：每层独立配置房间数 / 纵向拉伸 / 左右偏移，<b>每间房还能单独设宽度</b>（层里那几个「各间宽」输入框）。<br>
+    几何只有一条规则：<code>proj(x,y,z) = (x − z·d,  −y + z·d)</code>。后墙、天花板、地板、左右侧墙、门全部由这一个投影算出，
+    所以天花板的后沿就是后墙顶边、两条斜边就是左右侧墙的顶边，门也必然与墙平行 —— 不存在「接不上」的可能。<br>
+    层间<b>只画一块板</b>（跨度取本层与下层的并集）：上一层的楼板和下一层的天花板本来就是同一个平行四边形，
+    两边各画一块、一旦左右偏移不同就会错开成两条厚度带。天花板必须最后画，否则墙会把板切成一段段。<br>
+    <b>前端剖面（z=1）上的面统一最后画</b>：墙的端面、板的剖面条都在这个切面上，是离观察者最近的一层；
+    板是按层画的、墙也是按层画的，跨层时「上层的板」会晚于「下层的墙」，端面就被板的上沿切掉一条
+    （梯顶旁边那道压在墙上的浅色斜带就是这么来的）。所以墙端面全部收进队列、等楼层画完一次性铺上去。
+    板的右端厚度<b>不能跟着板一起画</b>（板右端和最右那道外墙是同一个 x=常数 平面，板晚画就会把墙糊断一条），
+    但它也不能整个丢掉——最底下那块地基板下面没有墙来接替，端面丢了右下角就少一块、背景色直接透出来。
+    所以板的右端面单独收进「底色层」，插在背景之后、所有墙之前先铺一遍：有墙的地方被墙盖掉，
+    没墙的地方正好把那个角封住。<br>
+    楼梯只需指定「下层第几间 → 上层第几间」，高度差就取下层层高，顶端自然落在上层地面，梯顶贴着墙根，
+    从上层楼板挖出的洞口穿出去，其余部分被楼板压住。<b>墙和楼梯按 x 排序画</b>：楼梯左边的墙先画（会被楼梯压住），
+    右边的墙后画（会压住楼梯、连门也盖住楼梯），这样无论朝左朝右爬都符合遮挡。
+    洞口只切穿板厚、不铺「井底」——洞下面本来就是楼梯，铺块底会把梯子盖成一口黑井。<br>
+    <b>洞口用裁剪单独画</b>：洞口旁边的墙是整片 x=常数 的平面，投影一定会压进洞口靠墙的那一角，
+    光调先后顺序总有一头错（不是墙糊进洞，就是楼梯盖住门）。现在把洞口当成窗口——
+    楼板照旧挖洞，最后用 <code>clipPath</code> 把洞口裁出来，只在裁剪区里重画「板的切口 + 梯顶」，
+    墙再怎么排序、属于哪一层，都不可能再盖到洞里去。
+  </div>
+</header>
+
+<div class="toolbar">
+  <label>视图</label><select id="viewMode"><option value="diorama" selected>2.5D 平台立体</option><option value="flat">平面矩阵</option></select>
+  <label style="margin-left:10px">层数</label><select id="layers"></select>
+  <label style="margin-left:10px">横向步进</label><input id="stepx" type="range" min="420" max="560" value="464">
+  <label>纵向步进</label><input id="stepy" type="range" min="280" max="320" value="300">
+  <label style="margin-left:10px">预览缩放</label><input id="zoom" type="range" min="25" max="150" value="100"><span id="zoomv" class="offv">100%</span>
+  <button id="btnFit">适应窗口</button>
+  <button id="btnGrid">网格辅助线</button>
+  <button id="btnReset" class="on">重置为完美</button>
+</div>
+
+<div class="panel" id="dioramaPanel">
+  <div class="panel-head">
+    <strong>2.5D 单房拼接</strong>
+    <span class="bulk">房间宽 <input id="dRoomW" type="range" min="100" max="320" step="2" value="170"><span id="dRoomWv" class="offv">170</span>px</span>
+    <span class="bulk">纵深 <input id="dWall" type="range" min="18" max="96" step="2" value="44"><span id="dWallv" class="offv">44</span>px</span>
+    <span class="bulk">墙厚 <input id="dWallT" type="range" min="0" max="48" step="1" value="22"><span id="dWallTv" class="offv">22</span>px</span>
+    <span class="bulk">地板厚 <input id="dPlate" type="range" min="6" max="44" step="1" value="18"><span id="dPlatev" class="offv">18</span>px</span>
+    <span style="color:#8b93a0">纵深 = 45° 斜边（房间进深，也是墙面的视觉宽度）；墙厚 = 墙体沿 x 的真实厚度（顶面被上层楼板压住，所以只在前端面露出一道端面）；地板厚 = 楼板厚度，就是楼层之间那条板的厚度</span>
+    <span style="color:#8b93a0">单房逐间拼接；每层可配房间数与纵向拉伸；相邻房共享墙，最外墙无门</span>
+  </div>
+  <div class="layer-grid" id="dLayerGrid"></div>
+  <div class="panel-head" style="margin:9px 0 0">
+    <strong>单间宽度</strong>
+    <span class="bulk">第 <select id="wLayer"></select> 层</span>
+    <span class="bulk">第 <select id="wRoom"></select> 间</span>
+    <span class="bulk">宽 <input id="wVal" type="range" min="60" max="400" step="4" value="170"><span id="wValv" class="offv">170</span>px</span>
+    <button id="wClear">跟随默认宽</button>
+    <span style="color:#8b93a0">只改这一间的宽度；「跟随默认宽」会把这一间交还给上面的「房间宽」滑杆。层里那几个「各间宽」输入框可以一次改完一整层。</span>
+  </div>
+</div>
+
+<div class="panel" id="stairPanel">
+  <div class="panel-head">
+    <strong>楼梯 · 上下联通</strong>
+    <button id="btnAddStair">＋ 加一段楼梯</button>
+    <span class="bulk">梯宽 <input id="dStairW" type="range" min="22" max="64" step="1" value="30"><span id="dStairWv" class="offv">30</span>px</span>
+    <span class="bulk">级数 <input id="dStairN" type="range" min="4" max="16" step="1" value="8"><span id="dStairNv" class="offv">8</span>级</span>
+    <span class="hint">选「下层第几层第几间」和「上层第几间」，就在这两间之间生成一段楼梯：从下层地面升到上层地面；梯宽与级数可调；朝向只能左右（房间纵深只有几十像素，沿纵深爬会变成梯子）；位置可贴后墙/居中/贴前沿。梯顶会从上层楼板的洞口穿出，其余被楼板压住，看着才像从楼下爬上来。</span>
+  </div>
+  <div class="layer-grid" id="stairGrid"></div>
+</div>
+
+<div class="panel" id="doorPanel">
+  <div class="panel-head">
+    <strong>门 · 指定哪道墙开门</strong>
+    <span class="hint">默认「内墙开门、最外侧两道墙不开」。下面每层一排按钮，按从左到右的第几道墙排（最左是左外墙、最右是右外墙），点一下就能开关这道墙上的门 —— 给最外墙开门就是通往室外的入口。</span>
+  </div>
+  <div class="layer-grid" id="doorGrid"></div>
+</div>
+
+<div class="panel" id="flatPanel" style="display:none">
+  <div class="panel-head">
+    <strong>逐层设置</strong>
+    <span class="bulk">批量房间数 <input id="bulkCount" type="number" min="0" max="10" value="3"></span>
+    <span class="bulk">批量偏移 <input id="bulkOffset" type="number" min="-800" max="800" step="16" value="0">px</span>
+    <button id="btnApplyAll">应用到全部层</button>
+    <span style="color:#8b93a0">偏移为每层整体左右平移，可为负数</span>
+  </div>
+  <div class="layer-grid" id="layerGrid"></div>
+</div>
+
+<div class="diorama-wrap on" id="dioramaWrap"><div class="diorama-inner" id="diorama"></div></div>
+
+<div class="stage-wrap off" id="stageWrap"><div class="stage-scale" id="stageScale"><div class="stage" id="stage"><div class="grid" id="grid"></div></div></div></div>
+
+<div class="legend">
+  <span class="ok">✓ 2.5D 单房拼接：逐层房间数 / 纵向拉伸可独立配置</span>
+  <span>墙厚 / 地板厚都可调：墙厚的顶面被上层楼板压住，所以只在前端面露出一道端面来表现厚度；地板厚就是楼层之间那条板的厚度</span>
+  <span>z=1 前端剖面上的面（墙端面、板剖面）统一最后画，墙从上到下是一根完整竖条，不会被楼板切成两截</span>
+  <span>单间宽度：可单独指定某一层某一间（「跟随默认宽」交还给总滑杆）；层里「各间宽」可一次改一整层</span>
+  <span>门可以逐层逐道墙开关：内墙默认开、最外两道墙默认关；给最外墙开门就是通往室外的入口</span>
+  <span>洞口用 clipPath 独立裁剪：板的切口与梯顶只在洞口内绘制，墙不会糊进洞里</span>
+  <span>最左最右外墙不开门；顶板+楼板上下等宽，层与层边对边严丝合缝</span>
+  <span>每个房间都自带顶层；单间宽度可单独横向拉伸</span>
+  <span>楼梯一人宽（默认 30px 可调），级数可调（层高 ÷ 级数 = 踏面高）：朝向可右/左，位置可贴后墙/居中/贴前沿；梯顶贴墙根、从上层楼板洞口穿出，其余被楼板压住，墙与楼梯按 x 排序保证遮挡正确</span>
+  <span>支持 10 层 × 10 间，缩放 25%～150%</span>
+</div>
+
+<script>
+const MAX_LAYERS=10, W=560, H=300, SIDE=96;
+const IMG={
+  both:'art-source/box/box-guide-3d.svg',
+  left:'art-source/box/box-guide-3d-L.svg',
+  right:'art-source/box/box-guide-3d-R.svg',
+  none:'art-source/box/box-guide-3d-LR.svg'
+};
+const cfg=Array.from({length:MAX_LAYERS},()=>({count:3,offset:0,stretch:1,widths:[],wset:[],doors:null}));
+/** 该层每间房的实际宽度
+ *  wset[i]=false 表示这间「跟随默认宽」，默认宽滑杆一动它就跟着变；
+ *  wset[i]=true  表示这间被单独指定过，只有「跟随默认宽」按钮能交还控制权。
+ *  （以前只判断 arr[i]>0，第一次渲染就把默认宽写死进数组，之后滑杆再也改不动了。） */
+function widthsOf(r,defW){
+  const n=Math.max(0,Math.min(10,cfg[r].count));
+  const arr=cfg[r].widths, set=cfg[r].wset;
+  while(arr.length<n){arr.push(defW);set.push(false);}
+  arr.length=n; set.length=n;
+  for(let i=0;i<n;i++){ if(set[i]!==true){ arr[i]=defW; } else if(!(arr[i]>0)){ arr[i]=defW; set[i]=false; } }
+  return arr;
+}
+/** 该层第 i 间是否为「单独指定宽度」 */
+function isWidthPinned(r,i){ return cfg[r].wset[i]===true; }
+/** 该层每道墙是否开门：长度 = 房间数+1，从左到右；默认内墙开、最外两道墙不开 */
+function doorsOf(r){
+  const n=Math.max(0,Math.min(10,cfg[r].count));
+  const d=cfg[r].doors;
+  const out=[];
+  for(let c=0;c<=n;c++){
+    const def=(c>0&&c<n);
+    out.push(d&&typeof d[c]==='boolean'?d[c]:def);
+  }
+  return out;
+}
+function setDoor(r,c,v){
+  const arr=doorsOf(r);
+  if(!cfg[r].doors) cfg[r].doors=[];
+  arr[c]=!!v;
+  cfg[r].doors=arr;
+}
+
+const el={
+  viewMode:document.getElementById('viewMode'),
+  layers:document.getElementById('layers'),
+  stepx:document.getElementById('stepx'), stepy:document.getElementById('stepy'),
+  zoom:document.getElementById('zoom'), zoomv:document.getElementById('zoomv'),
+  stageWrap:document.getElementById('stageWrap'), stageScale:document.getElementById('stageScale'),
+  stage:document.getElementById('stage'), grid:document.getElementById('grid'),
+  dioramaWrap:document.getElementById('dioramaWrap'), diorama:document.getElementById('diorama'),
+  dRoomW:document.getElementById('dRoomW'), dRoomWv:document.getElementById('dRoomWv'),
+  dWall:document.getElementById('dWall'), dWallv:document.getElementById('dWallv'),
+  dWallT:document.getElementById('dWallT'), dWallTv:document.getElementById('dWallTv'),
+  dPlate:document.getElementById('dPlate'), dPlatev:document.getElementById('dPlatev'),
+  dLayerGrid:document.getElementById('dLayerGrid'),
+  dioramaPanel:document.getElementById('dioramaPanel'), flatPanel:document.getElementById('flatPanel'),
+  btnGrid:document.getElementById('btnGrid'), btnReset:document.getElementById('btnReset'), btnFit:document.getElementById('btnFit'),
+  layerGrid:document.getElementById('layerGrid'),
+  bulkCount:document.getElementById('bulkCount'), bulkOffset:document.getElementById('bulkOffset'),
+  btnApplyAll:document.getElementById('btnApplyAll'),
+  stairGrid:document.getElementById('stairGrid'), btnAddStair:document.getElementById('btnAddStair'),
+  dStairW:document.getElementById('dStairW'), dStairWv:document.getElementById('dStairWv'),
+  dStairN:document.getElementById('dStairN'), dStairNv:document.getElementById('dStairNv'),
+  doorGrid:document.getElementById('doorGrid'), doorPanel:document.getElementById('doorPanel'),
+  stairPanel:document.getElementById('stairPanel'),
+  wLayer:document.getElementById('wLayer'), wRoom:document.getElementById('wRoom'),
+  wVal:document.getElementById('wVal'), wValv:document.getElementById('wValv'), wClear:document.getElementById('wClear')
+};
+let lastBase={w:W,h:H};
+let dioramaSize={w:1,h:1};
+let autoFitted=false;
+for(let i=1;i<=MAX_LAYERS;i++){const o=document.createElement('option');o.value=i;o.textContent=i+' 层';el.layers.appendChild(o);}
+el.layers.value=3;
+
+function makeLayerRow(r){
+  const row=document.createElement('div'); row.className='layer-row';
+  row.innerHTML='<span class="lname">第 '+(r+1)+' 层</span>'+
+    '<label>房间数 <input class="cnt" type="number" min="0" max="10" value="'+cfg[r].count+'"></label>'+
+    '<label>纵向拉伸 <input class="st" type="range" min="50" max="200" step="5" value="'+Math.round(cfg[r].stretch*100)+'"><span class="stv">'+Math.round(cfg[r].stretch*100)+'%</span></label>'+
+    '<label>偏移 <input class="off" type="range" min="-800" max="800" step="16" value="'+cfg[r].offset+'"><span class="offv">'+cfg[r].offset+'</span>px</label>'+
+    '<span class="wrow"></span>';
+  const cnt=row.querySelector('.cnt'), st=row.querySelector('.st'), stv=row.querySelector('.stv'),
+        off=row.querySelector('.off'), offv=row.querySelector('.offv'), wrow=row.querySelector('.wrow');
+
+  function renderWidths(){
+    const defW=Math.max(80,Math.min(360,+el.dRoomW.value||170));
+    const arr=widthsOf(r,defW);
+    wrow.innerHTML='<span class="wlbl">各间宽</span>'+arr.map((w,i)=>
+      '<input class="w" data-i="'+i+'" type="number" min="60" max="400" step="4" value="'+w+
+      '" title="第 '+(i+1)+' 间（改了就是单独指定，不再跟随默认宽）" style="'+
+      (isWidthPinned(r,i)?'border-color:#c9a23c;background:#fdf8e8;font-weight:700':'')+'">').join('');
+    wrow.querySelectorAll('.w').forEach(inp=>{
+      inp.addEventListener('input',()=>{
+        const i=+inp.dataset.i;
+        cfg[r].widths[i]=Math.max(60,Math.min(400,+inp.value||170));
+        cfg[r].wset[i]=true;
+        rebuildCurrent();
+      });
+    });
+  }
+  cnt.addEventListener('input',()=>{
+    cfg[r].count=Math.max(0,Math.min(10,+cnt.value||0));
+    renderWidths();
+    renderDoorPanel(); syncWidthPicker(); renderStairPanel();
+    rebuildCurrent();
+  });
+  st.addEventListener('input',()=>{cfg[r].stretch=Math.max(0.5,Math.min(2,+st.value/100));stv.textContent=st.value+'%';rebuildCurrent();});
+  off.addEventListener('input',()=>{cfg[r].offset=+off.value;offv.textContent=cfg[r].offset;rebuildCurrent();});
+  renderWidths();
+  return row;
+}
+/** 全局房间宽滑块改动时，把所有「跟随默认宽」的房间同步过去 */
+function syncDefaultWidth(){
+  const defW=Math.max(80,Math.min(360,+el.dRoomW.value||170));
+  for(let r=0;r<MAX_LAYERS;r++){
+    const arr=cfg[r].widths, set=cfg[r].wset;
+    for(let i=0;i<arr.length;i++) if(set[i]!==true) arr[i]=defW;
+  }
+}
+/* ============ 楼梯：连「下层某间」↔「上层某间」 ============ */
+let stairs=[];
+function roomCount(r){ if(r<0||r>=+el.layers.value) return 0; return Math.max(0,Math.min(10,cfg[r].count|0)); }
+function makeStairRow(st,idx){
+  const row=document.createElement('div'); row.className='stair-row';
+  const nLo=roomCount(st.r), nUp=(st.r+1<MAX_LAYERS?roomCount(st.r+1):0);
+  let loOpt='', upOpt='', layerOpt='';
+  for(let k=0;k<MAX_LAYERS;k++) layerOpt+='<option value="'+k+'"'+(k===st.r?' selected':'')+'>第 '+(k+1)+' 层</option>';
+  for(let i=0;i<Math.max(1,nLo);i++) loOpt+='<option value="'+i+'"'+(i===st.i?' selected':'')+'>第 '+(i+1)+' 间</option>';
+  for(let j=0;j<Math.max(1,nUp);j++) upOpt+='<option value="'+j+'"'+(j===st.j?' selected':'')+'>第 '+(j+1)+' 间</option>';
+  const posSel=[['in','靠内（贴后墙）'],['mid','居中'],['out','靠外（贴前沿）']].map(a=>
+    '<option value="'+a[0]+'"'+(a[0]===(st.pos||'out')?' selected':'')+'>'+a[1]+'</option>').join('');
+  const dirSel=[['auto','自动（朝目标房）'],['R','向右爬 ↗'],['L','向左爬 ↖']].map(a=>
+    '<option value="'+a[0]+'"'+(a[0]===(st.dir||'auto')?' selected':'')+'>'+a[1]+'</option>').join('');
+  row.innerHTML='<span class="sname">楼梯 '+(idx+1)+'</span>'+
+    '<label>从 <select class="lo">'+layerOpt+'</select></label>'+
+    '<label>第 <select class="i">'+loOpt+'</select></label>'+
+    '<label>→ 到 第 '+(st.r+2)+' 层</label>'+
+    '<label>第 <select class="j">'+upOpt+'</select></label>'+
+    '<label>朝向 <select class="dir">'+dirSel+'</select></label>'+
+    '<label>位置 <select class="pos">'+posSel+'</select></label>'+
+    (nLo<=0?'<span class="warn">下层没有房间</span>':'')+
+    (nUp<=0?'<span class="warn">上层没有房间</span>':'')+
+    '<button class="del">删除</button>';
+  const q=(c)=>row.querySelector('.'+c);
+  q('lo').addEventListener('change',()=>{
+    st.r=+q('lo').value;
+    st.i=Math.min(st.i,Math.max(0,roomCount(st.r)-1));
+    st.j=Math.min(st.j,Math.max(0,roomCount(st.r+1)-1));
+    renderStairPanel(); rebuildCurrent();
+  });
+  q('i').addEventListener('change',()=>{st.i=+q('i').value;rebuildCurrent();});
+  q('j').addEventListener('change',()=>{st.j=+q('j').value;rebuildCurrent();});
+  q('pos').addEventListener('change',()=>{st.pos=q('pos').value;rebuildCurrent();});
+  q('dir').addEventListener('change',()=>{st.dir=q('dir').value;rebuildCurrent();});
+  q('del').addEventListener('click',()=>{stairs.splice(idx,1);renderStairPanel();rebuildCurrent();});
+  return row;
+}
+function renderStairPanel(){
+  if(!el.stairGrid) return;
+  el.stairGrid.innerHTML='';
+  if(!stairs.length){
+    const d=document.createElement('div'); d.className='stair-row';
+    d.innerHTML='<span class="hint">还没有楼梯。点「＋ 加一段楼梯」，选下层第几间、上层第几间即可。</span>';
+    el.stairGrid.appendChild(d);
+    return;
+  }
+  stairs.forEach((st,idx)=>el.stairGrid.appendChild(makeStairRow(st,idx)));
+}
+function addStair(){
+  let r=0;
+  for(let k=0;k<MAX_LAYERS-1;k++){ if(roomCount(k)>0&&roomCount(k+1)>0){ r=k; break; } }
+  stairs.push({r:r,i:0,j:0,pos:'out',dir:'auto'});
+  renderStairPanel(); rebuildCurrent();
+}
+function renderLayerPanel(){
+  const rows=+el.layers.value; el.layerGrid.innerHTML=''; el.dLayerGrid.innerHTML='';
+  for(let r=0;r<rows;r++){
+    el.layerGrid.appendChild(makeLayerRow(r));
+    el.dLayerGrid.appendChild(makeLayerRow(r));
+  }
+  renderStairPanel();
+  renderDoorPanel();
+  syncWidthPicker();
+}
+
+/* ---------- 门：逐层、逐道墙单独开关 ---------- */
+function renderDoorPanel(){
+  if(!el.doorGrid) return;
+  const rows=+el.layers.value;
+  el.doorGrid.innerHTML='';
+  for(let r=0;r<rows;r++){
+    const n=Math.max(0,Math.min(10,cfg[r].count|0));
+    if(!n) continue;
+    const dr=doorsOf(r);
+    const row=document.createElement('div'); row.className='door-row';
+    let btns='';
+    for(let c=0;c<=n;c++){
+      const isEdge=(c===0||c===n);
+      const label=(c===0?'左外墙':(c===n?'右外墙':'墙'+(c+1)));
+      btns+='<button class="wallbtn'+(dr[c]?' on':'')+(isEdge?' edge':'')+'" data-c="'+c+
+        '" title="第 '+c+' 道墙（'+(c===0?'最左端':c===n?'最右端':'从左数第 '+(c+1)+' 道')+'）">'+
+        label+(dr[c]?' · 有门':' · 无门')+'</button>';
+    }
+    row.innerHTML='<span class="dname">第 '+(r+1)+' 层</span>'+btns+
+      '<button class="wallbtn" data-all="1">全部有门</button><button class="wallbtn" data-all="0">全部无门</button>';
+    row.querySelectorAll('[data-c]').forEach(b=>{
+      b.addEventListener('click',()=>{
+        const c=+b.dataset.c;
+        setDoor(r,c,!doorsOf(r)[c]);
+        renderDoorPanel(); rebuildCurrent();
+      });
+    });
+    row.querySelectorAll('[data-all]').forEach(b=>{
+      b.addEventListener('click',()=>{
+        const v=b.dataset.all==='1';
+        const arr=doorsOf(r).map(()=>v);
+        cfg[r].doors=arr;
+        renderDoorPanel(); rebuildCurrent();
+      });
+    });
+    el.doorGrid.appendChild(row);
+  }
+  if(!el.doorGrid.children.length){
+    const d=document.createElement('div'); d.className='door-row';
+    d.innerHTML='<span class="hint">每层至少要有 1 间房，才会出现这道墙上的门开关。</span>';
+    el.doorGrid.appendChild(d);
+  }
+}
+
+/* ---------- 单间宽度：选层、选间、拖一下 ---------- */
+function syncWidthPicker(){
+  if(!el.wLayer||!el.wRoom) return;
+  const rows=+el.layers.value;
+  const keepL=+el.wLayer.value||0, keepR=+el.wRoom.value||0;
+  el.wLayer.innerHTML='';
+  for(let r=0;r<rows;r++){
+    if(!(cfg[r].count>0)) continue;
+    const o=document.createElement('option'); o.value=r; o.textContent=(r+1); el.wLayer.appendChild(o);
+  }
+  if(!el.wLayer.options.length){
+    el.wRoom.innerHTML=''; el.wVal.disabled=true; return;
+  }
+  el.wLayer.value=Math.min(keepL,rows-1);
+  if(el.wLayer.value==='') el.wLayer.selectedIndex=0;
+  const r=+el.wLayer.value;
+  const n=Math.max(0,Math.min(10,cfg[r].count|0));
+  el.wRoom.innerHTML='';
+  for(let i=0;i<n;i++){
+    const o=document.createElement('option'); o.value=i; o.textContent=(i+1); el.wRoom.appendChild(o);
+  }
+  el.wRoom.value=Math.min(keepR,Math.max(0,n-1));
+  el.wVal.disabled=false;
+  const w=widthsOf(r,Math.max(80,Math.min(360,+el.dRoomW.value||170)))[+el.wRoom.value]||170;
+  el.wVal.value=w; el.wValv.textContent=w;
+}
+
+function rebuildCurrent(){
+  if(el.viewMode.value==='diorama') buildDiorama(); else buildFlat();
+}
+function imgForRow(cols,c){
+  if(cols<=0||cols===1) return IMG.none;
+  if(c===0) return IMG.left;
+  if(c===cols-1) return IMG.right;
+  return IMG.both;
+}
+function buildFlat(){
+  const rows=+el.layers.value, sx=+el.stepx.value, sy=+el.stepy.value;
+  let minLeft=Infinity,maxRight=-Infinity;
+  for(let r=0;r<rows;r++){
+    const n=cfg[r].count, off=cfg[r].offset;
+    if(n<=0) continue;
+    minLeft=Math.min(minLeft,off);
+    maxRight=Math.max(maxRight,off+(n-1)*sx+W);
+  }
+  if(minLeft===Infinity){minLeft=0;maxRight=W;}
+  const shift=-minLeft, baseW=maxRight-minLeft, baseH=H+(rows-1)*sy;
+  lastBase={w:baseW,h:baseH};
+  const z=(+el.zoom.value)/100;
+  el.zoomv.textContent=el.zoom.value+'%';
+  el.stage.style.width=baseW+'px'; el.stage.style.height=baseH+'px';
+  el.stage.style.transform='scale('+z+')';
+  el.stageScale.style.width=(baseW*z)+'px'; el.stageScale.style.height=(baseH*z)+'px';
+  [...el.stage.children].forEach(c=>{if(c!==el.grid)c.remove();});
+  for(let r=0;r<rows;r++) for(let c=0;c<cfg[r].count;c++){
+    const d=document.createElement('div'); d.className='room';
+    d.style.left=(cfg[r].offset+shift+c*sx)+'px'; d.style.top=(r*sy)+'px';
+    d.innerHTML='<img src="'+imgForRow(cfg[r].count,c)+'" alt="">';
+    el.stage.appendChild(d);
+  }
+  el.grid.innerHTML='';
+  for(let r=0;r<rows;r++){
+    const n=cfg[r].count, base=cfg[r].offset+shift;
+    for(let c=0;c<n;c++){
+      const v=document.createElement('div'); v.className='vl'; v.style.left=(base+c*sx+SIDE/2)+'px'; el.grid.appendChild(v);
+    }
+    const hline=document.createElement('div'); hline.className='hl'; hline.style.top=(r*sy+H-6)+'px'; el.grid.appendChild(hline);
+  }
+}
+
+/* ===== 2.5D 箱体拼接 v4.3
+   核心：顶板、楼板、左右侧墙、门，全部共用同一条 45° 斜边（边长 = 纵深 d）。
+   于是天花板顺着墙斜、墙脚顺着楼板斜、门也贴着这道斜墙，全部严丝合缝；
+   每层楼板 = 下一层顶板（同一个梯形），所以层与层边对边，完全对齐。
+   ===== */
+/* =========================================================================
+   v4.4 几何内核：一次投影，四面共边
+   -------------------------------------------------------------------------
+   屏幕坐标（SVG，y 向下）。每个房间 = 标准斜投影箱体：
+
+       proj(x, y, z) = ( ox + x - z*d ,  oy - y + z*d )
+
+     x —— 沿后墙向右（房间宽）
+     y —— 向上（房间高）
+     z —— 向观察者（0 = 后墙所在平面，1 = 最前沿）
+
+   因为「近处向左下」，所有水平面（地板 / 天花板）的投影都必然是同一朝向的
+   45° 平行四边形，所有 x=常数 的竖直面（左右侧墙）都必然是「左右两条竖边 +
+   上下两条 45° 斜边」的斜条。这就是天花板一定接得上墙、门口一定与墙平行的
+   根本原因 —— 不是靠调数字，而是靠同一个投影函数。
+
+   一个房间的六个面全部由同一组角点算出，绝不手写坐标：
+
+     后墙   z=0 平面 : (0,0,0) (w,0,0) (w,bh,0) (0,bh,0)
+     天花板 y=bh 平面: (0,bh,0)(w,bh,0)(w,bh,1)(0,bh,1)
+     地板   y=0  平面: (0,0,0) (w,0,0) (w,0,1) (0,0,1)
+     侧墙   x=0 / x=w: (x,0,0) (x,bh,0) (x,bh,1) (x,0,1)
+
+     天花板的后沿   ≡ 后墙顶边
+     天花板的左右斜边 ≡ 左右侧墙的顶边
+     地板的左右斜边   ≡ 左右侧墙的底边
+   四面共享同一条边，天然闭合，不可能出现空洞或反向。
+
+   层与层：第 r 层的地板（y=bh）与第 r+1 层的天花板（y=0）在屏幕上是**同一个**
+   平行四边形，所以「每间房自带顶层」与「层与层边对边紧贴」是同一件事。
+   ========================================================================= */
+function buildDiorama(){
+  const rowsIn=Math.max(1,Math.min(10,+el.layers.value||1));
+  const defW  =Math.max(80,Math.min(360,+el.dRoomW.value||170));
+  const d     =Math.max(18,Math.min(96,+el.dWall.value||44));  // 纵深：45° 斜边在屏幕上的长度
+  const TP    =Math.max(6,Math.min(44,+((el.dPlate&&el.dPlate.value)||18)));   // 板厚（地板厚）：独立可调
+  const WT    =Math.max(0,Math.min(48,+((el.dWallT&&el.dWallT.value)||22)));   // 墙厚：墙体沿 x 的厚度
+  const BH    =150;                                            // 层基准高
+  const M     =16;                                             // 画布留白
+
+  /* ---------- 1. 收集非空层 ---------- */
+  const L=[]; let sumH=0;
+  for(let r=0;r<rowsIn;r++){
+    const n=Math.max(0,Math.min(10,cfg[r].count|0));
+    if(n<=0) continue;
+    const ws=widthsOf(r,defW).slice();
+    const bh=Math.round(BH*cfg[r].stretch);
+    L.push({n,ws,bh,total:ws.reduce((a,b)=>a+b,0),off:cfg[r].offset,oy:0,userR:r});
+    sumH+=bh;
+  }
+  const nL=L.length;
+
+  /* ---------- 2. 自顶向下定每层地板的后沿线 ---------- */
+  let acc=0;
+  for(let r=nL-1;r>=0;r--){ L[r].oy=acc+L[r].bh; acc+=L[r].bh; }
+
+  /* ---------- 3. 关键：层间只画「一块」板 ----------
+     一块板在屏幕上的位置只由「高度」决定：第 r 层的天花板和第 r+1 层的楼板
+     是同一个高度、同一个平行四边形。
+     以前两边各画一块，一旦两层左右偏移不同，两块板就水平错开、上下各露一条
+     厚度带，看起来就是「顶板和地板差了这几点厚度」。
+     现在：板归下面那层所有，跨度取「本层 ∪ 下层」的并集，只画一次。 */
+  for(let r=0;r<nL;r++){
+    const g=L[r], lo=(r>0?L[r-1]:null);
+    g.p0 = lo ? Math.min(g.off, lo.off) : g.off;
+    g.p1 = lo ? Math.max(g.off+g.total, lo.off+lo.total) : g.off+g.total;
+  }
+
+  /* ---------- 3.5 楼梯几何（必须早于画板，板要按它挖洞） ----------
+     楼梯用「爬升轴 u / 梯宽轴 w」两个参数描述：
+       朝向   爬升轴     u 增大 = 往哪爬
+       向右   x        x 增加
+       向左   x        x 减小
+       （沿纵深 z 爬的两向已停用：房间纵深只有几十像素、层高却有 150，
+         这么爬等于竖梯子，UI 里不再提供。）
+     梯宽 = 一个人：屏幕上 STAIR_W 像素（默认 30，可调），不再占满整个房间纵深。
+     ★ 洞口只要盖住梯顶那半截就行；楼梯画在楼板之后，不会被板的厚度带挡住。 */
+  const STAIR_W=Math.max(22,Math.min(64,+((el.dStairW&&el.dStairW.value)||30)));  // 梯宽（屏幕像素）默认 30 ≈ 一个人
+  const STAIR_N=Math.max(4,Math.min(16,+((el.dStairN&&el.dStairN.value)||8)));    // 级数：梯高 ÷ 级数 = 踏面高
+  const byUser={};
+  for(const g of L) byUser[g.userR]=g;
+  const SG=[];
+  const holes={};
+  for(const st of stairs){
+    const gL=byUser[st.r], gU=byUser[st.r+1];
+    if(!gL||!gU) continue;
+    const i=Math.max(0,Math.min(st.i|0,gL.n-1));
+    const wRoom=gL.ws[i];
+    if(!(wRoom>0)) continue;
+    let x0=0; for(let k=0;k<i;k++) x0+=gL.ws[k];
+    const bh=gL.bh, PAD=8;
+
+    // 朝向
+    let axis='x', du=1;
+    const dir=st.dir||'auto';
+    if(dir==='L'){ axis='x'; du=-1; }
+    else if(dir==='R'){ axis='x'; du=1; }
+    else if(dir==='B'){ axis='z'; du=-1; }
+    else if(dir==='F'){ axis='z'; du=1; }
+    else { axis='x'; du = (st.j<i ? -1 : 1); }
+
+    // 爬升长度：坡度取 0.78（约 52°），房间够宽就再拉长，最多占满房宽
+    // 梯顶就贴着侧墙根（只留 PAD 的缝），不额外让位：
+    // 之前让位是为了躲侧墙的投影带，代价是整条梯子被推得撞上另一头的门，
+    // 现在改成「墙和楼梯按 x 排序画」，贴墙也不会被吞。
+    // 梯子两端各让出「墙体内侧厚度 + 3px」：墙现在是有厚度的，不能让梯脚插进墙里。
+    // 房间左/右边界若是箱体最外沿，墙厚全在房间这一侧；若是共用墙，则一半在房间这一侧。
+    const isLEdge=(x0<0.001), isREdge=(Math.abs(x0+wRoom-gL.total)<0.001);
+    const lPad=(isLEdge?WT:WT/2)+3, rPad=(isREdge?WT:WT/2)+3;
+    const axisMax = axis==='x' ? Math.max(40,wRoom-lPad-rPad) : Math.max(28,Math.round(d*0.94));
+    const run = Math.min(axisMax, Math.max(48, Math.round(bh*0.78)));
+    // 梯高（级数）：级数越多，每级踏面越矮。
+    const N = STAIR_N, sw = run/N, sh = bh/N;
+
+    // 梯宽 / 位置（位置只沿「朝向的垂直方向」摆）
+    const pos = (st.pos==='in'||st.pos==='mid'||st.pos==='out') ? st.pos : 'out';
+    let wid, perp0;
+    if(axis==='x'){
+      wid = Math.min(0.88, STAIR_W/d);            // z 方向，单位是纵深比例
+      perp0 = pos==='in' ? 0.05 : (pos==='mid' ? (1-wid)/2 : 1-wid-0.05);
+    }else{
+      wid = Math.min(wRoom-2*PAD, STAIR_W);       // x 方向，单位是像素
+      perp0 = pos==='in' ? x0+PAD : (pos==='mid' ? x0+(wRoom-wid)/2 : x0+wRoom-PAD-wid);
+    }
+
+    // 低端原点：让高端顶到墙根（沿 x）/ 顶到房间外沿（沿 z）
+    let ux0, uz0;
+    if(axis==='x'){ ux0 = du>0 ? x0+wRoom-rPad-run : x0+lPad+run; uz0 = perp0; }
+    else          { uz0 = du>0 ? 1-run/d-0.03 : 0.03+run/d;     ux0 = perp0; }
+
+    // 平面点 → 屏幕点。u=爬升距离，w=梯宽方向 0..wid
+    const P3=(u,w,y)=> axis==='x'
+      ? pj(gL, ux0 + du*u, y, uz0 + w)
+      : pj(gL, ux0 + w, y, uz0 + du*(u/d));
+
+    // 洞口 = 楼梯接近楼板的那一段平面占地（HOLE_K ≈ 半条梯）。
+    // 开满整条梯子会变成一大片黑；只开梯顶这一截，看起来就是「梯子从楼板上破了个口」。
+    const HOLE_K=0.42;
+    let hx0,hx1,hz0,hz1;
+    if(axis==='x'){
+      const ua=ux0+du*run*(1-HOLE_K), ub=ux0+du*run;
+      hx0=gL.off+Math.min(ua,ub); hx1=gL.off+Math.max(ua,ub);
+      hz0=uz0; hz1=uz0+wid;
+    }else{
+      const za=uz0, zb=uz0+du*(run/d);
+      hz0=Math.min(za,zb); hz1=Math.max(za,zb);
+      hx0=gL.off+ux0; hx1=gL.off+ux0+wid;
+    }
+
+    // 洞口在板上的实际范围（要按板的跨度夹一下），同时记到楼梯上，
+    // 最后「洞口内容」补画时要靠它做裁剪。
+    const ha=Math.max(hx0,gU.p0), hb=Math.min(hx1,gU.p0+gU.total);
+    SG.push({gL,gU,i,axis,du,run,N,sw,sh,bh,ux0,uz0,wid,P3,dir,xa:hx0,
+             hole:(hb>ha?{g:gU,a:ha,b:hb,z0:hz0,z1:hz1}:null)});
+    (holes[gU.userR]=holes[gU.userR]||[]).push({x0:hx0,x1:hx1,z0:hz0,z1:hz1});
+  }
+
+  /* ---------- 4. 画布尺寸 ---------- */
+  if(!nL){
+    const w=340,h=200;
+    dioramaSize={w:w,h:h};
+    el.diorama.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+
+      '<rect width="'+w+'" height="'+h+'" fill="#dfe4ea"/>'+
+      '<text x="'+(w/2)+'" y="'+(h/2)+'" text-anchor="middle" font-size="14" fill="#7a8794">每层房间数至少填 1</text></svg>';
+    el.diorama.style.transform='none';
+    el.diorama.style.width=w+'px'; el.diorama.style.height=h+'px';
+    el.dioramaWrap.style.width='100%'; el.dioramaWrap.style.height='';
+    return;
+  }
+  const topL=L[nL-1];
+  let minX=Infinity,maxX=-Infinity;
+  for(const g of L){ minX=Math.min(minX,g.p0-d); maxX=Math.max(maxX,g.p1); }
+  minX=Math.min(minX, topL.off-d);
+  maxX=Math.max(maxX, topL.off+topL.total);
+  const totalW=Math.round(maxX-minX+2*M);
+  const totalH=Math.round(sumH+d+TP+2*M);
+  const shift=M-minX;
+  dioramaSize={w:totalW,h:totalH};
+
+  /* ---------- 5. 投影 + 画笔 ---------- */
+  const pj=(g,x,y,z)=>[shift+g.off+x-z*d, M+g.oy-y+z*d];   // 唯一的几何真源
+  const R=(v)=>Math.round(v);
+  const P=(pts,fill,stroke,sw)=>
+    '<polygon points="'+pts.map(p=>R(p[0])+','+R(p[1])).join(' ')+
+    '" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linejoin="round"/>';
+  const PH=(outer,inners,fill,stroke,sw)=>{
+    const seg=(pts)=>'M'+pts.map(p=>R(p[0])+' '+R(p[1])).join('L')+'Z';
+    return '<path d="'+seg(outer)+inners.map(q=>seg(q)).join('')+'" fill-rule="evenodd" fill="'+fill+
+      '" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linejoin="round"/>';
+  };
+  const LN=(a,b,stroke,sw,op)=>
+    '<line x1="'+R(a[0])+'" y1="'+R(a[1])+'" x2="'+R(b[0])+'" y2="'+R(b[1])+
+    '" stroke="'+stroke+'" stroke-width="'+sw+'" opacity="'+(op==null?1:op)+'"/>';
+
+  const C_BACK='#c9a878', C_BACKLN='#a9895c', C_BACKEG='#8a6238';
+  const C_CEIL='#d2a465', C_CEILEG='#6e4a22';
+  const C_SLAB='#b9814a';
+  const C_SEAM='#a8763c', C_WALLEG='#3a2818';
+  const C_WALL='#6b4a28', C_WALL0='#5e3f21';
+  const C_DOOR='#231708', C_DOOREG='#c9a23c', C_LINTEL='#c9a23c', C_LINTELEG='#8a6a1e';
+  const C_STEP='#dcb377', C_STEPEG='#8a6238', C_STAIRSIDE='#b4844a', C_STAIREND='#8a5c30';
+  const C_STAIRRISE='#c79b63', C_WALLEND='#7d5a34';
+  const C_HOLEFAR='#b0813f', C_HOLELEFT='#96682f';   // 洞口两条切口面：同一种料、比板面暗一档
+
+  /* 前端剖面（z=1 这个切面）上的所有面都最后画。
+     墙的端面、板的剖面条都在 z=1 —— 它们是离观察者最近的一层，
+     但板是按「层」画的、墙是按「层」画的，跨层时板会晚于下层的墙，
+     端面就会被板上沿切掉一条。统一收到 ENDF，等全部楼层画完再一次性铺上去。 */
+  const ENDF=[];
+  /* 板右端面的「底色层」：它必须画在所有墙之前。
+     板右端在 x=total，和最右墙的外表面是同一个平面；层间那块板的厚度又是往「下」长的
+     （吊在下一层房间的顶棚下沿），所以它和下层墙面的上沿必然重叠。
+     放在墙之后画 → 墙被糊出一条浅色斜带（v5.4 修的就是这个）；
+     干脆不画 → 最底下那块地基板的右下角就缺一个口子（用户这次指的就是这个）。
+     正解：先画，让墙去盖它 —— 被盖住的部分本来就该看不见，露出来的（地基那圈）正好补上缺口。 */
+  const PRE=[];
+
+  let s='<svg xmlns="http://www.w3.org/2000/svg" width="'+totalW+'" height="'+totalH+
+        '" viewBox="0 0 '+totalW+' '+totalH+'">';
+  s+='<rect width="'+totalW+'" height="'+totalH+'" fill="#dfe4ea"/>';
+
+  /* 一块板：顶面 + 前沿厚度 + 右端厚度。三个面合起来才是一块有厚度的板。 */
+  const slab=(g,yTop,holes)=>{
+    const t0=pj(g,0,yTop,0), t1=pj(g,g.total,yTop,0),
+          t2=pj(g,g.total,yTop,1), t3=pj(g,0,yTop,1);
+    // 顶面：如果有楼梯要上来，就用 evenodd 路径在板面上挖掉洞口
+    const hr=(holes||[]).map(h=>{
+      const a=Math.max(h.x0,g.off), b=Math.min(h.x1,g.off+g.total);
+      if(b<=a) return null;
+      return {a:a,b:b,z0:h.z0,z1:h.z1};
+    }).filter(Boolean);
+    const hl=hr.map(h=>[pj(g,h.a-g.off,yTop,h.z0),pj(g,h.b-g.off,yTop,h.z0),
+                        pj(g,h.b-g.off,yTop,h.z1),pj(g,h.a-g.off,yTop,h.z1)]);
+    if(hl.length) s+=PH([t0,t1,t2,t3],hl,C_CEIL,C_CEILEG,2);
+    else          s+=P([t0,t1,t2,t3],C_CEIL,C_CEILEG,2);
+    const step=Math.max(18,Math.round(d*0.85));
+    for(let sx=step;sx<g.total;sx+=step){
+      // 板缝遇到洞口要断开，否则缝线会画到洞口里去（洞在板之后画，缝会压住楼梯）
+      const hit=hr.filter(h=>sx>h.a-g.off&&sx<h.b-g.off);
+      if(!hit.length){ s+=LN(pj(g,sx,yTop,0),pj(g,sx,yTop,1),C_SEAM,1,0.42); continue; }
+      let zA=0;
+      hit.sort((p,q)=>p.z0-q.z0).forEach(h=>{
+        if(h.z0>zA) s+=LN(pj(g,sx,yTop,zA),pj(g,sx,yTop,h.z0),C_SEAM,1,0.42);
+        zA=Math.max(zA,h.z1);
+      });
+      if(zA<1) s+=LN(pj(g,sx,yTop,zA),pj(g,sx,yTop,1),C_SEAM,1,0.42);
+    }
+    const f0=pj(g,0,yTop-TP,1), f1=pj(g,g.total,yTop-TP,1),
+          f2=pj(g,g.total,yTop,1), f3=pj(g,0,yTop,1);
+    s+=P([f0,f1,f2,f3],C_SLAB,C_CEILEG,1.8);                  // 前沿厚度（z=1，剖面）
+    /* 右端厚度（x=total，法线 +x 可见）：进 PRE，画在所有墙之前。
+       地基那块板的下方没有任何墙面，这一块就是盒子右下角（以及最顶层右肩）的封口。 */
+    const e0=pj(g,g.total,yTop-TP,0), e1=pj(g,g.total,yTop,0),
+          e2=pj(g,g.total,yTop,1), e3=pj(g,g.total,yTop-TP,1);
+    PRE.push(P([e0,e1,e2,e3],C_SLAB,C_WALLEG,1.6));
+  };
+  const plate=(p0,p1,oy,yTop,holes)=>slab({off:p0,total:p1-p0,oy:oy},yTop,holes);
+
+  /* ---------- 5.5 楼梯画笔（楼层循环里画一次，最后补画洞口时再用一次） ---------- */
+  const drawStair=(sg)=>{
+    const {run,du,N,sw,sh,bh,wid,P3}=sg;
+    // 踏板。最上面那一级（k=N-1）与上层地面共面、就落在洞口里，
+    // 所以不给它描边：一描边，洞口里就浮出一块「放在洞中的板」，看着像浅托盘。
+    for(let k=0;k<N;k++){
+      s+=P([P3(k*sw,0,(k+1)*sh),P3((k+1)*sw,0,(k+1)*sh),
+            P3((k+1)*sw,wid,(k+1)*sh),P3(k*sw,wid,(k+1)*sh)],C_STEP,
+            k===N-1?'none':C_STEPEG,1);
+    }
+    // 竖板（踏面立面）。向左爬时这些立面朝观察者一侧，不画就会漏背景、像一片片浮着；
+    // 向右爬时立面背对观察者，画了反而错，所以只补 du<0 这一侧。
+    if(du<0){
+      for(let k=1;k<N;k++){
+        s+=P([P3(k*sw,0,k*sh),P3(k*sw,wid,k*sh),
+              P3(k*sw,wid,(k+1)*sh),P3(k*sw,0,(k+1)*sh)],C_STAIRRISE,C_STEPEG,1);
+      }
+    }
+    // 高端立面（du=+1 时朝观察者，才画；du=-1 时画低端那一小块）
+    if(du>0) s+=P([P3(run,0,0),P3(run,0,bh),P3(run,wid,bh),P3(run,wid,0)],C_STAIRSIDE,C_WALLEG,1.4);
+    else     s+=P([P3(run,0,0),P3(run,0,sh),P3(run,wid,sh),P3(run,wid,0)],C_STAIRSIDE,C_WALLEG,1.4);
+    // 近侧锯齿剖面：在梯宽的外沿（w=wid），这块面朝观察者
+    const prof=[P3(0,wid,0)];
+    for(let k=0;k<N;k++){
+      prof.push(P3(k*sw,wid,(k+1)*sh));
+      prof.push(P3((k+1)*sw,wid,(k+1)*sh));
+    }
+    prof.push(P3(run,wid,0));
+    s+=P(prof,C_STAIRSIDE,C_WALLEG,1.8);
+  };
+  /* 洞口剖面：板被挖穿以后露出来的两条切口面 —— 板的厚度就靠这两条表达。
+     可见的只有远端（z=z0，法线 +z）和左端（x=a，法线 +x），另两面天然背对观察者。 */
+  const drawHoleSides=(h)=>{
+    const g=h.g, z0=h.z0, z1=h.z1;
+    s+=P([pj(g,h.a-g.off,0,z0),pj(g,h.b-g.off,0,z0),
+          pj(g,h.b-g.off,-TP,z0),pj(g,h.a-g.off,-TP,z0)],C_HOLEFAR,C_WALLEG,1);    // 远端切口
+    s+=P([pj(g,h.a-g.off,0,z1),pj(g,h.a-g.off,0,z0),
+          pj(g,h.a-g.off,-TP,z0),pj(g,h.a-g.off,-TP,z1)],C_HOLELEFT,C_WALLEG,1);   // 左端切口
+  };
+
+
+  /* ---------- 6. 从底层往上画 ---------- */
+  for(let r=0;r<nL;r++){
+    const g=L[r], bh=g.bh, up=L[r+1]||null;   // up = 上面那一层，楼梯就是要爬到它那儿
+    const DP=TP;                               // 井壁下陷深度 = 板厚（洞是「板被挖穿」）
+
+    /* ① 本层地面（= 下层天花板）：带洞的板 + 前沿厚度 + 右端厚度 */
+    plate(g.p0,g.p1,g.oy,0,holes[g.userR]);
+
+    /* ② 后墙（z=0）：在楼梯后面，先画 */
+    let px=0;
+    for(let c=0;c<g.n;c++){
+      const w=g.ws[c];
+      const tl=pj(g,px,bh,0), br=pj(g,px+w,0,0);
+      s+='<rect x="'+R(tl[0])+'" y="'+R(tl[1])+'" width="'+R(br[0]-tl[0])+'" height="'+R(br[1]-tl[1])+
+         '" fill="'+C_BACK+'" stroke="'+C_BACKEG+'" stroke-width="1.1"/>';
+      const cols=Math.max(2,Math.round(w/64));
+      for(let k=1;k<cols;k++){
+        const lx=tl[0]+k*w/cols;
+        s+=LN([lx,tl[1]+8],[lx,br[1]-2],C_BACKLN,1,0.42);
+      }
+      px+=w;
+    }
+
+    /* ③ 侧墙 + 门（x=常数平面）：左右竖边 + 上下两条 45° 斜边 */
+    const drawWall=(bx,withDoor)=>{
+      // 墙是有厚度的：可见面（朝观察者 +x 的那面）+ 顶面被上层楼板压住看不见，
+      // 所以厚度只能在「前端 z=1」这一头露出来 —— 那块竖条就是墙的端面。
+      // 三面墙的可见面各不相同：
+      //   最左外墙 → 内表面（朝 +x，在 x=WT）；最右外墙 → 外表面（朝 +x，在 x=total）；
+      //   共用墙   → 朝 +x 的那一面（在 bx+WT/2）。
+      // ★ 左外墙以前把可见面放在 x=0、厚度朝房间里长，结果端面被自己的墙面盖住，
+      //   整面墙看起来还是只有 d 宽。改成厚度留在 [0,WT]、可见面挪到 WT，三面墙才一样厚。
+      const isL=(bx<=0.001), isR=(bx>=g.total-0.001);
+      const xF = isL ? WT : (isR ? bx : bx+WT/2);      // 可见面
+      const xB = isL ? 0  : (isR ? bx-WT : bx-WT/2);   // 墙体另一侧
+      const a=pj(g,xF,0,0), b=pj(g,xF,bh,0), c=pj(g,xF,bh,1), e=pj(g,xF,0,1);
+      s+=P([a,b,c,e], isL?C_WALL0:C_WALL, C_WALLEG, 2.2);
+      if(WT>1){                                        // 墙端面：厚度的唯一可见处（压到最后画）
+        const q0=pj(g,Math.min(xB,xF),0,1), q1=pj(g,Math.max(xB,xF),0,1),
+              q2=pj(g,Math.max(xB,xF),bh,1), q3=pj(g,Math.min(xB,xF),bh,1);
+        ENDF.push(P([q0,q1,q2,q3],C_WALLEND,C_WALLEG,1.4));
+      }
+      if(!withDoor) return;
+      const z1=0.2, z2=0.8;
+      const dh=Math.min(56,Math.max(20,Math.round(bh-30)));      // 门高固定，不随层高拉伸
+      const b0=pj(g,xF,0,z1), b1=pj(g,xF,0,z2),
+            t1=pj(g,xF,dh,z2), t0=pj(g,xF,dh,z1);
+      s+=P([t0,t1,b1,b0],C_DOOR,C_DOOREG,1.8);                   // 门扇：左右竖边、上下 45°，与墙平行
+      const l0=pj(g,xF,dh,z1), l1=pj(g,xF,dh,z2),
+            l2=pj(g,xF,dh+5,z2), l3=pj(g,xF,dh+5,z1);
+      s+=P([l3,l2,l1,l0],C_LINTEL,C_LINTELEG,1.1);               // 门楣压条
+      s+=LN(pj(g,xF,0,(z1+z2)/2),pj(g,xF,dh,(z1+z2)/2),C_DOOREG,1,0.85);  // 双扇中缝
+      s+=LN(b0,b1,'#e0bf63',1.4,0.75);                            // 门槛
+    };
+
+    /* ④ 墙和楼梯按「所在 x」从后往前插着画。
+       观察方向在箱体右前上方，x 越小就越远，所以：
+         · 楼梯左边的墙先画 → 会被楼梯压住（看得到楼梯贴着墙根）
+         · 楼梯右边的墙后画 → 会压住楼梯（楼梯从墙后爬上去，也不会盖住墙上的门）
+       一律「先墙后梯」或「先梯后墙」都会错：前者楼梯盖门，后者左边墙吞掉梯顶。
+       门开不开由「门」面板逐层逐墙指定（doorsOf），最外两道墙也能开门当入口。 */
+    const DR=doorsOf(g.userR);
+    const jobs=[];
+    let wx=0;
+    jobs.push({x:0, fn:()=>drawWall(0,DR[0])});
+    for(let c=0;c<g.n;c++){
+      wx+=g.ws[c];
+      // ★ 必须按值捕获：闭包直接读 wx 会把所有墙都画到最后一次的值上
+      const bxv=wx, wd=DR[c+1];
+      jobs.push({x:bxv, fn:()=>drawWall(bxv, wd)});
+    }
+    if(up) for(const sg of SG){ if(sg.gU!==up) continue; jobs.push({x:sg.xa, fn:()=>drawStair(sg)}); }
+    jobs.sort((a,b)=>a.x-b.x);
+    for(const j of jobs) j.fn();
+  }
+
+  /* ⑦ 顶层的屋面板（本层自带顶层） */
+  plate(topL.off, topL.off+topL.total, topL.oy, topL.bh);
+
+  /* ⑧ 洞口内容统一补画（这一版的关键修法）
+     洞口是楼板上的一个平行四边形，里面该看到的是「两条切口面 + 从洞里冒出来的梯顶」。
+     但洞口旁边的墙是 x=常数 的整片平面，投影会压进洞口靠近侧墙的那一角；
+     墙又是「后画」的（按 x 排序、也可能属于上一层），于是墙面糊进洞里，
+     看起来就是「楼梯和墙重叠、洞口里多出一块竖面」，怎么调顺序总有一头错。
+     解决办法：把洞口当成一个「窗口」——
+       · 楼板照旧挖洞（evenodd），洞下面是什么就先显示什么；
+       · 最后用 clipPath 把洞口裁出来，在裁剪区里重画切口面和梯子。
+     裁剪区之外一律不画，所以无论墙怎么排序、属于哪一层，都不可能再盖到洞里去。 */
+  const clipIds=[];
+  let plug='', defs='';
+  for(let k=0;k<SG.length;k++){
+    const sg=SG[k]; if(!sg.hole) continue;
+    const h=sg.hole, g=h.g;
+    const q=[pj(g,h.a-g.off,0,h.z0),pj(g,h.b-g.off,0,h.z0),
+             pj(g,h.b-g.off,0,h.z1),pj(g,h.a-g.off,0,h.z1)];
+    const id='holeClip'+k;
+    defs+='<clipPath id="'+id+'"><polygon points="'+
+      q.map(p=>R(p[0])+','+R(p[1])).join(' ')+'"/></clipPath>';
+    clipIds.push(id);
+    plug+='<g clip-path="url(#'+id+')">';
+    const before=s; s='';
+    drawHoleSides(h);            // 板的切口（厚度）
+    drawStair(sg);               // 从洞里冒出来的梯顶
+    plug+=s; s=before;
+    plug+='</g>';
+  }
+  if(defs) s+='<defs>'+defs+'</defs>';
+  s+=plug;
+
+  /* ⑨ 最后铺上 z=1 这个前端剖面上的墙端面：整面墙从底到顶一根竖条，不再被楼板切断 */
+  for(const f of ENDF) s+=f;
+
+  /* ⑩ 把「板端面」插到背景之后、所有面之前 —— 它们让墙盖，但地基那圈必须留着 */
+  if(PRE.length){
+    const bg='<rect width="'+totalW+'" height="'+totalH+'" fill="#dfe4ea"/>';
+    s=s.replace(bg, bg+PRE.join(''));
+  }
+
+  s+='</svg>';
+
+  const z=(+el.zoom.value)/100;
+  el.zoomv.textContent=el.zoom.value+'%';
+  el.diorama.innerHTML=s;
+  el.diorama.style.transform='scale('+z+')';
+  el.diorama.style.transformOrigin='top left';
+  el.diorama.style.display='block';
+  el.diorama.style.margin='0 auto';
+  el.diorama.style.width=(totalW*z)+'px';
+  el.diorama.style.height=(totalH*z)+'px';
+  el.dioramaWrap.style.width='100%';
+  el.dioramaWrap.style.height='';
+}
+
+/* 真正按容器可用尺寸 + 内容实际尺寸算缩放，不再写死比例 */
+function fitDiorama(){
+  const wrap=el.dioramaWrap;
+  // 先还原容器宽度，避免上一次把 inner 尺寸误写到 wrap 后越算越小
+  wrap.style.width='100%';
+  wrap.style.height='';
+  const availW=Math.max(200,(wrap.clientWidth||window.innerWidth||1200)-56);
+  const availH=Math.max(240,(wrap.clientHeight||window.innerHeight||800)-56);
+  const raw=Math.min(availW/Math.max(1,dioramaSize.w), availH/Math.max(1,dioramaSize.h), 1.5);
+  const pct=Math.max(25,Math.min(150,Math.round(raw*100)));
+  el.zoom.value=pct;
+  buildDiorama();
+}
+
+function applyView(){
+  const isD=el.viewMode.value==='diorama';
+  el.dioramaWrap.classList.toggle('on',isD);
+  el.stageWrap.classList.toggle('off',isD);
+  el.dioramaPanel.style.display=isD?'block':'none';
+  if(el.stairPanel) el.stairPanel.style.display=isD?'block':'none';
+  if(el.doorPanel) el.doorPanel.style.display=isD?'block':'none';
+  el.flatPanel.style.display=isD?'none':'block';
+  if(isD){
+    buildDiorama();
+    if(!autoFitted){ autoFitted=true; fitDiorama(); }
+  } else buildFlat();
+}
+
+el.viewMode.addEventListener('change',applyView);
+window.addEventListener('resize',()=>{ if(el.viewMode.value==='diorama') fitDiorama(); });
+el.layers.addEventListener('change',()=>{renderLayerPanel();rebuildCurrent();});
+
+/* 单间宽度：滑杆 / 跟随默认宽 */
+function refreshWidthInputs(r){
+  [el.dLayerGrid,el.layerGrid].forEach(grid=>{
+    const row=grid&&grid.children[r];
+    if(!row) return;
+    row.querySelectorAll('.w').forEach(inp=>{
+      const i=+inp.dataset.i;
+      const pin=isWidthPinned(r,i);
+      inp.value=cfg[r].widths[i];
+      inp.style.borderColor=pin?'#c9a23c':'';
+      inp.style.background=pin?'#fdf8e8':'';
+      inp.style.fontWeight=pin?'700':'';
+    });
+  });
+}
+if(el.wLayer) el.wLayer.addEventListener('change',()=>{ syncWidthPicker(); });
+if(el.wRoom)  el.wRoom.addEventListener('change',()=>{ syncWidthPicker(); });
+if(el.wVal)   el.wVal.addEventListener('input',()=>{
+  const r=+el.wLayer.value, i=+el.wRoom.value;
+  if(isNaN(r)||isNaN(i)) return;
+  cfg[r].widths[i]=+el.wVal.value;
+  cfg[r].wset[i]=true;
+  el.wValv.textContent=el.wVal.value;
+  refreshWidthInputs(r);
+  rebuildCurrent();
+});
+if(el.wClear) el.wClear.addEventListener('click',()=>{
+  const r=+el.wLayer.value, i=+el.wRoom.value;
+  if(isNaN(r)||isNaN(i)) return;
+  cfg[r].wset[i]=false;
+  widthsOf(r,Math.max(80,Math.min(360,+el.dRoomW.value||170)));
+  refreshWidthInputs(r);
+  syncWidthPicker();
+  rebuildCurrent();
+});
+if(el.btnAddStair) el.btnAddStair.addEventListener('click',addStair);
+if(el.dStairW) el.dStairW.addEventListener('input',()=>{
+  el.dStairWv.textContent=el.dStairW.value;
+  rebuildCurrent();
+});
+if(el.dStairN) el.dStairN.addEventListener('input',()=>{
+  el.dStairNv.textContent=el.dStairN.value;
+  rebuildCurrent();
+});
+[el.stepx,el.stepy].forEach(e=>e.addEventListener('input',()=>{el.btnReset.classList.remove('on');buildFlat();}));
+[el.dRoomW,el.dWall,el.dWallT,el.dPlate].forEach(e=>e.addEventListener('input',()=>{
+  el.btnReset.classList.remove('on');
+  el.dRoomWv.textContent=el.dRoomW.value;
+  el.dWallv.textContent=el.dWall.value;
+  if(el.dWallT) el.dWallTv.textContent=el.dWallT.value;
+  if(el.dPlate) el.dPlatev.textContent=el.dPlate.value;
+  if(e===el.dRoomW) syncDefaultWidth();
+  buildDiorama();
+}));
+el.zoom.addEventListener('input',()=>{el.btnReset.classList.remove('on');applyView();});
+el.btnGrid.addEventListener('click',()=>{el.grid.classList.toggle('on');el.btnGrid.classList.toggle('on');});
+el.btnFit.addEventListener('click',()=>{
+  if(el.viewMode.value==='diorama'){ fitDiorama(); return; }
+  const availW=el.stageWrap.clientWidth-48, availH=el.stageWrap.clientHeight-48;
+  let z=Math.min(availW/lastBase.w,availH/lastBase.h);
+  z=Math.max(0.25,Math.min(1.5,z));
+  el.zoom.value=Math.round(z*100); buildFlat();
+});
+el.btnApplyAll.addEventListener('click',()=>{
+  const n=Math.max(0,Math.min(10,+el.bulkCount.value||0)), off=+el.bulkOffset.value||0;
+  cfg.forEach(x=>{x.count=n;x.offset=off;}); renderLayerPanel(); rebuildCurrent();
+});
+el.btnReset.addEventListener('click',()=>{
+  el.stepx.value=464; el.stepy.value=300; el.layers.value=3; el.zoom.value=100;
+  el.dRoomW.value=170; el.dWall.value=44;
+  el.dRoomWv.textContent='170'; el.dWallv.textContent='44';
+  if(el.dWallT){ el.dWallT.value=22; el.dWallTv.textContent='22'; }
+  if(el.dPlate){ el.dPlate.value=18; el.dPlatev.textContent='18'; }
+  if(el.dStairW){ el.dStairW.value=30; el.dStairWv.textContent='30'; }
+  if(el.dStairN){ el.dStairN.value=8;  el.dStairNv.textContent='8'; }
+  cfg.forEach(x=>{x.count=3;x.offset=0;x.stretch=1;x.widths=[];x.wset=[];x.doors=null;}); stairs=[];
+  el.btnReset.classList.add('on'); renderLayerPanel(); applyView();
+});
+renderLayerPanel();
+applyView();
+</script>
+</body>
+</html>

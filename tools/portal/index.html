@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>西游记 81 难 · 统一工作台</title>
+<style>
+:root{--bg:#0f171c;--panel:#17252c;--line:#2b444f;--gold:#e8c96a;--cyan:#7ac4d0;--txt:#e8f0f2;--sub:#9fb6bf}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--txt);font:13px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;gap:14px;padding:8px 16px;background:linear-gradient(90deg,#16262e,#0f171c);border-bottom:2px solid var(--gold);flex-shrink:0}
+header .brand{font-size:15px;font-weight:700;color:var(--gold);letter-spacing:.5px;white-space:nowrap}
+header .tabs{display:flex;gap:6px}
+header .tabs button{background:transparent;border:1px solid var(--line);color:var(--sub);border-radius:6px;padding:6px 15px;cursor:pointer;font-size:13px;white-space:nowrap}
+header .tabs button:hover{background:var(--panel)}
+header .tabs button.on{background:var(--gold);border-color:var(--gold);color:#1a1206;font-weight:700}
+header .spacer{flex:1}
+header .stat{font-size:11px;color:var(--sub);border:1px solid var(--line);border-radius:12px;padding:2px 10px;white-space:nowrap}
+header .stat b{color:var(--gold)}
+header .stat.bad{border-color:#8a3a2e;color:#e8a08c}
+.main{flex:1;position:relative;min-height:0}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;display:none}
+iframe.on{display:block}
+#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:13px;z-index:-1}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">⚜ 统一工作台</div>
+  <div class="tabs">
+    <button class="on" data-k="studio" onclick="show('studio')">🗺 关卡搭建</button>
+    <button data-k="minion" onclick="show('minion')">🦶 小兵动作预览</button>
+    <button data-k="config" onclick="show('config')">⚙ 配置管理</button>
+  </div>
+  <div class="spacer"></div>
+  <div class="stat" id="sLevel">关卡 <b>—</b></div>
+  <div class="stat" id="sCfg">配置 <b>—</b></div>
+</header>
+<div class="main">
+  <iframe id="f-studio" class="on" src="/studio/"></iframe>
+  <iframe id="f-minion" src="/minion"></iframe>
+  <iframe id="f-config" src="/config/"></iframe>
+</div>
+
+<script>
+function show(k){
+  document.querySelectorAll('header .tabs button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  document.querySelectorAll('iframe').forEach(f=>f.classList.toggle('on',f.id==='f-'+k));
+  location.hash=k;
+}
+async function status(){
+  // 关卡数：7458  health（缓存里读，最准），兜底 7460 的 level 配置
+  try{
+    const r=await fetch('/studio/api/health').then(x=>x.json());
+    const n=r.levels;
+    const el=document.getElementById('sLevel');
+    el.innerHTML='关卡 <b>'+(n!=null?n:'—')+'</b>';
+    el.className='stat'+(n===0?' bad':'');
+    if(n===0)el.title='关卡服务缓存为 0——可能数据未同步，点配置管理里的关卡项查看';
+  }catch(e){}
+  try{
+    const r=await fetch('/config/api/catalog').then(x=>x.json());
+    document.getElementById('sCfg').innerHTML='配置 <b>'+(r.items?r.items.length:'—')+'</b>';
+  }catch(e){}
+}
+status();setInterval(status,8000);
+if(location.hash&&['studio','minion','config'].includes(location.hash.slice(1)))show(location.hash.slice(1));
+</script>
+</body>
+</html>

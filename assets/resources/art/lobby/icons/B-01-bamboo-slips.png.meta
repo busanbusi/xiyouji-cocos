@@ -1,0 +1,134 @@
+{
+  "ver": "1.0.27",
+  "importer": "image",
+  "imported": true,
+  "uuid": "277412ea-994a-4041-81be-949b202f117e",
+  "files": [
+    ".json",
+    ".png"
+  ],
+  "subMetas": {
+    "6c48a": {
+      "importer": "texture",
+      "uuid": "277412ea-994a-4041-81be-949b202f117e@6c48a",
+      "displayName": "B-01-bamboo-slips",
+      "id": "6c48a",
+      "name": "texture",
+      "userData": {
+        "wrapModeS": "clamp-to-edge",
+        "wrapModeT": "clamp-to-edge",
+        "imageUuidOrDatabaseUri": "277412ea-994a-4041-81be-949b202f117e",
+        "isUuid": true,
+        "visible": false,
+        "minfilter": "linear",
+        "magfilter": "linear",
+        "mipfilter": "none",
+        "anisotropy": 0
+      },
+      "ver": "1.0.22",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "f9941": {
+      "importer": "sprite-frame",
+      "uuid": "277412ea-994a-4041-81be-949b202f117e@f9941",
+      "displayName": "B-01-bamboo-slips",
+      "id": "f9941",
+      "name": "spriteFrame",
+      "userData": {
+        "trimThreshold": 1,
+        "rotated": false,
+        "offsetX": 1.5,
+        "offsetY": 0,
+        "trimX": 6,
+        "trimY": 6,
+        "width": 333,
+        "height": 295,
+        "rawWidth": 342,
+        "rawHeight": 307,
+        "borderTop": 0,
+        "borderBottom": 0,
+        "borderLeft": 0,
+        "borderRight": 0,
+        "packable": true,
+        "pixelsToUnit": 100,
+        "pivotX": 0.5,
+        "pivotY": 0.5,
+        "meshType": 0,
+        "vertices": {
+          "rawPosition": [
+            -166.5,
+            -147.5,
+            0,
+            166.5,
+            -147.5,
+            0,
+            -166.5,
+            147.5,
+            0,
+            166.5,
+            147.5,
+            0
+          ],
+          "indexes": [
+            0,
+            1,
+            2,
+            2,
+            1,
+            3
+          ],
+          "uv": [
+            6,
+            301,
+            339,
+            301,
+            6,
+            6,
+            339,
+            6
+          ],
+          "nuv": [
+            0.017543859649122806,
+            0.019543973941368076,
+            0.9912280701754386,
+            0.019543973941368076,
+            0.017543859649122806,
+            0.9804560260586319,
+            0.9912280701754386,
+            0.9804560260586319
+          ],
+          "minPos": [
+            -166.5,
+            -147.5,
+            0
+          ],
+          "maxPos": [
+            166.5,
+            147.5,
+            0
+          ]
+        },
+        "isUuid": true,
+        "imageUuidOrDatabaseUri": "277412ea-994a-4041-81be-949b202f117e@6c48a",
+        "atlasUuid": "",
+        "trimType": "auto"
+      },
+      "ver": "1.0.12",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    }
+  },
+  "userData": {
+    "type": "sprite-frame",
+    "fixAlphaTransparencyArtifacts": false,
+    "hasAlpha": true,
+    "redirect": "277412ea-994a-4041-81be-949b202f117e@6c48a"
+  }
+}

@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>八十一难 · 敌人体系与角色远程技能预览</title>
+<style>
+  :root{
+    --bg:#0f171c; --panel:#17252c; --panel2:#1d3039; --line:#2b444f;
+    --txt:#e8f0f2; --sub:#9fb6bf; --gold:#e8c96a; --cyan:#7ac4d0;
+    --red:#c95a3e; --green:#3e8e7e; --purple:#b48ac2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:14px;line-height:1.6}
+  header{padding:22px 28px;background:linear-gradient(90deg,#16262e,#0f171c);
+    border-bottom:2px solid var(--gold)}
+  h1{margin:0;font-size:23px;letter-spacing:1px}
+  header p{margin:6px 0 0;color:var(--sub)}
+  .wrap{max-width:1240px;margin:0 auto;padding:22px 28px 60px}
+  h2{font-size:17px;margin:28px 0 12px;padding-left:10px;border-left:3px solid var(--gold)}
+  .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .card .top{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;
+    justify-content:space-between;align-items:center}
+  .card .top b{font-size:16px}
+  .tag{background:var(--panel2);border:1px solid var(--line);border-radius:20px;
+    padding:2px 10px;font-size:11px;color:var(--sub)}
+  .demo{height:132px;background:#0c1418;position:relative;overflow:hidden}
+  .meta{padding:10px 16px;font-size:12.5px;color:var(--sub)}
+  .meta b{color:var(--gold);font-weight:600}
+  .why{padding:0 16px 12px;color:#b9cbd1;font-size:12.5px}
+  table{width:100%;border-collapse:collapse;background:var(--panel);
+    border:1px solid var(--line);font-size:12.5px}
+  th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line)}
+  th{background:var(--panel2);color:var(--gold);font-weight:600;position:sticky;top:0}
+  tr:hover td{background:#1a2b33}
+  .scroll{max-height:430px;overflow:auto;border-radius:8px}
+  .chbar{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+  .chbar button{background:var(--panel2);border:1px solid var(--line);color:var(--sub);
+    border-radius:5px;padding:5px 12px;cursor:pointer;font-size:12px}
+  .chbar button.on{background:var(--gold);color:#1a1206;border-color:var(--gold);font-weight:700}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  .note{color:var(--sub);font-size:12px;margin:6px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>八十一难 · 敌人体系与远程技能预览</h1>
+  <p>81 关逐关 Boss · 8 类通用小兵 · 4 门自动释放的远程专属技能（不依赖角色动作）</p>
+</header>
+<div class="wrap">
+
+<h2>一、四门远程专属技能（自动释放）</h2>
+<div class="cards">
+
+  <div class="card">
+    <div class="top"><b style="color:var(--gold)">唐僧 · 话痨</b><span class="tag">文字弹 · 单体 debuff</span></div>
+    <svg class="demo" viewBox="0 0 520 132" preserveAspectRatio="none">
+      <line x1="0" y1="112" x2="520" y2="112" stroke="#2b444f" stroke-width="1"/>
+      <circle cx="452" cy="82" r="22" fill="#8a5a4b" stroke="#c95a3e" stroke-width="2"/>
+      <text x="452" y="88" text-anchor="middle" font-size="17" fill="#f0d8c0">妖</text>
+      <g>
+        <rect x="0" y="52" width="76" height="30" rx="6" fill="#C9A227" opacity=".85">
+          <animate attributeName="x" values="40;410;410" keyTimes="0;.82;1" dur="2.4s" repeatCount="indefinite"/>
+        </rect>
+        <text x="0" y="72" font-size="17" font-weight="700" fill="#1a1206" text-anchor="middle">话痨
+          <animate attributeName="x" values="78;448;448" keyTimes="0;.82;1" dur="2.4s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="1;1;0" keyTimes="0;.9;1" dur="2.4s" repeatCount="indefinite"/>
+        </text>
+      </g>
+      <text x="452" y="46" text-anchor="middle" font-size="11" fill="#e8c96a">
+        <tspan>-40%速 / +15%受伤</tspan>
+        <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.75;.82;.95;1" dur="2.4s" repeatCount="indefinite"/>
+      </text>
+      <text x="12" y="20" font-size="12" fill="#9fb6bf">cd 2.4s · 射程 900 · 8 伤害 · 说教 2s</text>
+    </svg>
+    <div class="meta">扔出【<b>话痨</b>】二字，命中后敌人被说教缠住：减速 <b>40%</b>、受伤 <b>+15%</b>。</div>
+    <div class="why">用户指定。文字弹本身不占角色施法动作，飘字即命中反馈。</div>
+  </div>
+
+  <div class="card">
+    <div class="top"><b style="color:#D9822B">孙悟空 · 猴毛分身</b><span class="tag">低血小体型 · 战死消散</span></div>
+    <svg class="demo" viewBox="0 0 520 132" preserveAspectRatio="none">
+      <line x1="0" y1="112" x2="520" y2="112" stroke="#2b444f" stroke-width="1"/>
+      <circle cx="452" cy="82" r="22" fill="#8a5a4b" stroke="#c95a3e" stroke-width="2"/>
+      <text x="452" y="88" text-anchor="middle" font-size="17" fill="#f0d8c0">妖</text>
+      <g>
+        <circle cx="70" cy="65" r="13" fill="#D9822B" opacity=".9">
+          <animate attributeName="cx" values="70;440;440" keyTimes="0;.8;1" dur="3s" repeatCount="indefinite"/>
+        </circle>
+        <text x="70" y="70" font-size="11" font-weight="700" fill="#1a1206" text-anchor="middle">悟
+          <animate attributeName="x" values="70;440;440" keyTimes="0;.8;1" dur="3s" repeatCount="indefinite"/>
+        </text>
+      </g>
+      <g>
+        <circle cx="70" cy="92" r="13" fill="#D9822B" opacity=".9">
+          <animate attributeName="cx" values="70;440;70" keyTimes=".12;.92;1" dur="3s" repeatCount="indefinite"/>
+        </circle>
+        <text x="70" y="97" font-size="11" font-weight="700" fill="#1a1206" text-anchor="middle">悟
+          <animate attributeName="x" values="70;440;70" keyTimes=".12;.92;1" dur="3s" repeatCount="indefinite"/>
+        </text>
+      </g>
+      <text x="12" y="20" font-size="12" fill="#9fb6bf">cd 6s · 2 只 · 每只 hp 18 / 体型 0.55 · 不回收</text>
+    </svg>
+    <div class="meta">拔毛变出两只<b>低血、小个</b>的小孙悟空，动作与本体完全一致，发出去就不收回来，<b>直到战死才消散</b>。</div>
+    <div class="why">用户指定。分身是持久召唤物：自己寻敌 / 挥棍 / 挨打，头顶带血条，场上最多 6 只。</div>
+  </div>
+
+  <div class="card">
+    <div class="top"><b style="color:#B85C6E">猪八戒 · 回旋九齿耙</b><span class="tag">回旋 · 直线穿透</span></div>
+    <svg class="demo" viewBox="0 0 520 132" preserveAspectRatio="none">
+      <line x1="0" y1="112" x2="520" y2="112" stroke="#2b444f" stroke-width="1"/>
+      <g fill="#8a5a4b" stroke="#c95a3e" stroke-width="2">
+        <circle cx="190" cy="78" r="17"/><circle cx="300" cy="78" r="17"/><circle cx="410" cy="78" r="17"/>
+      </g>
+      <g fill="#f0d8c0" font-size="15" text-anchor="middle">
+        <text x="190" y="84">妖</text><text x="300" y="84">妖</text><text x="410" y="84">妖</text>
+      </g>
+      <g>
+        <rect x="0" y="66" width="46" height="7" rx="3" fill="#B85C6E">
+          <animate attributeName="x" values="30;450;30" keyTimes="0;.5;1" dur="3.2s" repeatCount="indefinite"/>
+        </rect>
+        <g stroke="#B85C6E" stroke-width="3" fill="none">
+          <line x1="0" y1="58" x2="0" y2="82"><animate attributeName="x1" values="36;456;36" keyTimes="0;.5;1" dur="3.2s" repeatCount="indefinite"/><animate attributeName="x2" values="36;456;36" keyTimes="0;.5;1" dur="3.2s" repeatCount="indefinite"/></line>
+          <line x1="0" y1="58" x2="0" y2="82"><animate attributeName="x1" values="50;470;50" keyTimes="0;.5;1" dur="3.2s" repeatCount="indefinite"/><animate attributeName="x2" values="50;470;50" keyTimes="0;.5;1" dur="3.2s" repeatCount="indefinite"/></line>
+        </g>
+      </g>
+      <text x="12" y="20" font-size="12" fill="#9fb6bf">cd 3.2s · 射程 620 · 去回各穿透 4 人 · 10 伤/段</text>
+    </svg>
+    <div class="meta">朝视野内目标抛出九齿钉耙，飞出 620 后<b>回旋返回</b>，去程回程各扫一遍，每程穿透至多 4 人。</div>
+    <div class="why">我选的方案。天蓬元帅掌天河水军，钉耙是标志兵器；回旋穿透补队伍的直线清群。</div>
+  </div>
+
+  <div class="card">
+    <div class="top"><b style="color:#3E8E7E">沙和尚 · 流沙障</b><span class="tag">领域 · 范围控场</span></div>
+    <svg class="demo" viewBox="0 0 520 132" preserveAspectRatio="none">
+      <line x1="0" y1="112" x2="520" y2="112" stroke="#2b444f" stroke-width="1"/>
+      <circle cx="300" cy="80" r="12" fill="#8a5a4b" stroke="#c95a3e" stroke-width="2"/>
+      <text x="300" y="85" font-size="12" fill="#f0d8c0" text-anchor="middle">妖</text>
+      <circle cx="300" cy="80" r="52" fill="#3E8E7E" fill-opacity=".26" stroke="#7ac4d0" stroke-width="2">
+        <animate attributeName="r" values="6;52;52;6" keyTimes="0;.22;.85;1" dur="5.5s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.2;.85;1" dur="5.5s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="300" cy="80" r="32" fill="none" stroke="#ffffff" stroke-opacity=".4" stroke-width="1">
+        <animate attributeName="r" values="4;32;32;4" keyTimes="0;.25;.85;1" dur="5.5s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.25;.85;1" dur="5.5s" repeatCount="indefinite"/>
+      </circle>
+      <text x="12" y="20" font-size="12" fill="#9fb6bf">cd 5.5s · 半径 90 · 持续 3.5s · 减速 50% + 4 DPS</text>
+    </svg>
+    <div class="meta">降妖宝杖插地掀起<b>流沙领域</b>，范围内移速 -50% 并持续掉血，每 0.5s 结算一次。</div>
+    <div class="why">我选的方案。流沙河出身、武器是降妖宝杖；补队伍缺的范围控场。</div>
+  </div>
+
+</div>
+<p class="note"><b style="color:var(--gold)">视野索敌</b>：关卡有多层，四门技能都按屏幕视口判定目标（上下层、左右斜向、任何画面内的敌人都能打），不再限于同层。职能互补：唐僧控单体、悟空追单体、八戒扫直线、沙僧控范围；全部按各自冷却自动释放，不触发角色施法动作，也不占用近战 0.45s 攻击间隔。</p>
+
+<h2>二、通用小兵（8 类，按关卡主题复用）</h2>
+<table id="minions"><thead><tr><th>名称</th><th>字标</th><th>HP</th><th>伤</th><th>速</th><th>AI</th><th>适配主题</th></tr></thead><tbody></tbody></table>
+
+<h2>三、81 难逐关 Boss</h2>
+<div class="chbar" id="chbar"></div>
+<div class="scroll">
+  <table id="bosses"><thead><tr><th>难</th><th>回目</th><th>Boss</th><th>原型</th><th>HP</th><th>伤</th><th>速</th><th>专属技</th></tr></thead><tbody></tbody></table>
+</div>
+<p class="note" id="sum"></p>
+
+</div>
+<script>
+const DATA = {"archetypes":{"brute":{"label":"蛮力","color":"#b3543c"},"tank":{"label":"磐石","color":"#7a6a52"},"ranged":{"label":"远程","color":"#4f8fa0"},"summoner":{"label":"召唤","color":"#8a5fa6"},"illusion":{"label":"幻术","color":"#b48ac2"},"controller":{"label":"控制","color":"#c2a24a"},"trickster":{"label":"诡计","color":"#7f9a5a"},"swarm":{"label":"群攻","color":"#a05a5a"},"environmental":{"label":"环境","color":"#5f8a8f"},"guard":{"label":"守卫","color":"#6b7f9a"}},"minions":[{"id":"yaobing","name":"妖兵","glyph":"妖","color":"#8a5a4b","hp":20,"damage":3,"speed":68,"ai":"melee","themes":["cave","mountain","temple"]},{"id":"ghostsoldier","name":"阴兵","glyph":"兵","color":"#6b7f9a","hp":30,"damage":4,"speed":58,"ai":"melee","themes":["temple","royal","night"]},{"id":"bandit","name":"山贼","glyph":"贼","color":"#a0643f","hp":16,"damage":5,"speed":82,"ai":"melee","themes":["mountain","road"]},{"id":"beast","name":"兽兵","glyph":"兽","color":"#b3543c","hp":24,"damage":6,"speed":88,"ai":"charge","themes":["forest","mountain"]},{"id":"spiderling","name":"蛛妖","glyph":"蛛","color":"#8a5fa6","hp":14,"damage":3,"speed":72,"ai":"slow","themes":["web","cave"]},{"id":"fireimp","name":"火精","glyph":"火","color":"#d06a3c","hp":12,"damage":5,"speed":60,"ai":"ranged","themes":["fire","volcano"]},{"id":"waterspirit","name":"水鬼","glyph":"鬼","color":"#5f8a8f","hp":22,"damage":4,"speed":64,"ai":"slow","themes":["river","water"]},{"id":"corpse","name":"尸傀","glyph":"尸","color":"#7a6a52","hp":40,"damage":3,"speed":42,"ai":"melee","themes":["tomb","temple"]}],"bosses":[{"id":1,"trial":"金蝉遭贬","name":"巡夜天兵","glyph":"夜","color":"#6b7f9a","archetype":"guard","hp":370,"damage":9,"speed":44,"skill":"巡夜戒尺"},{"id":2,"trial":"出胎几杀","name":"刘洪","glyph":"洪","color":"#b3543c","archetype":"brute","hp":395,"damage":9,"speed":48,"skill":"冒名夺印"},{"id":3,"trial":"满月抛江","name":"洪江水鬼","glyph":"水","color":"#5f8a8f","archetype":"environmental","hp":420,"damage":9,"speed":52,"skill":"江流推涌"},{"id":4,"trial":"寻亲报冤","name":"刘洪·江州尹","glyph":"刘","color":"#b3543c","archetype":"brute","hp":345,"damage":9,"speed":56,"skill":"翻案反扑"},{"id":5,"trial":"出城逢虎","name":"寅将军","glyph":"寅","color":"#b3543c","archetype":"brute","hp":370,"damage":9,"speed":40,"skill":"猛虎扑击"},{"id":6,"trial":"折从落坑","name":"双叉岭猎户","glyph":"猎","color":"#4f8fa0","archetype":"ranged","hp":395,"damage":9,"speed":44,"skill":"陷坑伏击"},{"id":7,"trial":"双叉岭上","name":"熊山君","glyph":"熊","color":"#7a6a52","archetype":"tank","hp":420,"damage":9,"speed":48,"skill":"熊掌拍击"},{"id":8,"trial":"两界山头","name":"五行山压帖","glyph":"山","color":"#5f8a8f","archetype":"environmental","hp":345,"damage":9,"speed":52,"skill":"六字压山"},{"id":9,"trial":"陡涧换马","name":"小白龙","glyph":"龙","color":"#4f8fa0","archetype":"ranged","hp":370,"damage":9,"speed":56,"skill":"涧底暗涌"},{"id":10,"trial":"夜被火烧","name":"金池长老","glyph":"金","color":"#8a5fa6","archetype":"summoner","hp":480,"damage":10,"speed":40,"skill":"纵火焚院"},{"id":11,"trial":"失却袈裟","name":"黑熊精","glyph":"黑","color":"#7a6a52","archetype":"tank","hp":505,"damage":10,"speed":44,"skill":"夺袈裟"},{"id":12,"trial":"收降八戒","name":"猪刚鬣","glyph":"戒","color":"#b3543c","archetype":"brute","hp":430,"damage":10,"speed":48,"skill":"九齿横扫"},{"id":13,"trial":"黄风怪阻","name":"黄风怪","glyph":"风","color":"#4f8fa0","archetype":"ranged","hp":455,"damage":10,"speed":52,"skill":"三昧神风"},{"id":14,"trial":"请求灵吉","name":"黄风怪·真身","glyph":"貂","color":"#4f8fa0","archetype":"ranged","hp":480,"damage":10,"speed":56,"skill":"飞龙杖克"},{"id":15,"trial":"流沙难渡","name":"流沙河沙怪","glyph":"沙","color":"#5f8a8f","archetype":"environmental","hp":505,"damage":10,"speed":40,"skill":"流沙吞舟"},{"id":16,"trial":"收得沙僧","name":"沙悟净","glyph":"净","color":"#7a6a52","archetype":"tank","hp":430,"damage":10,"speed":44,"skill":"骷髅法船"},{"id":17,"trial":"四圣显化","name":"黎山老母·试心","glyph":"试","color":"#b48ac2","archetype":"illusion","hp":455,"damage":10,"speed":48,"skill":"化美女试"},{"id":18,"trial":"五庄观中","name":"镇元子","glyph":"镇","color":"#c2a24a","archetype":"controller","hp":480,"damage":10,"speed":52,"skill":"袖里乾坤"},{"id":19,"trial":"难活人参","name":"镇元子·怒","glyph":"仙","color":"#c2a24a","archetype":"controller","hp":590,"damage":12,"speed":56,"skill":"人参果树"},{"id":20,"trial":"贬退心猿","name":"白骨精","glyph":"骨","color":"#b48ac2","archetype":"illusion","hp":515,"damage":12,"speed":40,"skill":"三变"},{"id":21,"trial":"黑松林失散","name":"黄袍怪","glyph":"黄","color":"#c2a24a","archetype":"controller","hp":540,"damage":12,"speed":44,"skill":"黑松迷阵"},{"id":22,"trial":"宝象国捎书","name":"奎木狼·传信","glyph":"狼","color":"#6b7f9a","archetype":"guard","hp":565,"damage":12,"speed":48,"skill":"十三年囚"},{"id":23,"trial":"金銮殿变虎","name":"黄袍怪·现形","glyph":"虎","color":"#c2a24a","archetype":"controller","hp":590,"damage":12,"speed":52,"skill":"金銮变虎"},{"id":24,"trial":"平顶山逢魔","name":"金角大王","glyph":"金","color":"#4f8fa0","archetype":"ranged","hp":515,"damage":12,"speed":56,"skill":"紫金红葫芦"},{"id":25,"trial":"莲花洞高悬","name":"银角大王","glyph":"银","color":"#c2a24a","archetype":"controller","hp":540,"damage":12,"speed":40,"skill":"幌金绳"},{"id":26,"trial":"乌鸡国救主","name":"青毛狮子","glyph":"狮","color":"#7a6a52","archetype":"tank","hp":565,"damage":12,"speed":44,"skill":"假王治国"},{"id":27,"trial":"被魔化身","name":"假唐僧","glyph":"假","color":"#b48ac2","archetype":"illusion","hp":590,"damage":12,"speed":48,"skill":"真假莫辨"},{"id":28,"trial":"号山逢怪","name":"红孩儿","glyph":"火","color":"#4f8fa0","archetype":"ranged","hp":600,"damage":13,"speed":52,"skill":"三昧真火"},{"id":29,"trial":"风摄圣僧","name":"红孩儿·风摄","glyph":"摄","color":"#4f8fa0","archetype":"ranged","hp":625,"damage":13,"speed":56,"skill":"风卷圣僧"},{"id":30,"trial":"心猿遭害","name":"假观音","glyph":"观","color":"#b48ac2","archetype":"illusion","hp":650,"damage":13,"speed":40,"skill":"假变化"},{"id":31,"trial":"请圣降妖","name":"红孩儿·莲台","glyph":"莲","color":"#7a6a52","archetype":"tank","hp":675,"damage":13,"speed":44,"skill":"天罡刀阵"},{"id":32,"trial":"黑河沉没","name":"鼍龙","glyph":"鼍","color":"#5f8a8f","archetype":"environmental","hp":600,"damage":13,"speed":48,"skill":"黑河水府"},{"id":33,"trial":"搬运车迟","name":"虎力大仙","glyph":"虎","color":"#4f8fa0","archetype":"ranged","hp":625,"damage":13,"speed":52,"skill":"呼风唤雨"},{"id":34,"trial":"大赌输赢","name":"鹿力大仙","glyph":"鹿","color":"#7f9a5a","archetype":"trickster","hp":650,"damage":13,"speed":56,"skill":"隔板猜枚"},{"id":35,"trial":"祛道兴僧","name":"羊力大仙","glyph":"羊","color":"#4f8fa0","archetype":"ranged","hp":675,"damage":13,"speed":40,"skill":"油锅幻术"},{"id":36,"trial":"路逢大水","name":"通天河冰妖","glyph":"冰","color":"#5f8a8f","archetype":"environmental","hp":600,"damage":13,"speed":44,"skill":"八百里冰"},{"id":37,"trial":"身落天河","name":"灵感大王","glyph":"灵","color":"#8a5fa6","archetype":"summoner","hp":710,"damage":15,"speed":48,"skill":"通天河擒"},{"id":38,"trial":"鱼篮现身","name":"金鱼精","glyph":"鱼","color":"#4f8fa0","archetype":"ranged","hp":735,"damage":15,"speed":52,"skill":"鱼篮收"},{"id":39,"trial":"金兜山遇怪","name":"独角兕大王","glyph":"兕","color":"#7a6a52","archetype":"tank","hp":760,"damage":15,"speed":56,"skill":"金刚琢"},{"id":40,"trial":"普天神难伏","name":"青牛精·琢","glyph":"圈","color":"#c2a24a","archetype":"controller","hp":685,"damage":15,"speed":40,"skill":"收尽兵器"},{"id":41,"trial":"问佛根源","name":"青牛精·本相","glyph":"牛","color":"#7a6a52","archetype":"tank","hp":710,"damage":15,"speed":44,"skill":"老君坐骑"},{"id":42,"trial":"吃水遭毒","name":"子母河河神","glyph":"母","color":"#5f8a8f","archetype":"environmental","hp":735,"damage":15,"speed":48,"skill":"胎毒"},{"id":43,"trial":"西梁国留婚","name":"女儿国主","glyph":"女","color":"#b48ac2","archetype":"illusion","hp":760,"damage":15,"speed":52,"skill":"一国相托"},{"id":44,"trial":"琵琶洞受苦","name":"蝎子精","glyph":"蝎","color":"#7f9a5a","archetype":"trickster","hp":685,"damage":15,"speed":56,"skill":"倒马毒桩"},{"id":45,"trial":"再贬心猿","name":"草寇头目","glyph":"寇","color":"#b3543c","archetype":"brute","hp":710,"damage":15,"speed":40,"skill":"剪径"},{"id":46,"trial":"难辨猕猴","name":"六耳猕猴","glyph":"六","color":"#b48ac2","archetype":"illusion","hp":820,"damage":17,"speed":44,"skill":"真假猕猴"},{"id":47,"trial":"路阻火焰山","name":"火焰山火神","glyph":"焰","color":"#5f8a8f","archetype":"environmental","hp":845,"damage":17,"speed":48,"skill":"八百里火"},{"id":48,"trial":"求取芭蕉扇","name":"铁扇公主","glyph":"扇","color":"#4f8fa0","archetype":"ranged","hp":770,"damage":17,"speed":52,"skill":"芭蕉扇"},{"id":49,"trial":"收缚魔王","name":"牛魔王","glyph":"魔","color":"#7a6a52","archetype":"tank","hp":795,"damage":17,"speed":56,"skill":"七十二变"},{"id":50,"trial":"赛城扫塔","name":"九头虫","glyph":"九","color":"#4f8fa0","archetype":"ranged","hp":820,"damage":17,"speed":40,"skill":"碧波潭旧案"},{"id":51,"trial":"取宝救僧","name":"九头虫·真身","glyph":"虫","color":"#4f8fa0","archetype":"ranged","hp":845,"damage":17,"speed":44,"skill":"夺舍利"},{"id":52,"trial":"棘林吟咏","name":"木仙庵十八公","glyph":"木","color":"#b48ac2","archetype":"illusion","hp":770,"damage":17,"speed":48,"skill":"吟咏困阵"},{"id":53,"trial":"小雷音遇难","name":"黄眉怪","glyph":"黄","color":"#c2a24a","archetype":"controller","hp":795,"damage":17,"speed":52,"skill":"小雷音"},{"id":54,"trial":"诸天神遭困","name":"黄眉怪·人种袋","glyph":"袋","color":"#c2a24a","archetype":"controller","hp":820,"damage":17,"speed":56,"skill":"金钹困仙"},{"id":55,"trial":"稀柿衕秽阻","name":"稀柿衕瘴","glyph":"柿","color":"#5f8a8f","archetype":"environmental","hp":930,"damage":18,"speed":40,"skill":"腐柿瘴气"},{"id":56,"trial":"朱紫国行医","name":"赛太岁","glyph":"赛","color":"#4f8fa0","archetype":"ranged","hp":855,"damage":18,"speed":44,"skill":"紫金铃"},{"id":57,"trial":"拯救疲癃","name":"赛太岁·铃","glyph":"铃","color":"#4f8fa0","archetype":"ranged","hp":880,"damage":18,"speed":48,"skill":"三铃火烟"},{"id":58,"trial":"降妖取后","name":"赛太岁·本相","glyph":"犼","color":"#7a6a52","archetype":"tank","hp":905,"damage":18,"speed":52,"skill":"金圣宫"},{"id":59,"trial":"七情迷没","name":"蜘蛛精","glyph":"蛛","color":"#8a5fa6","archetype":"summoner","hp":930,"damage":18,"speed":56,"skill":"蛛丝罩路"},{"id":60,"trial":"多目遭伤","name":"百眼魔君","glyph":"眼","color":"#4f8fa0","archetype":"ranged","hp":855,"damage":18,"speed":40,"skill":"千眼金光"},{"id":61,"trial":"路阻狮驼","name":"狮驼岭巡山妖","glyph":"巡","color":"#a05a5a","archetype":"swarm","hp":880,"damage":18,"speed":44,"skill":"四万八千"},{"id":62,"trial":"怪分三色","name":"青狮精","glyph":"青","color":"#7a6a52","archetype":"tank","hp":905,"damage":18,"speed":48,"skill":"狮吼"},{"id":63,"trial":"城里遇灾","name":"白象精","glyph":"象","color":"#7a6a52","archetype":"tank","hp":930,"damage":18,"speed":52,"skill":"长鼻卷"},{"id":64,"trial":"请佛收魔","name":"金翅大鹏雕","glyph":"鹏","color":"#4f8fa0","archetype":"ranged","hp":940,"damage":20,"speed":56,"skill":"阴阳二气瓶"},{"id":65,"trial":"比丘救子","name":"白鹿精","glyph":"鹿","color":"#4f8fa0","archetype":"ranged","hp":965,"damage":20,"speed":40,"skill":"千婴心"},{"id":66,"trial":"辨认真邪","name":"白鹿精·寿星","glyph":"寿","color":"#6b7f9a","archetype":"guard","hp":990,"damage":20,"speed":44,"skill":"认领"},{"id":67,"trial":"松林救怪","name":"金鼻白毛老鼠精","glyph":"鼠","color":"#b48ac2","archetype":"illusion","hp":1015,"damage":20,"speed":48,"skill":"救妖害队"},{"id":68,"trial":"僧房卧病","name":"老鼠精·瘴","glyph":"病","color":"#5f8a8f","archetype":"environmental","hp":940,"damage":20,"speed":52,"skill":"镇海寺病"},{"id":69,"trial":"无底洞遭困","name":"地涌夫人","glyph":"地","color":"#c2a24a","archetype":"controller","hp":965,"damage":20,"speed":56,"skill":"无底洞逼婚"},{"id":70,"trial":"灭法国难行","name":"灭法国王","glyph":"法","color":"#6b7f9a","archetype":"guard","hp":990,"damage":20,"speed":40,"skill":"杀僧愿"},{"id":71,"trial":"隐雾山遇魔","name":"豹子精","glyph":"豹","color":"#7f9a5a","archetype":"trickster","hp":1015,"damage":20,"speed":44,"skill":"假人头"},{"id":72,"trial":"凤仙郡求雨","name":"凤仙郡侯","glyph":"郡","color":"#5f8a8f","archetype":"environmental","hp":940,"damage":20,"speed":48,"skill":"三年不雨"},{"id":73,"trial":"失落兵器","name":"黄狮精","glyph":"狮","color":"#b3543c","archetype":"brute","hp":1050,"damage":21,"speed":52,"skill":"盗兵器"},{"id":74,"trial":"会庆钉钯","name":"黄狮精·钉钯会","glyph":"钯","color":"#b3543c","archetype":"brute","hp":1075,"damage":21,"speed":56,"skill":"钉钯会"},{"id":75,"trial":"竹节山遭难","name":"九灵元圣","glyph":"九","color":"#7a6a52","archetype":"tank","hp":1100,"damage":21,"speed":40,"skill":"九头擒"},{"id":76,"trial":"玄英洞受苦","name":"辟寒大王","glyph":"寒","color":"#7a6a52","archetype":"tank","hp":1025,"damage":21,"speed":44,"skill":"犀牛角"},{"id":77,"trial":"赶捉犀牛","name":"辟暑大王","glyph":"暑","color":"#4f8fa0","archetype":"ranged","hp":1050,"damage":21,"speed":48,"skill":"犀牛火"},{"id":78,"trial":"天竺招婚","name":"玉兔精","glyph":"兔","color":"#b48ac2","archetype":"illusion","hp":1075,"damage":21,"speed":52,"skill":"假公主绣球"},{"id":79,"trial":"铜台府监禁","name":"铜台府狱卒","glyph":"狱","color":"#6b7f9a","archetype":"guard","hp":1100,"damage":21,"speed":56,"skill":"蒙冤入狱"},{"id":80,"trial":"凌云渡脱胎","name":"接引佛祖·无底船","glyph":"渡","color":"#5f8a8f","archetype":"environmental","hp":1025,"damage":21,"speed":40,"skill":"脱胎"},{"id":81,"trial":"通天河遇鼋","name":"老鼋","glyph":"鼋","color":"#7a6a52","archetype":"tank","hp":1050,"damage":21,"speed":44,"skill":"落水湿经"}],"skills":{"tangseng":{"id":"nag","name":"话痨","kind":"textProjectile","cd":2.4,"range":320,"speed":260,"damage":8,"glyph":"话痨","color":"#C9A227","debuff":{"id":"preach","seconds":2,"slow":0.4,"damageTaken":0.15},"desc":"扔出【话痨】二字，命中后敌人被说教缠住：减速 40%、受伤 +15%。"},"wukong":{"id":"hair","name":"猴毛分身","kind":"homingMinion","cd":6,"range":420,"count":2,"life":4,"speed":130,"damage":6,"hits":3,"color":"#D9822B","desc":"拔毛吹气变出两只小孙悟空，自动寻敌，碰到就打，打三下或到时消散。"},"bajie":{"id":"rake","name":"回旋九齿耙","kind":"boomerang","cd":3.2,"range":280,"speed":420,"damage":10,"pierce":4,"color":"#B85C6E","desc":"抛出九齿钉耙，去程回程各扫一遍，穿透至多 4 人。"},"shaseng":{"id":"quicksand","name":"流沙障","kind":"field","cd":5.5,"range":300,"radius":90,"life":3.5,"dps":4,"slow":0.5,"color":"#3E8E7E","desc":"降妖宝杖插地掀起流沙，范围内敌人减速 50% 并持续掉血。"}}};
+const ARCH = DATA.archetypes;
+
+const mb = document.querySelector('#minions tbody');
+DATA.minions.forEach(m => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = '<td><span class="dot" style="background:'+m.color+'"></span>'+m.name+'</td>'+
+    '<td>'+m.glyph+'</td><td>'+m.hp+'</td><td>'+m.damage+'</td><td>'+m.speed+'</td>'+
+    '<td>'+m.ai+'</td><td>'+m.themes.join(' / ')+'</td>';
+  mb.appendChild(tr);
+});
+
+const bb = document.querySelector('#bosses tbody');
+const bar = document.getElementById('chbar');
+function show(ch){
+  bb.innerHTML = '';
+  DATA.bosses.filter(b => ch === 0 || Math.floor((b.id-1)/9)+1 === ch).forEach(b => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td>'+b.id+'</td><td>'+b.trial+'</td>'+
+      '<td><span class="dot" style="background:'+b.color+'"></span>'+b.name+'</td>'+
+      '<td>'+ARCH[b.archetype].label+'</td><td>'+b.hp+'</td><td>'+b.damage+'</td>'+
+      '<td>'+b.speed+'</td><td>'+b.skill+'</td>';
+    bb.appendChild(tr);
+  });
+  [...bar.children].forEach((btn,i) => btn.classList.toggle('on', i === (ch===0?0:ch)));
+}
+for (let c=0;c<=9;c++){
+  const btn = document.createElement('button');
+  btn.textContent = c===0 ? '全部 81' : '第 '+c+' 卷';
+  btn.onclick = () => show(c);
+  bar.appendChild(btn);
+}
+show(0);
+document.getElementById('sum').textContent =
+  '数据源 assets/resources/config/bestiary.json · 共 '+DATA.bosses.length+' 个 Boss / '+
+  DATA.minions.length+' 类小兵 / '+Object.keys(DATA.skills).length+' 门远程技能。';
+</script>
+</body>
+</html>

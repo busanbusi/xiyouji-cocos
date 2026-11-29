@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>《西游记》81 难 · 跟随镜头搜打撤原型</title>
+<style>
+:root{
+  --ink:#152C33;--ink2:#21434C;--ink3:#2E5A63;--paper:#EADCB8;--paper2:#D6C39A;
+  --paper3:#B9A87E;--cinnabar:#B4472F;--gold:#C9A227;--jade:#5E9A82;--text:#2A2620;--light:#F6ECD2;
+  --serif:"Songti SC","STSong","Noto Serif CJK SC",serif;--sans:"PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden}
+body{background:#0A1418;display:flex;align-items:center;justify-content:center;font-family:var(--sans)}
+.phone{position:relative;width:420px;height:860px;flex:none;overflow:hidden;border:1px solid #3A545B;border-radius:14px;background:#0E2026;box-shadow:0 18px 60px rgba(0,0,0,.6);transform-origin:center center}
+
+.hud-top{position:absolute;top:0;left:0;right:0;height:100px;z-index:5;padding:10px 12px;display:flex;gap:10px;background:linear-gradient(180deg,rgba(8,18,22,.97),rgba(8,18,22,.55))}
+.hud-left{display:flex;flex-direction:column;gap:6px;width:52px}
+.icon-btn{width:36px;height:32px;border-radius:5px;background:rgba(33,67,76,.9);border:1px solid var(--paper3);color:var(--paper);font-family:var(--serif);font-size:14px;display:grid;place-items:center;cursor:pointer}
+.hud-center{flex:1;text-align:center;min-width:0}
+.coin{font-size:13px;color:var(--gold)}
+.trial-name{font-family:var(--serif);font-size:14px;color:var(--paper);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.terrain-btn{display:inline-block;margin-top:3px;font-size:10px;color:var(--jade);border:1px solid rgba(94,154,130,.6);border-radius:10px;padding:2px 9px;cursor:pointer;background:rgba(94,154,130,.12);font-family:var(--serif);letter-spacing:.5px}
+.terrain-btn:active{filter:brightness(1.3)}
+.timer{font-size:11px;color:var(--paper2);margin-top:2px}
+.hazard{width:40px;height:40px;margin:2px auto 0;border-radius:50%;border:2px solid var(--cinnabar);background:radial-gradient(circle,rgba(180,71,47,.55),rgba(180,71,47,.08));display:grid;place-items:center;font-family:var(--serif);font-size:17px;color:var(--light)}
+.hazard.hot{box-shadow:0 0 16px rgba(180,71,47,.8)}
+.hazard-label{font-size:9px;color:var(--paper2);text-align:center;margin-top:1px}
+.capsule{width:64px;height:26px;border-radius:14px;border:1px solid rgba(234,220,184,.4);display:flex;align-items:center;justify-content:center;gap:7px;color:var(--paper);font-size:11px;align-self:flex-start}
+.capsule .dot{width:6px;height:6px;border-radius:50%;background:var(--cinnabar)}
+.hold{position:absolute;top:104px;left:50%;transform:translateX(-50%);z-index:6;display:none;background:rgba(94,154,130,.92);border:1px solid var(--light);color:#0E2026;font-family:var(--serif);font-size:14px;padding:5px 16px;border-radius:16px}
+.hold.show{display:block}
+
+/* ——— 视口 + 大世界：world 内部一律用「地形模板坐标」，整体 scale(0.56) ——— */
+.map{position:absolute;top:100px;left:0;width:420px;height:560px;overflow:hidden;background:#0B1A20;touch-action:none}
+.world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.cliff{position:absolute;background:#102127;border:1px solid #1E3941;border-radius:10px}
+/* 房间亮度不再用 CSS transition（真实时间会在时停时继续跑），改由 fogTick(dt) 驱动 */
+.floor{position:absolute;border:3px solid #2C4A52;border-radius:6px;background:linear-gradient(160deg,#1B353D,#162C33)}
+.floor .flabel{position:absolute;top:8px;left:14px;font-family:var(--serif);font-size:19px;color:rgba(234,220,184,.45);letter-spacing:2px}
+.floor.fog{filter:saturate(.15) brightness(.42)}
+.floor.fog .flabel{color:rgba(234,220,184,.14)}
+
+/* ——— 房间未解锁：迷雾层（world 内，随镜头；盖住搜索点/撤离点，主角在其上）——— */
+.foglayer{position:absolute;left:0;top:0;z-index:6;pointer-events:none}
+.fogcell{position:absolute;overflow:hidden;border-radius:6px;pointer-events:none;will-change:opacity}
+.fogcell .veil{position:absolute;inset:0;background:linear-gradient(135deg,rgba(52,82,92,.78),rgba(20,40,46,.84));border:2px solid rgba(120,152,158,.42)}
+.fogcell .blob{position:absolute;border-radius:50%;background:rgba(168,198,202,.22);filter:blur(20px);pointer-events:none}
+.fogcell .foglabel{position:absolute;left:0;right:0;top:9px;text-align:center;font-family:var(--serif);font-size:14px;letter-spacing:3px;color:rgba(214,228,226,.62);text-shadow:0 2px 8px rgba(0,0,0,.85);pointer-events:none}
+.fogcell .seal{position:absolute;inset:0;display:none;background:repeating-linear-gradient(45deg,transparent 0 22px,rgba(180,71,47,.22) 22px 25px)}
+.fogcell .seal::after{content:"封";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:72px;height:72px;border:3px solid rgba(180,71,47,.8);border-radius:8px;background:rgba(56,26,20,.7);color:rgba(230,155,125,.95);font-family:var(--serif);font-size:36px;display:grid;place-items:center}
+.fogcell.sealed .veil{background:linear-gradient(135deg,rgba(86,38,30,.88),rgba(40,18,16,.92));border-color:rgba(180,71,47,.8)}
+.fogcell.sealed .blob{background:rgba(200,110,80,.22)}
+.fogcell.sealed .foglabel{color:rgba(230,155,125,.9)}
+.fogcell.sealed .seal{display:block}
+/* ——— 视口暗角：固定屏幕层，强度由 --vig 注入，同样只由游戏 dt 更新 ——— */
+.vignette{position:absolute;inset:0;z-index:9;pointer-events:none;--vig:.55;
+  background:radial-gradient(ellipse 76% 66% at 50% 50%,rgba(6,18,22,0) 38%,rgba(6,18,22,var(--vig)) 100%)}
+.floorline{position:absolute;height:4px;background:var(--paper3);z-index:2;box-shadow:0 3px 10px rgba(0,0,0,.7)}
+.floorline .tag{position:absolute;left:6px;top:-26px;font-size:15px;color:rgba(234,220,184,.5);font-family:var(--serif)}
+.ladder{position:absolute;width:26px;margin-left:-13px;border-left:3px solid var(--paper3);border-right:3px solid var(--paper3);background:repeating-linear-gradient(180deg,transparent 0 26px,var(--paper3) 26px 30px);z-index:2;pointer-events:none}
+.door{position:absolute;width:44px;height:60px;margin-left:-22px;margin-top:-30px;border-radius:5px;background:var(--paper3);border:2px solid var(--gold);z-index:4;cursor:pointer;display:grid;place-items:center;font-size:20px;color:var(--text);font-family:var(--serif)}
+.door.open{background:var(--jade);border-color:var(--light);color:var(--light)}
+.door-caption{position:absolute;margin-left:-120px;width:240px;text-align:center;font-size:16px;color:var(--gold);font-family:var(--serif);z-index:4;pointer-events:none}
+.foreground{position:absolute;left:0;height:20px;background:linear-gradient(180deg,rgba(6,14,18,.95),rgba(6,14,18,0));z-index:5;pointer-events:none}
+.foreground.bottom{background:linear-gradient(0deg,rgba(6,14,18,.95),rgba(6,14,18,0))}
+
+.spot{position:absolute;width:44px;height:44px;border-radius:50%;transform:translate(-50%,-50%);border:3px solid var(--gold);background:rgba(201,162,39,.18);display:grid;place-items:center;font-size:22px;color:var(--gold);cursor:pointer;z-index:4}
+.spot.action{border-color:var(--jade);background:rgba(94,154,130,.18);color:var(--jade)}
+.spot.near{box-shadow:0 0 0 10px rgba(201,162,39,.18);animation:pulse 1.1s infinite}
+.spot.done{opacity:.22;border-color:var(--paper3);color:var(--paper3);pointer-events:none;animation:none}
+.spot .dwellbar{position:absolute;left:2px;bottom:-11px;height:5px;width:0;background:var(--gold);border-radius:3px;box-shadow:0 0 6px rgba(201,162,39,.75);pointer-events:none}
+.spot .cnt{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--gold);white-space:nowrap;pointer-events:none;text-shadow:0 1px 3px #000}
+.spot.cooling{opacity:.6;border-style:dashed}
+@keyframes pulse{50%{box-shadow:0 0 0 18px rgba(201,162,39,.05)}}
+.extract{position:absolute;width:110px;height:110px;border-radius:50%;transform:translate(-50%,-50%);border:3px dashed var(--jade);background:rgba(94,154,130,.16);display:grid;place-items:center;text-align:center;font-family:var(--serif);font-size:20px;color:var(--jade);z-index:4;cursor:pointer}
+.extract.active{border-style:solid;box-shadow:0 0 26px rgba(94,154,130,.5)}
+.player{position:absolute;width:84px;height:84px;transform:translate(-50%,-100%);z-index:7;pointer-events:none} /* v5.2: 56px×1.5=84px，正方形画布容器 1:1 等比不拉伸，与 Cocos ART_TARGET_H=90 等价 */
+.player svg{width:100%;height:100%;display:block;overflow:visible}
+/* v5.1 归一化帧：240×240 画布脚底在 y=228/240（底部 5% 透明）；正方形容器 + contain = 等比不拉伸，footFix 补偿底部透明贴地；矢量 SVG 仅作缺图回退 */
+.player .tangseng-art{position:absolute;left:0;bottom:0;width:100%;height:100%;object-fit:contain;display:block;transform-origin:50% 100%}
+.player .tangseng-art.hurt{filter:brightness(1.2) sepia(.32) hue-rotate(-22deg) saturate(1.7)}
+.player .avatar-fallback{display:none}
+.enemy{position:absolute;width:36px;height:36px;border-radius:50%;transform:translate(-50%,-50%);background:#3A2320;border:2px solid var(--cinnabar);z-index:5;display:grid;place-items:center;font-size:17px;color:#E8A58C}
+.enemy.boss{width:60px;height:60px;border-width:3px;background:#5A2218;font-size:26px}
+.dmg{position:absolute;z-index:8;font-family:var(--serif);font-size:22px;color:var(--gold);pointer-events:none;transform:translate(-50%,-50%);animation:float .7s ease-out forwards}
+@keyframes float{to{transform:translate(-50%,-90%);opacity:0}}
+
+/* ——— 小地图：镜头聚焦后不迷路 ——— */
+.minimap{position:absolute;right:8px;top:108px;z-index:9;width:132px;height:100px;background:rgba(8,18,22,.88);border:1px solid rgba(201,162,39,.55);border-radius:6px;padding:4px;pointer-events:none}
+.freeze-tag{position:absolute;inset:0;z-index:12;display:none;place-items:center;background:rgba(6,16,20,.68);color:var(--gold);font-family:var(--serif);font-size:30px;letter-spacing:10px;pointer-events:none}
+.freeze-tag.on{display:grid}
+/* 浮动摇杆：默认隐藏，按下时由 JS 定位到按点；pointer-events:none 保证不挡地图交互 */
+.joystick{position:absolute;left:0;top:0;width:132px;height:132px;border-radius:50%;z-index:11;background:rgba(234,220,184,.10);border:2px solid rgba(201,162,39,.5);display:none;pointer-events:none;user-select:none;-webkit-user-select:none}
+.joystick.on{display:block;background:rgba(234,220,184,.18);border-color:rgba(201,162,39,.85)}
+.joystick .knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(201,162,39,.58);border:2px solid rgba(246,236,210,.8);pointer-events:none}
+.minimap .cap{position:absolute;top:-16px;right:2px;font-size:9px;color:var(--gold);font-family:var(--serif)}
+.minimap canvas{width:124px;height:92px;display:block}
+
+.banner{position:absolute;top:150px;left:0;right:0;text-align:center;z-index:9;pointer-events:none;font-family:var(--serif)}
+.banner .big{font-size:26px;color:var(--gold);text-shadow:0 2px 8px rgba(0,0,0,.8)}
+.banner .num{font-size:38px;color:var(--cinnabar);font-weight:700;text-shadow:0 2px 10px rgba(0,0,0,.9)}
+.artifacts{position:absolute;right:8px;top:222px;z-index:8;display:flex;flex-direction:column;gap:9px}
+.art{width:44px;height:44px;border-radius:50%;background:rgba(21,44,51,.9);border:2px solid var(--ink3);display:grid;place-items:center;font-family:var(--serif);font-size:17px;color:var(--paper2);position:relative}
+.art.on{border-color:var(--gold);color:var(--gold)}
+
+.hud-bottom{position:absolute;bottom:0;left:0;right:0;height:200px;z-index:5;padding:10px 12px 12px;background:linear-gradient(0deg,rgba(8,18,22,.98),rgba(8,18,22,.6) 70%,transparent);display:flex;flex-direction:column;gap:8px}
+.hpbar{height:14px;border-radius:7px;background:#2A2020;border:1px solid var(--paper3);overflow:hidden;position:relative}
+.hpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--cinnabar),#D36A42);transition:width .2s}
+.hpbar span{position:absolute;inset:0;text-align:center;font-size:10px;color:#fff;line-height:14px}
+.objectives{display:flex;gap:6px}
+.obj{flex:1;border:1px solid var(--paper3);border-radius:5px;background:rgba(21,44,51,.8);text-align:center;padding:5px 2px;font-size:10px;color:var(--paper2);font-family:var(--serif);line-height:1.35}
+.obj.got{border-color:var(--gold);color:var(--gold)}
+.terrain-desc{font-size:9px;color:rgba(201,162,39,.75);font-family:var(--serif);line-height:1.4;height:26px;overflow:hidden}
+.bottom-row{display:flex;align-items:center;gap:8px;margin-top:auto}
+.bag{width:62px;height:62px;border-radius:6px;background:var(--paper);border:2px solid var(--ink3);display:grid;place-items:center;font-family:var(--serif);font-size:22px;color:var(--ink);position:relative;cursor:pointer}
+.bag .n{position:absolute;top:-7px;left:-7px;min-width:20px;height:20px;border-radius:10px;background:var(--cinnabar);color:#fff;font-size:10px;display:grid;place-items:center;font-family:var(--sans)}
+.tip{flex:1;font-size:10px;color:var(--paper2);line-height:1.5;text-align:center}
+.btn{font-family:var(--serif);border-radius:7px;cursor:pointer;border:2px solid transparent;letter-spacing:1px}
+.btn:active{transform:scale(.97)}
+.btn-sm{padding:9px 12px;font-size:13px;background:var(--cinnabar);color:var(--light);border-color:var(--gold)}
+.btn-ghost{padding:9px 12px;font-size:13px;background:transparent;color:var(--paper);border-color:var(--paper3)}
+.btn-paper{padding:10px 18px;font-size:15px;background:var(--paper);color:var(--text);border-color:var(--ink3)}
+
+.modal{position:absolute;inset:0;z-index:20;background:rgba(6,14,18,.88);display:none;align-items:center;justify-content:center;padding:18px}
+.modal.show{display:flex}
+.panel{width:100%;max-width:360px;max-height:88%;overflow:auto;background:var(--paper);border:2px solid var(--cinnabar);border-radius:6px;box-shadow:inset 0 0 0 3px rgba(201,162,39,.3);padding:16px 14px}
+.panel h2{font-family:var(--serif);font-size:21px;text-align:center;color:var(--text);letter-spacing:3px}
+.panel .sub{text-align:center;font-size:11px;color:#756649;margin:4px 0 12px}
+.cards{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.card{width:calc(50% - 6px);min-height:190px;background:#F3E8CB;border:2px solid var(--paper3);border-radius:4px;padding:10px 8px;text-align:center;cursor:pointer}
+.card.q1{border-color:var(--jade)}.card.q2{border-color:var(--gold)}
+.card .g{font-family:var(--serif);font-size:42px;color:var(--ink2);margin:8px 0}
+.card .t{font-family:var(--serif);font-size:16px;color:var(--text);background:rgba(180,71,47,.12);padding:3px}
+.card .d{font-size:11px;color:#6B5C3E;line-height:1.6;margin-top:8px}
+.panel-btns{display:flex;gap:10px;justify-content:center;margin-top:14px}
+.grid8{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.slot{aspect-ratio:1;border-radius:4px;border:1px solid var(--paper3);background:#F3E8CB;display:grid;place-items:center;font-family:var(--serif);font-size:20px;color:var(--ink2);position:relative}
+.slot[data-q="1"]{border-color:var(--jade)}.slot[data-q="2"]{border-color:var(--gold)}.slot[data-q="3"]{border-color:var(--cinnabar)}
+.slot .v{position:absolute;bottom:2px;right:3px;font-size:9px;color:var(--cinnabar);font-family:var(--sans)}
+.toast{position:absolute;left:50%;bottom:220px;transform:translateX(-50%);z-index:30;background:rgba(8,18,22,.94);border:1px solid var(--gold);color:var(--paper);font-family:var(--serif);font-size:12px;padding:8px 16px;border-radius:20px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;max-width:390px;overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<script type="application/json" id="terrainData">{"meta":{"title":"《西游记》81 难 · 搜打撤地形模板","coordinate":"左上原点、y 向下、Cocos 设计像素；房间 x/y 为左上角，w/h 为宽高","viewport":{"w":750,"h":1000},"rule":"镜头跟随主角、按世界边界钳制；每难按 trialTerrain 或主题映射选模板，再用 layoutSeed 微调搜索点。","gateRule":"最后一条梯子设功德封门，未解锁不得进入撤离层；封门前至少可取得 120 功德。"},"viewport":{"w":750,"h":1000},"roomHeight":250,"templates":[{"id":"temple-pagoda","name":"寺塔 · 逐层收窄","theme":"temple","desc":"顶层三殿横向铺开，中层收成两进，底层偏右才是后山门；两道梯子一左一右，须绕行下撤。","world":{"w":1700,"h":2100},"floors":[500,1120,1740],"rooms":[{"x":40,"y":250,"w":420,"h":250,"layer":0,"name":"山门"},{"x":500,"y":250,"w":300,"h":250,"layer":0,"name":"佛殿"},{"x":860,"y":250,"w":380,"h":250,"layer":0,"name":"藏经阁"},{"x":240,"y":870,"w":520,"h":250,"layer":1,"name":"禅房"},{"x":860,"y":870,"w":460,"h":250,"layer":1,"name":"后廊"},{"x":100,"y":1490,"w":400,"h":250,"layer":2,"name":"地宫"},{"x":1080,"y":1490,"w":520,"h":250,"layer":2,"name":"后山门"}],"ladders":[{"x":430,"from":0,"to":1,"top":500,"bottom":1120,"gate":false},{"x":900,"from":1,"to":2,"top":1120,"bottom":1740,"gate":true}],"gate":{"x":900,"y":1430.0,"w":44,"h":60,"ladder":1},"extract":{"x":1320,"y":1704,"r":44,"layer":2},"start":{"x":160,"layer":0},"spots":[{"x":160,"layer":0},{"x":640,"layer":0},{"x":1040,"layer":1},{"x":420,"layer":1},{"x":320,"layer":0},{"x":1080,"layer":1},{"x":280,"layer":2},{"x":1240,"layer":2}],"cliffs":[{"x":51,"y":42,"w":221,"h":462},{"x":714,"y":21,"w":289,"h":420},{"x":1224,"y":588,"w":238,"h":504},{"x":340,"y":1092,"w":204,"h":462},{"x":1428,"y":1428,"w":221,"h":420}]},{"id":"river-reed","name":"江流 · 苇荡长滩","theme":"water","desc":"两层长横向滩涂，房间宽窄不一且彼此错开；两道梯子分置中段与东段，撤离点远在江崖尽头。","world":{"w":2200,"h":1480},"floors":[500,1120],"rooms":[{"x":60,"y":250,"w":300,"h":250,"layer":0,"name":"苇荡"},{"x":420,"y":250,"w":240,"h":250,"layer":0,"name":"浅滩"},{"x":760,"y":250,"w":380,"h":250,"layer":0,"name":"沉船"},{"x":1260,"y":250,"w":300,"h":250,"layer":0,"name":"渡口"},{"x":1720,"y":250,"w":380,"h":250,"layer":0,"name":"江崖"},{"x":180,"y":870,"w":420,"h":250,"layer":1,"name":"江底"},{"x":780,"y":870,"w":340,"h":250,"layer":1,"name":"暗流"},{"x":1400,"y":870,"w":520,"h":250,"layer":1,"name":"龙窟"}],"ladders":[{"x":560,"from":0,"to":1,"top":500,"bottom":1120,"gate":false},{"x":1600,"from":0,"to":1,"top":500,"bottom":1120,"gate":true}],"gate":{"x":1600,"y":810.0,"w":44,"h":60,"ladder":1},"extract":{"x":1980,"y":1084,"r":44,"layer":1},"start":{"x":150,"layer":0},"spots":[{"x":150,"layer":0},{"x":540,"layer":0},{"x":940,"layer":0},{"x":1440,"layer":0},{"x":700,"layer":0},{"x":1900,"layer":0},{"x":400,"layer":1},{"x":1200,"layer":1}],"cliffs":[{"x":66,"y":29,"w":286,"h":325},{"x":924,"y":14,"w":374,"h":296},{"x":1584,"y":414,"w":308,"h":355},{"x":440,"y":769,"w":264,"h":325},{"x":1848,"y":1006,"w":286,"h":296}]},{"id":"cliff-path","name":"江崖 · 折返山径","theme":"mountain","desc":"Z 字折返：上层梯子在右端、中层梯子在左端，逼玩家来回横穿两层才能到底。","world":{"w":1800,"h":2100},"floors":[500,1120,1740],"rooms":[{"x":60,"y":250,"w":360,"h":250,"layer":0,"name":"江崖"},{"x":520,"y":250,"w":300,"h":250,"layer":0,"name":"石阶"},{"x":980,"y":250,"w":420,"h":250,"layer":0,"name":"山亭"},{"x":300,"y":870,"w":460,"h":250,"layer":1,"name":"岔路"},{"x":1000,"y":870,"w":520,"h":250,"layer":1,"name":"崖道"},{"x":120,"y":1490,"w":340,"h":250,"layer":2,"name":"江滩"},{"x":860,"y":1490,"w":600,"h":250,"layer":2,"name":"岭口"}],"ladders":[{"x":1380,"from":0,"to":1,"top":500,"bottom":1120,"gate":false},{"x":420,"from":1,"to":2,"top":1120,"bottom":1740,"gate":true}],"gate":{"x":420,"y":1430.0,"w":44,"h":60,"ladder":1},"extract":{"x":1200,"y":1704,"r":44,"layer":2},"start":{"x":160,"layer":0},"spots":[{"x":160,"layer":0},{"x":620,"layer":0},{"x":1120,"layer":1},{"x":520,"layer":1},{"x":360,"layer":0},{"x":1260,"layer":1},{"x":300,"layer":2},{"x":1000,"layer":2}],"cliffs":[{"x":54,"y":42,"w":234,"h":462},{"x":756,"y":21,"w":306,"h":420},{"x":1296,"y":588,"w":252,"h":504},{"x":360,"y":1092,"w":216,"h":462},{"x":1512,"y":1428,"w":234,"h":420}]},{"id":"town-lane","name":"市井 · 窄巷连宅","theme":"town","desc":"密集小房间不等距排布，巷道忽宽忽窄；两道梯子藏在最右与偏左的宅院之间。","world":{"w":1900,"h":2100},"floors":[500,1120,1740],"rooms":[{"x":40,"y":250,"w":220,"h":250,"layer":0,"name":"街口"},{"x":300,"y":250,"w":180,"h":250,"layer":0,"name":"宅院"},{"x":540,"y":250,"w":260,"h":250,"layer":0,"name":"内室"},{"x":880,"y":250,"w":200,"h":250,"layer":0,"name":"库房"},{"x":1200,"y":250,"w":320,"h":250,"layer":0,"name":"后巷"},{"x":120,"y":870,"w":300,"h":250,"layer":1,"name":"暗门"},{"x":560,"y":870,"w":220,"h":250,"layer":1,"name":"偏厅"},{"x":900,"y":870,"w":280,"h":250,"layer":1,"name":"灶房"},{"x":1320,"y":870,"w":240,"h":250,"layer":1,"name":"天井"},{"x":200,"y":1490,"w":260,"h":250,"layer":2,"name":"地窖"},{"x":700,"y":1490,"w":340,"h":250,"layer":2,"name":"暗渠"},{"x":1400,"y":1490,"w":400,"h":250,"layer":2,"name":"城根"}],"ladders":[{"x":700,"from":0,"to":1,"top":500,"bottom":1120,"gate":false},{"x":1500,"from":1,"to":2,"top":1120,"bottom":1740,"gate":true}],"gate":{"x":1500,"y":1430.0,"w":44,"h":60,"ladder":1},"extract":{"x":1720,"y":1704,"r":44,"layer":2},"start":{"x":120,"layer":0},"spots":[{"x":120,"layer":0},{"x":420,"layer":0},{"x":760,"layer":1},{"x":300,"layer":1},{"x":620,"layer":0},{"x":1000,"layer":1},{"x":340,"layer":2},{"x":1560,"layer":2}],"cliffs":[{"x":57,"y":42,"w":247,"h":462},{"x":798,"y":21,"w":323,"h":420},{"x":1368,"y":588,"w":266,"h":504},{"x":380,"y":1092,"w":228,"h":462},{"x":1596,"y":1428,"w":247,"h":420}]},{"id":"mountain-switchback","name":"双叉岭 · 四层盘折","theme":"mountain","desc":"四层盘山，梯子右→左→右交替，是全章最长的一条折返路线。","world":{"w":2000,"h":2720},"floors":[500,1120,1740,2360],"rooms":[{"x":60,"y":250,"w":380,"h":250,"layer":0,"name":"山脚"},{"x":560,"y":250,"w":320,"h":250,"layer":0,"name":"岔路"},{"x":1100,"y":250,"w":460,"h":250,"layer":0,"name":"陷坑"},{"x":240,"y":870,"w":420,"h":250,"layer":1,"name":"妖宴"},{"x":900,"y":870,"w":360,"h":250,"layer":1,"name":"崖道"},{"x":1500,"y":870,"w":380,"h":250,"layer":1,"name":"虎穴"},{"x":120,"y":1490,"w":460,"h":250,"layer":2,"name":"松林"},{"x":760,"y":1490,"w":340,"h":250,"layer":2,"name":"石梁"},{"x":1300,"y":1490,"w":420,"h":250,"layer":2,"name":"岭腰"},{"x":200,"y":2110,"w":380,"h":250,"layer":3,"name":"涧底"},{"x":900,"y":2110,"w":520,"h":250,"layer":3,"name":"岭口"},{"x":1560,"y":2110,"w":360,"h":250,"layer":3,"name":"下山道"}],"ladders":[{"x":1650,"from":0,"to":1,"top":500,"bottom":1120,"gate":false},{"x":350,"from":1,"to":2,"top":1120,"bottom":1740,"gate":false},{"x":1500,"from":2,"to":3,"top":1740,"bottom":2360,"gate":true}],"gate":{"x":1500,"y":2050.0,"w":44,"h":60,"ladder":2},"extract":{"x":1780,"y":2324,"r":44,"layer":3},"start":{"x":140,"layer":0},"spots":[{"x":140,"layer":0},{"x":700,"layer":0},{"x":1250,"layer":1},{"x":420,"layer":1},{"x":340,"layer":0},{"x":1100,"layer":1},{"x":400,"layer":3},{"x":1680,"layer":3}],"cliffs":[{"x":60,"y":54,"w":260,"h":598},{"x":840,"y":27,"w":340,"h":544},{"x":1440,"y":761,"w":280,"h":652},{"x":400,"y":1414,"w":240,"h":598},{"x":1680,"y":1849,"w":260,"h":544}]},{"id":"cave-branch","name":"妖洞 · 竖井分叉","theme":"cave","desc":"中央一口竖井贯通上中两层，通往底层的支井却偏在左侧，形成明显分叉。","world":{"w":1600,"h":2100},"floors":[500,1120,1740],"rooms":[{"x":40,"y":250,"w":340,"h":250,"layer":0,"name":"洞口"},{"x":460,"y":250,"w":260,"h":250,"layer":0,"name":"甬道"},{"x":900,"y":250,"w":420,"h":250,"layer":0,"name":"石室"},{"x":120,"y":870,"w":300,"h":250,"layer":1,"name":"暗河"},{"x":560,"y":870,"w":300,"h":250,"layer":1,"name":"巢穴"},{"x":1020,"y":870,"w":380,"h":250,"layer":1,"name":"骨堆"},{"x":60,"y":1490,"w":360,"h":250,"layer":2,"name":"秘门"},{"x":880,"y":1490,"w":300,"h":250,"layer":2,"name":"岔洞"},{"x":1240,"y":1490,"w":320,"h":250,"layer":2,"name":"深处"}],"ladders":[{"x":800,"from":0,"to":1,"top":500,"bottom":1120,"gate":false},{"x":300,"from":1,"to":2,"top":1120,"bottom":1740,"gate":true}],"gate":{"x":300,"y":1430.0,"w":44,"h":60,"ladder":1},"extract":{"x":1320,"y":1704,"r":44,"layer":2},"start":{"x":130,"layer":0},"spots":[{"x":130,"layer":0},{"x":600,"layer":0},{"x":1080,"layer":1},{"x":300,"layer":1},{"x":420,"layer":0},{"x":1180,"layer":1},{"x":220,"layer":2},{"x":1340,"layer":2}],"cliffs":[{"x":48,"y":42,"w":208,"h":462},{"x":672,"y":21,"w":272,"h":420},{"x":1152,"y":588,"w":224,"h":504},{"x":320,"y":1092,"w":192,"h":462},{"x":1344,"y":1428,"w":208,"h":420}]},{"id":"five-elements","name":"五行山 · 揭符大开间","theme":"mountain","desc":"两层超大开间、房间极少但跨度极长，镜头必须一路横移才能看全符纸与山门。","world":{"w":1750,"h":1480},"floors":[500,1120],"rooms":[{"x":40,"y":250,"w":620,"h":250,"layer":0,"name":"山根"},{"x":760,"y":250,"w":560,"h":250,"layer":0,"name":"压帖处"},{"x":180,"y":870,"w":700,"h":250,"layer":1,"name":"山腹"},{"x":1020,"y":870,"w":620,"h":250,"layer":1,"name":"山门"}],"ladders":[{"x":1200,"from":0,"to":1,"top":500,"bottom":1120,"gate":false},{"x":500,"from":0,"to":1,"top":500,"bottom":1120,"gate":true}],"gate":{"x":500,"y":810.0,"w":44,"h":60,"ladder":1},"extract":{"x":1560,"y":1084,"r":44,"layer":1},"start":{"x":140,"layer":0},"spots":[{"x":140,"layer":0},{"x":480,"layer":0},{"x":940,"layer":0},{"x":300,"layer":0},{"x":660,"layer":0},{"x":1360,"layer":0},{"x":420,"layer":1},{"x":1480,"layer":1}],"cliffs":[{"x":52,"y":29,"w":227,"h":325},{"x":735,"y":14,"w":297,"h":296},{"x":1260,"y":414,"w":245,"h":355},{"x":350,"y":769,"w":210,"h":325},{"x":1470,"y":1006,"w":227,"h":296}]},{"id":"dragon-grotto","name":"鹰愁涧 · 龙窟长洞","theme":"water","desc":"最宽的一张图，三层水洞左右错位；两道梯子一在近西、一在极东。","world":{"w":2300,"h":2100},"floors":[500,1120,1740],"rooms":[{"x":40,"y":250,"w":420,"h":250,"layer":0,"name":"苇荡"},{"x":560,"y":250,"w":360,"h":250,"layer":0,"name":"浅滩"},{"x":1080,"y":250,"w":500,"h":250,"layer":0,"name":"沉船"},{"x":1780,"y":250,"w":420,"h":250,"layer":0,"name":"涧口"},{"x":220,"y":870,"w":480,"h":250,"layer":1,"name":"水帘"},{"x":900,"y":870,"w":400,"h":250,"layer":1,"name":"暗流"},{"x":1500,"y":870,"w":560,"h":250,"layer":1,"name":"龙窟"},{"x":120,"y":1490,"w":380,"h":250,"layer":2,"name":"深潭"},{"x":760,"y":1490,"w":460,"h":250,"layer":2,"name":"石廊"},{"x":1600,"y":1490,"w":600,"h":250,"layer":2,"name":"涧底"}],"ladders":[{"x":600,"from":0,"to":1,"top":500,"bottom":1120,"gate":false},{"x":1850,"from":1,"to":2,"top":1120,"bottom":1740,"gate":true}],"gate":{"x":1850,"y":1430.0,"w":44,"h":60,"ladder":1},"extract":{"x":2080,"y":1704,"r":44,"layer":2},"start":{"x":140,"layer":0},"spots":[{"x":140,"layer":0},{"x":700,"layer":0},{"x":1300,"layer":1},{"x":500,"layer":1},{"x":360,"layer":0},{"x":1900,"layer":1},{"x":340,"layer":2},{"x":2000,"layer":2}],"cliffs":[{"x":69,"y":42,"w":299,"h":462},{"x":966,"y":21,"w":391,"h":420},{"x":1656,"y":588,"w":322,"h":504},{"x":460,"y":1092,"w":276,"h":462},{"x":1932,"y":1428,"w":299,"h":420}]},{"id":"palace-side","name":"宫殿 · 正殿偏廊","theme":"palace","desc":"正殿独占中段一大间，偏廊与地牢贴着两侧展开；梯子藏在右廊与左侧暗门。","world":{"w":1950,"h":2100},"floors":[500,1120,1740],"rooms":[{"x":40,"y":250,"w":300,"h":250,"layer":0,"name":"宫门"},{"x":420,"y":250,"w":760,"h":250,"layer":0,"name":"前殿"},{"x":1320,"y":250,"w":360,"h":250,"layer":0,"name":"偏廊"},{"x":60,"y":870,"w":340,"h":250,"layer":1,"name":"内殿"},{"x":520,"y":870,"w":520,"h":250,"layer":1,"name":"偏厅"},{"x":1200,"y":870,"w":420,"h":250,"layer":1,"name":"回廊"},{"x":140,"y":1490,"w":420,"h":250,"layer":2,"name":"地牢"},{"x":820,"y":1490,"w":360,"h":250,"layer":2,"name":"暗道"},{"x":1420,"y":1490,"w":480,"h":250,"layer":2,"name":"御道"}],"ladders":[{"x":1450,"from":0,"to":1,"top":500,"bottom":1120,"gate":false},{"x":700,"from":1,"to":2,"top":1120,"bottom":1740,"gate":true}],"gate":{"x":700,"y":1430.0,"w":44,"h":60,"ladder":1},"extract":{"x":1760,"y":1704,"r":44,"layer":2},"start":{"x":130,"layer":0},"spots":[{"x":130,"layer":0},{"x":620,"layer":0},{"x":1480,"layer":1},{"x":300,"layer":1},{"x":360,"layer":0},{"x":1120,"layer":1},{"x":300,"layer":2},{"x":1660,"layer":2}],"cliffs":[{"x":58,"y":42,"w":253,"h":462},{"x":819,"y":21,"w":331,"h":420},{"x":1404,"y":588,"w":273,"h":504},{"x":390,"y":1092,"w":234,"h":462},{"x":1638,"y":1428,"w":253,"h":420}]}],"trialTerrain":{"1":"temple-pagoda","2":"river-reed","3":"cliff-path","4":"town-lane","5":"mountain-switchback","6":"cave-branch","7":"five-elements","8":"dragon-grotto","9":"palace-side"},"themeFallback":{"temple":"temple-pagoda","water":"river-reed","mountain":"cliff-path","town":"town-lane","cave":"cave-branch","palace":"palace-side","fire":"temple-pagoda","celestial":"temple-pagoda","spirit":"temple-pagoda"}}</script>
+<div class="phone" id="phone">
+  <div class="map" id="map"><div class="world" id="world"></div><div class="vignette" id="vignette"></div><div class="freeze-tag" id="freezeTag">时 停</div></div>
+  <div class="joystick" id="joystick"><div class="knob" id="joyKnob"></div></div>
+
+  <div class="hud-top">
+    <div class="hud-left">
+      <div class="icon-btn" id="pauseBtn">Ⅱ</div>
+      <div class="icon-btn" id="speedBtn">×1</div>
+      <div class="icon-btn" id="buffBtn">↗</div>
+    </div>
+    <div class="hud-center">
+      <div class="coin">◈ <span id="coin">0</span></div>
+      <div class="trial-name" id="trialName">第 1 难 · 金蝉遭贬</div>
+      <div class="terrain-btn" id="terrainBtn">切换地形 ›</div>
+      <div class="timer" id="timer">00:00</div>
+    </div>
+    <div style="width:64px">
+      <div class="hazard" id="hazard">0</div>
+      <div class="hazard-label">劫气</div>
+    </div>
+  </div>
+
+  <div class="minimap"><span class="cap">劫簿 · 已探 0%</span><canvas id="miniCv" width="248" height="184"></canvas></div>
+  <div class="hold" id="hold">坚守撤离 · 20s</div>
+  <div class="banner" id="banner"></div>
+  <div class="artifacts" id="artifacts"></div>
+
+  <div class="hud-bottom">
+    <div class="hpbar"><i id="hpFill" style="width:100%"></i><span id="hpText">100 / 100</span></div>
+    <div class="objectives" id="objectives"></div>
+    <div class="terrain-desc" id="terrainDesc"></div>
+    <div class="bottom-row">
+      <div class="bag" id="bagBtn">囊<span class="n" id="bagN">0</span></div>
+      <div class="tip">按住屏幕任意处呼出摇杆 · 推上/下自动爬梯<br>走到道具下停留即自动解锁 · 一龛可反复搜刮（看 ×N）</div>
+      <button class="btn btn-sm" id="extractBtn">紧急撤离</button>
+    </div>
+  </div>
+
+  <div class="modal" id="modal"><div class="panel" id="panel"></div></div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script type="application/json" id="storyData">{"version":2,"meta":{"title":"西游释厄传 · 八十一难章回","note":"大厅右下角「章回」书本入口；9 章 × 9 难，逐关可查看回目、劫主、正文、信物与过关提示。","unlockRule":"已盖印的难号可回看全文；未解锁的难只显示回目与一句引子（原型默认开放前 1 关）。","source":"难名与劫主沿用 trials.json（原著第九十九回难簿 + 观音补足第 81 难）；正文为本项目原创改写，不引用任何现代影视 / 游戏文本。"},"chapters":[{"chapter":1,"title":"长安启程","intro":"金蝉子贬落凡尘，江流儿顺水西行。此去十万八千里，第一劫从人间开始。","trials":[{"id":1,"title":"金蝉遭贬","scene":"金山寺 · 贬谪夜","quote":"一念西行，万劫随身","foe":"贬谪 · 无常（无妖怪）","body":"金蝉子既贬，法力尽收，唯余三件随身信物散在金山寺内。巡夜天兵提灯而过，脚下不可有半点声响。","relics":"佛前灯芯 · 贬谪文书 · 金蝉旧钵","tip":"法力被收尽前找回三件随身信物，全程不惊动巡夜天兵","read":true},{"id":2,"title":"出胎几杀","scene":"江流 · 苇荡","quote":"山高水长，心猿未定","foe":"江流杀手","body":"襁褓中的江流儿被抛入苇荡，江风骤紧。杀手循着啼声搜来，须在苇叶合拢之前取回救命之物。","relics":"江流木盆 · 血书 · 僧鞋","tip":"从漂木中搜出婴儿，沿苇荡护送到渡口","read":false},{"id":3,"title":"满月抛江","scene":"金山寺 · 江崖夜","quote":"劫从心生，亦从心灭","foe":"江水 / 抛江之厄","body":"满月夜，母亲抱儿立于江崖。追兵已至崖下，唯有寻回那一封未及写完的家书，才知自己从何而来。","relics":"半封家书 · 玉环 · 旧袈裟","tip":"找回落水木盆与血书，点亮江崖灯为撤离引路","read":false},{"id":4,"title":"寻亲报冤","scene":"江州府 · 刘洪宅","quote":"经卷未取，先取此心","foe":"刘洪（水贼）","body":"刘洪宅中灯影重重，真相藏在三处暗格。识破冒名之人，方能替父报冤。","relics":"官印 · 婚帖 · 血衣","tip":"潜入宅院取回证物与官印，不惊动护院","read":false},{"id":5,"title":"出城逢虎","scene":"双叉岭 · 虎穴","quote":"妖魔易伏，人情难渡","foe":"寅将军（虎精）","body":"双叉岭虎穴腥风扑面，随行仆从失散。先寻回行囊，再寻出路。","relics":"行囊 · 白马鞍 · 禅杖","tip":"从虎穴救出被擒随从并取回行囊","read":false},{"id":6,"title":"落坑折从","scene":"双叉岭 · 陷坑","quote":"莫问前程，只问脚下","foe":"陷坑 / 猎户","body":"陷坑深不见底，妖卒在上头来回巡走。坑底散落着前人的遗物，也散落着出去的线索。","relics":"火折 · 绳索 · 残卷","tip":"辨出真假路径，放下绳梯救出落坑同伴","read":false},{"id":7,"title":"双叉岭上","scene":"双叉岭 · 妖宴","quote":"风过经幡，劫满一程","foe":"熊山君 · 特处士","body":"妖宴摆开，席上尽是山珍，席下尽是白骨。趁众妖酣饮，取回被夺的三件信物。","relics":"袈裟 · 钵盂 · 度牒","tip":"从妖宴取回被夺的白马与行李，避开两名精英","read":false},{"id":8,"title":"两界山头","scene":"五行山 · 揭符处","quote":"千帆折尽，方见灵山","foe":"五行山 / 收悟空","body":"五行山顶一纸符咒压了五百年。揭符之前，先寻齐三样供物，莫惊动山下土地。","relics":"揭符偈 · 山神香 · 桃枝","tip":"集齐符纸碎片贴上山顶揭符，救出悟空","read":false},{"id":9,"title":"陡涧换马","scene":"鹰愁涧 · 龙窟","quote":"一念西行，万劫随身","foe":"小白龙（鹰愁涧）","body":"鹰愁涧水寒，小白龙盘在石窟深处。取回鞍辔与缰索，这一程才有了脚力。","relics":"鞍辔 · 缰索 · 龙珠","tip":"找回被吞的马鞍与经卷，带小白龙一同撤离","read":false}]},{"chapter":2,"title":"收徒五行","intro":"五行山下揭符，鹰愁涧里收龙，高老庄与流沙河各添一位同行人。","trials":[{"id":10,"title":"夜被火烧","scene":"收徒五行 · 第 1 程","quote":"妖魔易伏，人情难渡","foe":"金池长老 / 火厄","body":"第 10 难 · 夜被火烧。金池长老 / 火厄守在此处，灼烧格不能放塔，需先用芭蕉扇灭火腾出塔位。取经人行至收徒五行 · 第 1 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"此劫不必硬拼，先寻齐信物，再守撤离点。","read":false},{"id":11,"title":"失却袈裟","scene":"收徒五行 · 第 2 程","quote":"莫问前程，只问脚下","foe":"黑熊精","body":"第 11 难 · 失却袈裟。黑熊精守在此处，必须带火眼金睛，否则全程无法命中。取经人行至收徒五行 · 第 2 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"房间迷雾未散时，切莫在暗处久留。","read":false},{"id":12,"title":"收降八戒","scene":"收徒五行 · 第 3 程","quote":"风过经幡，劫满一程","foe":"猪八戒（高老庄）","body":"第 12 难 · 收降八戒。猪八戒（高老庄）守在此处，反推收徒战：只能打到血线收服，不可击杀。取经人行至收徒五行 · 第 3 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"道具可反复搜刮，但莫贪，劫主会在满劫气时现身。","read":false},{"id":13,"title":"黄风怪阻","scene":"收徒五行 · 第 4 程","quote":"千帆折尽，方见灵山","foe":"黄风怪","body":"第 13 难 · 黄风怪阻。黄风怪守在此处，风沙致盲塔，净瓶必须覆盖致盲段。取经人行至收徒五行 · 第 4 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"注意劫气渐涨，攒足功德可提前开启山门。","read":false},{"id":14,"title":"请求灵吉","scene":"收徒五行 · 第 5 程","quote":"一念西行，万劫随身","foe":"求援信使 / 风沙","body":"第 14 难 · 请求灵吉。求援信使 / 风沙守在此处，护送信使搬救兵，信使不可被减速或致盲。取经人行至收徒五行 · 第 5 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"守得一波怪潮，通关文牒方能盖印。","read":false},{"id":15,"title":"流沙难渡","scene":"收徒五行 · 第 6 程","quote":"山高水长，心猿未定","foe":"流沙河 / 水妖","body":"第 15 难 · 流沙难渡。流沙河 / 水妖守在此处，周期免疫物理，必须混编法术塔。取经人行至收徒五行 · 第 6 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"此劫不必硬拼，先寻齐信物，再守撤离点。","read":false},{"id":16,"title":"收得沙僧","scene":"收徒五行 · 第 7 程","quote":"劫从心生，亦从心灭","foe":"沙悟净（收徒战）","body":"第 16 难 · 收得沙僧。沙悟净（收徒战）守在此处，破盾后才可收服，爆发优先于持续输出。取经人行至收徒五行 · 第 7 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"房间迷雾未散时，切莫在暗处久留。","read":false},{"id":17,"title":"四圣显化","scene":"收徒五行 · 第 8 程","quote":"经卷未取，先取此心","foe":"黎山老母等四圣（幻境）","body":"第 17 难 · 四圣显化。黎山老母等四圣（幻境）守在此处，不打，只选出真庄院，选错扣功德。取经人行至收徒五行 · 第 8 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"道具可反复搜刮，但莫贪，劫主会在满劫气时现身。","read":false},{"id":18,"title":"五庄观中","scene":"收徒五行 · 第 9 程","quote":"妖魔易伏，人情难渡","foe":"镇元子 / 人参果树","body":"第 18 难 · 五庄观中。镇元子 / 人参果树守在此处，全场禁攻击，靠增益与回复护送师徒离观。取经人行至收徒五行 · 第 9 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"注意劫气渐涨，攒足功德可提前开启山门。","read":false}]},{"chapter":3,"title":"黄风与流沙","intro":"黄风岭上迷眼，五庄观中偷果，白骨三变最是考验师徒信心。","trials":[{"id":19,"title":"难活人参","scene":"黄风与流沙 · 第 1 程","quote":"风过经幡，劫满一程","foe":"人参果树（枯）","body":"第 19 难 · 难活人参。人参果树（枯）守在此处，护送净瓶水到树根，树持续回血，需压制回复。取经人行至黄风与流沙 · 第 1 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"道具可反复搜刮，但莫贪，劫主会在满劫气时现身。","read":false},{"id":20,"title":"贬退心猿","scene":"黄风与流沙 · 第 2 程","quote":"千帆折尽，方见灵山","foe":"白骨夫人 / 心魔","body":"第 20 难 · 贬退心猿。白骨夫人 / 心魔守在此处，三打白骨精：只在真身窗口出手，打错扣功德且悟空离场。取经人行至黄风与流沙 · 第 2 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"注意劫气渐涨，攒足功德可提前开启山门。","read":false},{"id":21,"title":"黑松林失散","scene":"黄风与流沙 · 第 3 程","quote":"一念西行，万劫随身","foe":"黄袍怪手下","body":"第 21 难 · 黑松林失散。黄袍怪手下守在此处，小妖死亡分裂，需爆发+减速，禁用溅射铺场。取经人行至黄风与流沙 · 第 3 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"守得一波怪潮，通关文牒方能盖印。","read":false},{"id":22,"title":"宝象国捎书","scene":"黄风与流沙 · 第 4 程","quote":"山高水长，心猿未定","foe":"捎书人 / 隐身追兵","body":"第 22 难 · 宝象国捎书。捎书人 / 隐身追兵守在此处，护送捎书人，隐身追兵需侦测覆盖全段。取经人行至黄风与流沙 · 第 4 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"此劫不必硬拼，先寻齐信物，再守撤离点。","read":false},{"id":23,"title":"金銮殿变虎","scene":"黄风与流沙 · 第 5 程","quote":"劫从心生，亦从心灭","foe":"黄袍怪（变虎术）","body":"第 23 难 · 金銮殿变虎。黄袍怪（变虎术）守在此处，从虎群中辨出真身，误伤即失败。取经人行至黄风与流沙 · 第 5 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"房间迷雾未散时，切莫在暗处久留。","read":false},{"id":24,"title":"平顶山逢魔","scene":"黄风与流沙 · 第 6 程","quote":"经卷未取，先取此心","foe":"金角大王","body":"第 24 难 · 平顶山逢魔。金角大王守在此处，无限召唤小妖，需紫金葫芦收妖。取经人行至黄风与流沙 · 第 6 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"道具可反复搜刮，但莫贪，劫主会在满劫气时现身。","read":false},{"id":25,"title":"莲花洞高悬","scene":"黄风与流沙 · 第 7 程","quote":"妖魔易伏，人情难渡","foe":"银角大王 / 紫金红葫芦","body":"第 25 难 · 莲花洞高悬。银角大王 / 紫金红葫芦守在此处，师父被倒吊，反推营救；破盾后再收妖。取经人行至黄风与流沙 · 第 7 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"注意劫气渐涨，攒足功德可提前开启山门。","read":false},{"id":26,"title":"乌鸡国救主","scene":"黄风与流沙 · 第 8 程","quote":"莫问前程，只问脚下","foe":"青毛狮子（假国王）","body":"第 26 难 · 乌鸡国救主。青毛狮子（假国王）守在此处，双王同台，辨认真国王才能开战。取经人行至黄风与流沙 · 第 8 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"守得一波怪潮，通关文牒方能盖印。","read":false},{"id":27,"title":"被魔化身","scene":"黄风与流沙 · 第 9 程","quote":"风过经幡，劫满一程","foe":"假唐僧 / 文殊坐骑","body":"第 27 难 · 被魔化身。假唐僧 / 文殊坐骑守在此处，章末 Boss：二阶段换伪装，需同时识破与侦测。取经人行至黄风与流沙 · 第 9 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"此劫不必硬拼，先寻齐信物，再守撤离点。","read":false}]},{"chapter":4,"title":"平顶乌鸡","intro":"莲花洞里紫金红葫芦，乌鸡国中真假国王，号山火云洞又逢红孩儿。","trials":[{"id":28,"title":"号山逢怪","scene":"平顶乌鸡 · 第 1 程","quote":"一念西行，万劫随身","foe":"红孩儿","body":"第 28 难 · 号山逢怪。红孩儿守在此处，三昧真火持续回血，需爆发压过回复量。取经人行至平顶乌鸡 · 第 1 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"守得一波怪潮，通关文牒方能盖印。","read":false},{"id":29,"title":"风摄圣僧","scene":"平顶乌鸡 · 第 2 程","quote":"山高水长，心猿未定","foe":"红孩儿风势","body":"第 29 难 · 风摄圣僧。红孩儿风势守在此处，风每波重置塔位，需阻挡塔或可移动塔。取经人行至平顶乌鸡 · 第 2 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"此劫不必硬拼，先寻齐信物，再守撤离点。","read":false},{"id":30,"title":"心猿遭害","scene":"平顶乌鸡 · 第 3 程","quote":"劫从心生，亦从心灭","foe":"三昧真火（悟空负伤）","body":"第 30 难 · 心猿遭害。三昧真火（悟空负伤）守在此处，悟空塔本关禁用，净化+爆发撑过 45 秒。取经人行至平顶乌鸡 · 第 3 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"房间迷雾未散时，切莫在暗处久留。","read":false},{"id":31,"title":"请圣降妖","scene":"平顶乌鸡 · 第 4 程","quote":"经卷未取，先取此心","foe":"求援使者 / 观音","body":"第 31 难 · 请圣降妖。求援使者 / 观音守在此处，护送使者穿过护盾妖阵，远程破盾。取经人行至平顶乌鸡 · 第 4 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"道具可反复搜刮，但莫贪，劫主会在满劫气时现身。","read":false},{"id":32,"title":"黑河沉没","scene":"平顶乌鸡 · 第 5 程","quote":"妖魔易伏，人情难渡","foe":"黑水河鼍龙","body":"第 32 难 · 黑河沉没。黑水河鼍龙守在此处，水下周期免伤，必须双属性混编输出。取经人行至平顶乌鸡 · 第 5 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"注意劫气渐涨，攒足功德可提前开启山门。","read":false},{"id":33,"title":"搬运车迟","scene":"平顶乌鸡 · 第 6 程","quote":"莫问前程，只问脚下","foe":"虎力大仙 / 重甲力士","body":"第 33 难 · 搬运车迟。虎力大仙 / 重甲力士守在此处，反推运车，重甲力士需集中破甲。取经人行至平顶乌鸡 · 第 6 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"守得一波怪潮，通关文牒方能盖印。","read":false},{"id":34,"title":"大赌输赢","scene":"平顶乌鸡 · 第 7 程","quote":"风过经幡，劫满一程","foe":"虎力 · 鹿力 · 羊力","body":"第 34 难 · 大赌输赢。虎力 · 鹿力 · 羊力守在此处，三场赌赛，每场换一次免疫属性，选对塔即胜。取经人行至平顶乌鸡 · 第 7 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"此劫不必硬拼，先寻齐信物，再守撤离点。","read":false},{"id":35,"title":"祛道兴僧","scene":"平顶乌鸡 · 第 8 程","quote":"千帆折尽，方见灵山","foe":"车迟三妖现形","body":"第 35 难 · 祛道兴僧。车迟三妖现形守在此处，回血+护盾叠层，爆发与净化必须同时在场。取经人行至平顶乌鸡 · 第 8 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"房间迷雾未散时，切莫在暗处久留。","read":false},{"id":36,"title":"路逢大水","scene":"平顶乌鸡 · 第 9 程","quote":"一念西行，万劫随身","foe":"通天河 / 水势","body":"第 36 难 · 路逢大水。通天河 / 水势守在此处，水位每波上涨淹没塔位，靠位移塔撑过 3 波。取经人行至平顶乌鸡 · 第 9 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"道具可反复搜刮，但莫贪，劫主会在满劫气时现身。","read":false}]},{"chapter":5,"title":"黑水与车迟","intro":"黑河沉没、车迟斗法、通天河冰封，水与法术轮番拦路。","trials":[{"id":37,"title":"身落天河","scene":"黑水与车迟 · 第 1 程","quote":"劫从心生，亦从心灭","foe":"灵感大王（金鱼精）","body":"第 37 难 · 身落天河。灵感大王（金鱼精）守在此处，水下诅咒让塔停火，净瓶为必备塔。取经人行至黑水与车迟 · 第 1 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"房间迷雾未散时，切莫在暗处久留。","read":false},{"id":38,"title":"鱼篮现身","scene":"黑水与车迟 · 第 2 程","quote":"经卷未取，先取此心","foe":"观音鱼篮","body":"第 38 难 · 鱼篮现身。观音鱼篮守在此处，护送鱼篮收妖，全场禁攻击。取经人行至黑水与车迟 · 第 2 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"道具可反复搜刮，但莫贪，劫主会在满劫气时现身。","read":false},{"id":39,"title":"金兜山遇怪","scene":"黑水与车迟 · 第 3 程","quote":"妖魔易伏，人情难渡","foe":"独角兕 · 金刚琢","body":"第 39 难 · 金兜山遇怪。独角兕 · 金刚琢守在此处，金刚琢收缴所有法宝塔，只能用师徒四座本体塔。取经人行至黑水与车迟 · 第 3 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"注意劫气渐涨，攒足功德可提前开启山门。","read":false},{"id":40,"title":"普天神难伏","scene":"黑水与车迟 · 第 4 程","quote":"莫问前程，只问脚下","foe":"天兵天将（兵器被收）","body":"第 40 难 · 普天神难伏。天兵天将（兵器被收）守在此处，援军塔逐个被缴械，撑到问佛根源。取经人行至黑水与车迟 · 第 4 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"守得一波怪潮，通关文牒方能盖印。","read":false},{"id":41,"title":"问佛根源","scene":"黑水与车迟 · 第 5 程","quote":"风过经幡，劫满一程","foe":"求援使者 / 老君","body":"第 41 难 · 问佛根源。求援使者 / 老君守在此处，护送使者上兜率宫，路线全程致盲。取经人行至黑水与车迟 · 第 5 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"此劫不必硬拼，先寻齐信物，再守撤离点。","read":false},{"id":42,"title":"吃水遭毒","scene":"黑水与车迟 · 第 6 程","quote":"千帆折尽，方见灵山","foe":"子母河 / 毒水","body":"第 42 难 · 吃水遭毒。子母河 / 毒水守在此处，功德持续流失，靠净化+回复撑住。取经人行至黑水与车迟 · 第 6 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"房间迷雾未散时，切莫在暗处久留。","read":false},{"id":43,"title":"西梁国留婚","scene":"黑水与车迟 · 第 7 程","quote":"一念西行，万劫随身","foe":"女儿国王","body":"第 43 难 · 西梁国留婚。女儿国王守在此处，不打，连续 3 次选「婉拒」，选错重来。取经人行至黑水与车迟 · 第 7 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"道具可反复搜刮，但莫贪，劫主会在满劫气时现身。","read":false},{"id":44,"title":"琵琶洞受苦","scene":"黑水与车迟 · 第 8 程","quote":"山高水长，心猿未定","foe":"蝎子精","body":"第 44 难 · 琵琶洞受苦。蝎子精守在此处，高反伤，禁高频单体，改用减速磨血+护盾。取经人行至黑水与车迟 · 第 8 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"注意劫气渐涨，攒足功德可提前开启山门。","read":false},{"id":45,"title":"再贬心猿","scene":"黑水与车迟 · 第 9 程","quote":"劫从心生，亦从心灭","foe":"假悟空 / 心魔","body":"第 45 难 · 再贬心猿。假悟空 / 心魔守在此处，章末 Boss：悟空塔被逐，二阶段才回归。取经人行至黑水与车迟 · 第 9 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"守得一波怪潮，通关文牒方能盖印。","read":false}]},{"chapter":6,"title":"女儿与火焰","intro":"西梁国留婚、琵琶洞受苦、火焰山三借芭蕉扇，情与火皆须过。","trials":[{"id":46,"title":"难辨猕猴","scene":"女儿与火焰 · 第 1 程","quote":"妖魔易伏，人情难渡","foe":"六耳猕猴","body":"第 46 难 · 难辨猕猴。六耳猕猴守在此处，双真身同屏，打错扣功德，只在照妖镜窗口出手。取经人行至女儿与火焰 · 第 1 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"注意劫气渐涨，攒足功德可提前开启山门。","read":false},{"id":47,"title":"路阻火焰山","scene":"女儿与火焰 · 第 2 程","quote":"莫问前程，只问脚下","foe":"火焰山 / 火墙","body":"第 47 难 · 路阻火焰山。火焰山 / 火墙守在此处，火墙封锁塔位需先吹开，飞行妖直取唐僧。取经人行至女儿与火焰 · 第 2 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"守得一波怪潮，通关文牒方能盖印。","read":false},{"id":48,"title":"求取芭蕉扇","scene":"女儿与火焰 · 第 3 程","quote":"风过经幡，劫满一程","foe":"铁扇公主","body":"第 48 难 · 求取芭蕉扇。铁扇公主守在此处，芭蕉扇对吹，每波把塔吹退，需不断补位。取经人行至女儿与火焰 · 第 3 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"此劫不必硬拼，先寻齐信物，再守撤离点。","read":false},{"id":49,"title":"收缚魔王","scene":"女儿与火焰 · 第 4 程","quote":"千帆折尽，方见灵山","foe":"牛魔王","body":"第 49 难 · 收缚魔王。牛魔王守在此处，多形态 Boss，每形态换一次克制标签。取经人行至女儿与火焰 · 第 4 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"房间迷雾未散时，切莫在暗处久留。","read":false},{"id":50,"title":"赛城扫塔","scene":"女儿与火焰 · 第 5 程","quote":"一念西行，万劫随身","foe":"祭赛国 / 塔中妖","body":"第 50 难 · 赛城扫塔。祭赛国 / 塔中妖守在此处，逐层向上反推扫塔，隐身小妖需侦测。取经人行至女儿与火焰 · 第 5 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"道具可反复搜刮，但莫贪，劫主会在满劫气时现身。","read":false},{"id":51,"title":"取宝救僧","scene":"女儿与火焰 · 第 6 程","quote":"山高水长，心猿未定","foe":"万圣龙王 / 舍利","body":"第 51 难 · 取宝救僧。万圣龙王 / 舍利守在此处，护送舍利回塔，破盾与侦测同时要。取经人行至女儿与火焰 · 第 6 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"注意劫气渐涨，攒足功德可提前开启山门。","read":false},{"id":52,"title":"棘林吟咏","scene":"女儿与火焰 · 第 7 程","quote":"劫从心生，亦从心灭","foe":"荆棘岭树精","body":"第 52 难 · 棘林吟咏。荆棘岭树精守在此处，荆棘改道，路径每波变化，需覆盖多段。取经人行至女儿与火焰 · 第 7 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"守得一波怪潮，通关文牒方能盖印。","read":false},{"id":53,"title":"小雷音遇难","scene":"女儿与火焰 · 第 8 程","quote":"经卷未取，先取此心","foe":"黄眉怪 / 金钹","body":"第 53 难 · 小雷音遇难。黄眉怪 / 金钹守在此处，金钹扣住法宝塔，只剩师徒本体塔可用。取经人行至女儿与火焰 · 第 8 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"此劫不必硬拼，先寻齐信物，再守撤离点。","read":false},{"id":54,"title":"诸天神遭困","scene":"女儿与火焰 · 第 9 程","quote":"妖魔易伏，人情难渡","foe":"黄眉怪 / 人种袋","body":"第 54 难 · 诸天神遭困。黄眉怪 / 人种袋守在此处，援军被收，撑过 4 波等弥勒。取经人行至女儿与火焰 · 第 9 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"房间迷雾未散时，切莫在暗处久留。","read":false}]},{"chapter":7,"title":"狮驼与比丘","intro":"狮驼岭三魔盘踞，比丘国千童待救，无底洞与灭法国再起波折。","trials":[{"id":55,"title":"稀柿衕秽阻","scene":"狮驼与比丘 · 第 1 程","quote":"风过经幡，劫满一程","foe":"稀柿衕 / 秽物","body":"第 55 难 · 稀柿衕秽阻。稀柿衕 / 秽物守在此处，秽物每波腐蚀塔，需分散布阵+持续回复。取经人行至狮驼与比丘 · 第 1 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"此劫不必硬拼，先寻齐信物，再守撤离点。","read":false},{"id":56,"title":"朱紫国行医","scene":"狮驼与比丘 · 第 2 程","quote":"千帆折尽，方见灵山","foe":"朱紫国王 / 病厄","body":"第 56 难 · 朱紫国行医。朱紫国王 / 病厄守在此处，非战斗关：三选一配药解 debuff，撑过疗程。取经人行至狮驼与比丘 · 第 2 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"房间迷雾未散时，切莫在暗处久留。","read":false},{"id":57,"title":"拯救疲癃","scene":"狮驼与比丘 · 第 3 程","quote":"一念西行，万劫随身","foe":"赛太岁（金毛犼）","body":"第 57 难 · 拯救疲癃。赛太岁（金毛犼）守在此处，反伤+高护盾，改减速磨血。取经人行至狮驼与比丘 · 第 3 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"道具可反复搜刮，但莫贪，劫主会在满劫气时现身。","read":false},{"id":58,"title":"降妖取后","scene":"狮驼与比丘 · 第 4 程","quote":"山高水长，心猿未定","foe":"赛太岁 / 紫阳真人铃","body":"第 58 难 · 降妖取后。赛太岁 / 紫阳真人铃守在此处，反推营救金圣宫，敌方专拆后排塔。取经人行至狮驼与比丘 · 第 4 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"注意劫气渐涨，攒足功德可提前开启山门。","read":false},{"id":59,"title":"七情迷没","scene":"狮驼与比丘 · 第 5 程","quote":"劫从心生，亦从心灭","foe":"蜘蛛精七姐妹","body":"第 59 难 · 七情迷没。蜘蛛精七姐妹守在此处，七路蛛网，敌人频繁换道并召小蛛。取经人行至狮驼与比丘 · 第 5 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"守得一波怪潮，通关文牒方能盖印。","read":false},{"id":60,"title":"多目遭伤","scene":"狮驼与比丘 · 第 6 程","quote":"经卷未取，先取此心","foe":"蜈蚣精（千眼金光）","body":"第 60 难 · 多目遭伤。蜈蚣精（千眼金光）守在此处，金光中辨出真眼，误打反伤。取经人行至狮驼与比丘 · 第 6 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"此劫不必硬拼，先寻齐信物，再守撤离点。","read":false},{"id":61,"title":"路阻狮驼","scene":"狮驼与比丘 · 第 7 程","quote":"妖魔易伏，人情难渡","foe":"青狮 · 白象 · 大鹏","body":"第 61 难 · 路阻狮驼。青狮 · 白象 · 大鹏守在此处，三阶段 Boss，每阶段换一魔与克制标签。取经人行至狮驼与比丘 · 第 7 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"房间迷雾未散时，切莫在暗处久留。","read":false},{"id":62,"title":"怪分三色","scene":"狮驼与比丘 · 第 8 程","quote":"莫问前程，只问脚下","foe":"狮驼三魔分身","body":"第 62 难 · 怪分三色。狮驼三魔分身守在此处，分身+周期免疫，需双属性爆发。取经人行至狮驼与比丘 · 第 8 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"道具可反复搜刮，但莫贪，劫主会在满劫气时现身。","read":false},{"id":63,"title":"城里遇灾","scene":"狮驼与比丘 · 第 9 程","quote":"风过经幡，劫满一程","foe":"狮驼城 / 群妖","body":"第 63 难 · 城里遇灾。狮驼城 / 群妖守在此处，反推救全城，敌方拆塔+召唤。取经人行至狮驼与比丘 · 第 9 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"注意劫气渐涨，攒足功德可提前开启山门。","read":false}]},{"chapter":8,"title":"天竺在望","intro":"凤仙郡求雨、玉华州失兵、玄英洞擒犀，灵山已隐约可见。","trials":[{"id":64,"title":"请佛收魔","scene":"天竺在望 · 第 1 程","quote":"一念西行，万劫随身","foe":"求援使者 / 佛祖","body":"第 64 难 · 请佛收魔。求援使者 / 佛祖守在此处，护送使者请佛，敌群周期免伤。取经人行至天竺在望 · 第 1 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"道具可反复搜刮，但莫贪，劫主会在满劫气时现身。","read":false},{"id":65,"title":"比丘救子","scene":"天竺在望 · 第 2 程","quote":"山高水长，心猿未定","foe":"白鹿精 / 小儿","body":"第 65 难 · 比丘救子。白鹿精 / 小儿守在此处，禁攻击，护送一队小儿出城。取经人行至天竺在望 · 第 2 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"注意劫气渐涨，攒足功德可提前开启山门。","read":false},{"id":66,"title":"辨认真邪","scene":"天竺在望 · 第 3 程","quote":"劫从心生，亦从心灭","foe":"白面狐狸 / 假国丈","body":"第 66 难 · 辨认真邪。白面狐狸 / 假国丈守在此处，辨认假国丈，选错重来。取经人行至天竺在望 · 第 3 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"守得一波怪潮，通关文牒方能盖印。","read":false},{"id":67,"title":"松林救怪","scene":"天竺在望 · 第 4 程","quote":"经卷未取，先取此心","foe":"地涌夫人（伪装女子）","body":"第 67 难 · 松林救怪。地涌夫人（伪装女子）守在此处，救「人」实为妖，途中需识破陷阱。取经人行至天竺在望 · 第 4 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"此劫不必硬拼，先寻齐信物，再守撤离点。","read":false},{"id":68,"title":"僧房卧病","scene":"天竺在望 · 第 5 程","quote":"妖魔易伏，人情难渡","foe":"病厄 / 心魔","body":"第 68 难 · 僧房卧病。病厄 / 心魔守在此处，非战斗关：净化 debuff 撑过 3 夜。取经人行至天竺在望 · 第 5 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"房间迷雾未散时，切莫在暗处久留。","read":false},{"id":69,"title":"无底洞遭困","scene":"天竺在望 · 第 6 程","quote":"莫问前程，只问脚下","foe":"地涌夫人 / 无底洞","body":"第 69 难 · 无底洞遭困。地涌夫人 / 无底洞守在此处，地道多出口，敌人换道+隐身。取经人行至天竺在望 · 第 6 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"道具可反复搜刮，但莫贪，劫主会在满劫气时现身。","read":false},{"id":70,"title":"灭法国难行","scene":"天竺在望 · 第 7 程","quote":"风过经幡，劫满一程","foe":"灭法国王 / 巡兵","body":"第 70 难 · 灭法国难行。灭法国王 / 巡兵守在此处，反向潜行：不惊动巡兵，护送师徒出城。取经人行至天竺在望 · 第 7 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"注意劫气渐涨，攒足功德可提前开启山门。","read":false},{"id":71,"title":"隐雾山遇魔","scene":"天竺在望 · 第 8 程","quote":"千帆折尽，方见灵山","foe":"豹子精（分瓣梅花计）","body":"第 71 难 · 隐雾山遇魔。豹子精（分瓣梅花计）守在此处，章末 Boss：假唐僧分身多阶段。取经人行至天竺在望 · 第 8 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"守得一波怪潮，通关文牒方能盖印。","read":false},{"id":72,"title":"凤仙郡求雨","scene":"天竺在望 · 第 9 程","quote":"一念西行，万劫随身","foe":"凤仙郡 / 旱灾","body":"第 72 难 · 凤仙郡求雨。凤仙郡 / 旱灾守在此处，非战斗关：护住香案撑过祈雨，地形持续灼烧。取经人行至天竺在望 · 第 9 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"此劫不必硬拼，先寻齐信物，再守撤离点。","read":false}]},{"chapter":9,"title":"九九归真","intro":"天竺招婚、铜台府蒙冤、凌云渡脱胎，通天河老鼋补足第八十一难。","trials":[{"id":73,"title":"失落兵器","scene":"九九归真 · 第 1 程","quote":"劫从心生，亦从心灭","foe":"黄狮精","body":"第 73 难 · 失落兵器。黄狮精守在此处，兵器（塔）被偷，需护塔+侦测。取经人行至九九归真 · 第 1 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"守得一波怪潮，通关文牒方能盖印。","read":false},{"id":74,"title":"会庆钉钯","scene":"九九归真 · 第 2 程","quote":"经卷未取，先取此心","foe":"九头狮子 / 钉钯宴","body":"第 74 难 · 会庆钉钯。九头狮子 / 钉钯宴守在此处，反推夺回兵器，敌方专拆后排塔。取经人行至九九归真 · 第 2 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"此劫不必硬拼，先寻齐信物，再守撤离点。","read":false},{"id":75,"title":"竹节山遭难","scene":"九九归真 · 第 3 程","quote":"妖魔易伏，人情难渡","foe":"九灵元圣","body":"第 75 难 · 竹节山遭难。九灵元圣守在此处，九头多阶段，周期免疫。取经人行至九九归真 · 第 3 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"房间迷雾未散时，切莫在暗处久留。","read":false},{"id":76,"title":"玄英洞受苦","scene":"九九归真 · 第 4 程","quote":"莫问前程，只问脚下","foe":"辟寒 · 辟暑 · 辟尘大王","body":"第 76 难 · 玄英洞受苦。辟寒 · 辟暑 · 辟尘大王守在此处，三犀牛叠盾回血，需爆发+净化。取经人行至九九归真 · 第 4 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"道具可反复搜刮，但莫贪，劫主会在满劫气时现身。","read":false},{"id":77,"title":"赶捉犀牛","scene":"九九归真 · 第 5 程","quote":"风过经幡，劫满一程","foe":"犀牛精 / 四木禽星","body":"第 77 难 · 赶捉犀牛。犀牛精 / 四木禽星守在此处，反推追击，飞行+拆塔复合。取经人行至九九归真 · 第 5 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"注意劫气渐涨，攒足功德可提前开启山门。","read":false},{"id":78,"title":"天竺招婚","scene":"九九归真 · 第 6 程","quote":"千帆折尽，方见灵山","foe":"玉兔精","body":"第 78 难 · 天竺招婚。玉兔精守在此处，绣球辨真身，选错即败。取经人行至九九归真 · 第 6 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"守得一波怪潮，通关文牒方能盖印。","read":false},{"id":79,"title":"铜台府监禁","scene":"九九归真 · 第 7 程","quote":"一念西行，万劫随身","foe":"铜台府 / 冤狱","body":"第 79 难 · 铜台府监禁。铜台府 / 冤狱守在此处，禁攻击，净化 debuff 并护送师徒脱狱。取经人行至九九归真 · 第 7 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"此劫不必硬拼，先寻齐信物，再守撤离点。","read":false},{"id":80,"title":"凌云渡脱胎","scene":"九九归真 · 第 8 程","quote":"山高水长，心猿未定","foe":"凌云渡 / 无底船","body":"第 80 难 · 凌云渡脱胎。凌云渡 / 无底船守在此处，无敌人纯护送；结算 80 难，解锁全塔池。取经人行至九九归真 · 第 8 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"房间迷雾未散时，切莫在暗处久留。","read":false},{"id":81,"title":"通天河（补足第 81 难）","scene":"九九归真 · 第 9 程","quote":"劫从心生，亦从心灭","foe":"老鼋 / 阴魔夺经","body":"第 81 难 · 通天河（补足第 81 难）。老鼋 / 阴魔夺经守在此处，终章：限时守住经书，隐身+反伤+多阶段；通关得「九九归真」印章。取经人行至九九归真 · 第 9 程，劫气随夜色渐起。","relics":"通关文牒 · 随身信物 · 功德","tip":"道具可反复搜刮，但莫贪，劫主会在满劫气时现身。","read":false}]}]}</script>
+<script type="application/json" id="lootData">{"version":2,"meta":{"title":"天工阁 · 造化炉掉落表","note":"搜索点不再一次性：每个点按 unlockCount 可反复解锁，每次独立掷骰；respawnSeconds 为两次解锁之间的冷却（游戏时间）。","kinds":["coin","treasure","elixir","charm","rune","relic"],"kindNames":{"coin":"功德钱（钱币）","treasure":"法宝（装备）","elixir":"灵丹（血量）","charm":"真言（加成）","rune":"符箓（符文）","relic":"信物（剧情必需）"},"kindDesc":{"coin":"功德钱：直接加功德，撤离后可带走","treasure":"法宝：进入披挂系统，可装备到锡杖 / 袈裟 / 法器位","elixir":"灵丹：立即回复气血","charm":"真言：本局永久伤害加成，局外可转化符箓","rune":"符箓：进入符文系统，可镶入天 / 地 / 人三符位","relic":"信物：剧情必需物，占行囊且不可丢弃"},"overrideKey":"「难号:搜索点 id」，例如 1:spot-4；未覆盖的点按 defaults 里的类型取规则","persist":"大厅「天工阁 · 造化炉」改动后写入本地存档，下一局立即生效；点「复归天条」可清掉覆盖。","determinism":"掷骰用 seed = 难号 * 7919 + 搜索点下标 * 131 + 第几次解锁，保证同一局可复现，便于后续服务端校验。"},"defaults":{"objective":{"unlockCount":3,"respawnSeconds":1.0,"drops":[{"kind":"coin","itemId":"功德钱","amount":40,"weight":1},{"kind":"elixir","itemId":"金疮丹","amount":30,"weight":1},{"kind":"charm","itemId":"金刚真言","amount":6,"weight":1}],"guaranteed":[{"kind":"relic","itemId":"佛前灯芯","amount":1,"weight":1}]},"action":{"unlockCount":2,"respawnSeconds":1.0,"drops":[{"kind":"coin","itemId":"功德钱","amount":60,"weight":1},{"kind":"elixir","itemId":"金疮丹","amount":30,"weight":1}]},"coin":{"unlockCount":3,"respawnSeconds":1.2,"drops":[{"kind":"coin","itemId":"功德钱","amount":60,"weight":1},{"kind":"coin","itemId":"功德钱","amount":90,"weight":1},{"kind":"elixir","itemId":"金疮丹","amount":30,"weight":1},{"kind":"charm","itemId":"金刚真言","amount":6,"weight":1}]},"artifact":{"unlockCount":3,"respawnSeconds":1.5,"drops":[{"kind":"treasure","itemId":"九环锡杖","amount":12,"weight":1},{"kind":"treasure","itemId":"紫金葫芦","amount":10,"weight":1},{"kind":"rune","itemId":"伏魔符","amount":5,"weight":1},{"kind":"charm","itemId":"金刚真言","amount":6,"weight":1}]},"supply":{"unlockCount":4,"respawnSeconds":1.0,"drops":[{"kind":"elixir","itemId":"金疮丹","amount":35,"weight":1},{"kind":"elixir","itemId":"琼浆玉露","amount":60,"weight":1},{"kind":"coin","itemId":"功德钱","amount":40,"weight":1},{"kind":"rune","itemId":"伏魔符","amount":5,"weight":1}]}},"overrides":{"1:spot-4":{"unlockCount":3,"respawnSeconds":1.0,"drops":[{"kind":"coin","itemId":"功德钱","amount":120,"weight":1},{"kind":"elixir","itemId":"金疮丹","amount":35,"weight":1},{"kind":"charm","itemId":"金刚真言","amount":6,"weight":1}]},"1:spot-5":{"unlockCount":2,"respawnSeconds":1.5,"drops":[{"kind":"treasure","itemId":"九环锡杖","amount":12,"weight":1},{"kind":"rune","itemId":"伏魔符","amount":5,"weight":1}]},"1:spot-6":{"unlockCount":4,"respawnSeconds":0.8,"drops":[{"kind":"coin","itemId":"功德钱","amount":90,"weight":1},{"kind":"elixir","itemId":"金疮丹","amount":35,"weight":1}]},"1:spot-7":{"unlockCount":4,"respawnSeconds":0.8,"drops":[{"kind":"coin","itemId":"功德钱","amount":90,"weight":1},{"kind":"rune","itemId":"定风印","amount":7,"weight":1}]}},"catalog":[{"id":"coin","kind":"coin","glyph":"钱","name":"功德钱","quality":"common","desc":"一难一钱，积功德可开山门","amount":60},{"id":"elixir","kind":"elixir","glyph":"丹","name":"金疮丹","quality":"common","desc":"即刻回复 35 点气血","amount":35},{"id":"nectar","kind":"elixir","glyph":"露","name":"琼浆玉露","quality":"spirit","desc":"即刻回复 60 点气血","amount":60},{"id":"charm","kind":"charm","glyph":"言","name":"金刚真言","quality":"spirit","desc":"本局伤害 +6","amount":6},{"id":"heart","kind":"charm","glyph":"咒","name":"般若心咒","quality":"treasure","desc":"本局伤害 +9","amount":9},{"id":"staff","kind":"treasure","glyph":"杖","name":"九环锡杖","quality":"treasure","slot":"staff","desc":"锡杖位 · 伤害 +12","amount":12},{"id":"robe","kind":"treasure","glyph":"裟","name":"锦襕袈裟","quality":"buddhist","slot":"robe","desc":"袈裟位 · 气血上限 +20","amount":20},{"id":"gourd","kind":"treasure","glyph":"葫","name":"紫金葫芦","quality":"treasure","slot":"vessel","desc":"法器位 · 伤害 +10","amount":10},{"id":"bowl","kind":"treasure","glyph":"钵","name":"紫砂钵","quality":"spirit","slot":"vessel","desc":"法器位 · 伤害 +8","amount":8},{"id":"rune-fu","kind":"rune","glyph":"符","name":"伏魔符","quality":"spirit","desc":"符位 · 伤害 +5","amount":5},{"id":"rune-shui","kind":"rune","glyph":"箓","name":"避水箓","quality":"spirit","desc":"符位 · 气血上限 +15","amount":15},{"id":"rune-feng","kind":"rune","glyph":"印","name":"定风印","quality":"treasure","desc":"符位 · 伤害 +7","amount":7}],"slots":[{"id":"staff","name":"锡杖","glyph":"杖","note":"主兵器，主伤害"},{"id":"robe","name":"袈裟","glyph":"裟","note":"护体，主气血"},{"id":"vessel","name":"法器","glyph":"器","note":"神通，主增益"},{"id":"rune1","name":"天符","glyph":"天","note":"符箓 · 天位"},{"id":"rune2","name":"地符","glyph":"地","note":"符箓 · 地位"},{"id":"rune3","name":"人符","glyph":"人","note":"符箓 · 人位"}]}</script>
+<script>
+const $ = id => document.getElementById(id);
+const DATA = JSON.parse($('terrainData').textContent);
+/* 掉落表与章回故事：与 Cocos resources/config/*.json 同一份真源，单行内联避免原型漂移 */
+const LOOT = JSON.parse($('lootData').textContent);
+const SAVE_LOOT = 'xiyouji:loot-overrides:v2';
+const SAVE_PROFILE = 'xiyouji:profile:v2';
+function loadOverrides(){
+  try{ return JSON.parse(localStorage.getItem(SAVE_LOOT)||'{}')||{}; }catch(e){ return {}; }
+}
+function saveOverrides(o){ try{ localStorage.setItem(SAVE_LOOT,JSON.stringify(o)); }catch(e){} }
+function loadProfile(){
+  const base={version:2,coin:0,bag:[],equipment:{staff:null,robe:null,vessel:null,rune1:null,rune2:null,rune3:null},sealed:[],storyRead:[1]};
+  try{ const p=JSON.parse(localStorage.getItem(SAVE_PROFILE)||'null'); return p?Object.assign(base,p,{equipment:Object.assign(base.equipment,p.equipment||{})}):base; }
+  catch(e){ return base; }
+}
+function saveProfile(p){ try{ localStorage.setItem(SAVE_PROFILE,JSON.stringify(p)); }catch(e){} }
+function cloneRule(r){ return {unlockCount:r.unlockCount,respawnSeconds:r.respawnSeconds,
+  drops:(r.drops||[]).map(d=>({...d})),...(r.guaranteed?{guaranteed:r.guaranteed.map(d=>({...d}))}:{})}; }
+/* 规则优先级同 Cocos：大厅覆盖 > 配置按点覆盖 > 按类型默认 */
+function ruleFor(trialId,spotId,type){
+  const ov=loadOverrides();
+  return cloneRule(ov[trialId+':'+spotId]||LOOT.overrides[trialId+':'+spotId]||LOOT.defaults[type]);
+}
+function seeded(seed){ let x=(seed|0)||1; x=(Math.imul(x,1664525)+1013904223)|0; return (x>>>0)/4294967296; }
+function roll(rule,trialId,i,unlockIndex){
+  if(rule.guaranteed && unlockIndex<rule.guaranteed.length) return {...rule.guaranteed[unlockIndex]};
+  const list=rule.drops.length?rule.drops:[{kind:'coin',itemId:'功德钱',amount:60}];
+  const total=list.reduce((s,d)=>s+(d.weight||1),0);
+  let r=seeded(trialId*7919+i*131+unlockIndex*17+13)*total;
+  for(const d of list){ r-=(d.weight||1); if(r<=0) return {...d}; }
+  return {...list[list.length-1]};
+}
+function itemOf(entry){
+  const hit=entry.itemId&&LOOT.catalog.find(x=>x.name===entry.itemId||x.id===entry.itemId);
+  if(hit) return hit;
+  if(entry.kind==='relic'&&entry.itemId) return {id:'relic',kind:'relic',glyph:entry.itemId[0],name:entry.itemId,quality:'treasure',amount:1,desc:'剧情必需物'};
+  return LOOT.catalog.find(x=>x.kind===entry.kind)||LOOT.catalog[0];
+}
+/* 一次解锁立刻生效：功德 / 回气 / 伤害 / 气血上限 / 信物 */
+function applyDrop(entry,i,unlockIndex){
+  const sp=SPOTS[i], it=itemOf(entry), amt=entry.amount||it.amount||1;
+  const rec={kind:it.kind,name:it.name,glyph:it.glyph,amount:amt,quality:it.quality,spotId:'spot-'+i,unlockIndex};
+  if(it.kind==='coin'){ S.coin+=amt; S.bag.push({g:it.glyph,n:'功德',q:0,v:amt}); }
+  else if(it.kind==='elixir'){ S.hp=Math.min(S.maxHp,S.hp+amt); }
+  else if(it.kind==='charm'){ S.damageBonus+=amt; S.artifacts.push({g:it.glyph,n:it.name,d:amt}); }
+  else if(it.kind==='treasure'||it.kind==='rune'){
+    if(it.slot==='robe'||it.name.indexOf('避水')>=0){ S.maxHp+=amt; S.hp+=amt; }
+    else S.damageBonus+=amt;
+    S.bag.push({g:it.glyph,n:it.name,q:2,v:amt});
+  } else if(it.kind==='relic'){
+    if(!S.objectives.includes(it.name)){ S.objectives.push(it.name); S.bag.push({g:it.glyph,n:it.name,q:2,v:0}); }
+    else { S.coin+=40; S.bag.push({g:'钱',n:'功德',q:0,v:40}); }
+  }
+  S.gains.push(rec);
+  return rec;
+}
+/* 模板坐标 1:1 画在 world 里；SC 含镜头拉近系数，一屏只看 VIEW_W×VIEW_H 世界像素 */
+const ZOOM = 1.35;
+const SC = 420 / 750 * ZOOM;
+const VIEW_W = 420 / SC, VIEW_H = 560 / SC;
+const SPEED = 210, CLIMB = 300, PCLIMB = 200, SEARCH_RANGE = 105, EXTRACT_RANGE = 105;
+const DOOR_COST = 60, HOLD_SECONDS = 20, DWELL = .6, DWELL_TOL = 2;
+/* 与 Cocos ThemeTokens.ts 的 FogConfig 保持一致；所有雾/暗角动画只由游戏 dt 推进 */
+const FOG_FADE=.5, FOG_BLOBS=3, FOG_DRIFT=24, FOG_SPEED=.45;
+const VIG_BASE=.22, VIG_UNEX=.32, VIG_HAZ=.20, VIG_MAX=.82, VIG_LERP=3;
+const TRIAL_NAMES = ['金蝉遭贬','出胎几杀','满月抛江','寻亲报冤','双叉岭逢虎','陷坑折从','妖宴脱险','五行山揭符','鹰愁涧龙窟'];
+
+let T = null, T_INDEX = 0, FLOOR_CY = [], SPOTS = [], NEED = [], ACTION = '';
+/* 停留自动拾取：目标点 / 累计时间 / 上一帧位置 / 进度条重绘去重 */
+let dwellI=-1, dwellT=0, lastPx=0, lastPy=0, paintedI=-1, paintedR=-1;
+let FOG = [], FOG_T = 0, VIG = 0;   // 迷雾单元 / 游戏时间 / 暗角强度
+let CAM = {x:0, y:0};
+const S = {
+  phase:'explore', hp:100, maxHp:100, coin:0, hazard:0, elapsed:0, wave:0,
+  unlocked:false, searching:false, searchIndex:-1, searchT:0, actionDone:false, holdLeft:HOLD_SECONDS,
+  layer:0, enemies:[], nextWaveIn:6, objectives:[], bag:[], artifacts:[], gains:[], damageBonus:0,
+  bossSpawned:false, player:{x:0,y:0}, target:null, ladder:null,
+  paused:false,            // UI 弹窗暂停：法器选择 / 行囊 / 结算
+  manualPaused:false,      // 玩家手动点「Ⅱ」暂停，与弹窗暂停分离
+  frozen:false,            // 系统时停：页面隐藏 / 切后台 / 失焦
+  axis:{x:0,y:0},          // 摇杆方向 [-1,1]，y 向上为正；松杆归零
+  climbDir:0,              // 0=不在换层；-1=去更高层；+1=去更低层
+  climbCooldown:0,         // 换层后短暂忽略垂直输入
+  climbArmed:true,         // 垂直输入需「松开再推」才发起下一次换层，防止刷提示
+  speed:1,
+  atkCd:0, castT:0, lastShown:0, reviveCount:0, explored:new Set()
+};
+let enemyId = 0;
+
+/* ---------- 全局时停 ----------
+   冻结时：不刷怪、不移动、不攻击、不涨劫气、不推进搜索 / 坚守 / 倒计时，
+   连 toast / 横幅 / 飘字都改用「游戏时间」计时，不走真实 setTimeout。 */
+function isWorldFrozen(){
+  return !!(S.frozen || S.paused || S.manualPaused ||
+            S.phase==='failed' || S.phase==='settle');
+}
+let TIMERS = [];
+function later(sec, fn, tag){
+  if(tag) TIMERS = TIMERS.filter(t => t.tag !== tag);
+  TIMERS.push({left:sec, fn:fn, tag:tag});
+}
+function tickTimers(dt){
+  for(let i=TIMERS.length-1;i>=0;i--){
+    const t=TIMERS[i]; t.left-=dt;
+    if(t.left<=0){ TIMERS.splice(i,1); t.fn(); }
+  }
+}
+let lastFrozen=false;
+function syncFreeze(){
+  const f=isWorldFrozen();
+  if(f&&!lastFrozen) resetJoy();   // 冻结瞬间松杆，恢复后不会自己走
+  lastFrozen=f;
+  $('freezeTag').classList.toggle('on', f);
+  $('pauseBtn').textContent = S.manualPaused ? '▶' : 'Ⅱ';
+}
+
+/* ---------- 地形装载：每难一张非对称大地图 ---------- */
+function useTerrain(idx){
+  T_INDEX = (idx + DATA.templates.length) % DATA.templates.length;
+  T = DATA.templates[T_INDEX];
+  FLOOR_CY = T.floors.map(f => f - 16);
+  const labels = ['灯台','经匣','木箱','石龛','漂木','暗格','瓦罐','残卷'];
+  NEED = ['佛前灯芯','贬谪文书','金蝉旧钵'];
+  ACTION = '完成剧情动作';
+  const kinds = [
+    ['objective','灯','佛前灯芯'], ['objective','卷','贬谪文书'], ['objective','钵','金蝉旧钵'],
+    ['action','行',ACTION], ['coin','钱',120], ['artifact','符',0], ['supply','药',90], ['supply','药',90]
+  ];
+  /* 每个点带一条 SpotRule：可反复解锁 N 次，冷却由游戏 dt 推进；大厅「天工阁」可改 */
+  SPOTS = T.spots.map((sl,i)=>{
+    const rule=ruleFor(T_INDEX+1,'spot-'+i,kinds[i][0]);
+    return {x:sl.x, layer:sl.layer, y:T.floors[sl.layer]-60,
+      label:kinds[i][1], type:kinds[i][0], item:kinds[i][2], value:kinds[i][2],
+      name:labels[i%labels.length], rule, remaining:rule.unlockCount, cd:0, unlocked:0, done:false};
+  });
+  $('trialName').textContent = `第 ${T_INDEX+1} 难 · ${TRIAL_NAMES[T_INDEX]} · ${T.name.split(' · ')[0]}`;
+  $('terrainDesc').textContent = `地形：${T.name}　${T.desc}`;
+}
+
+/* ---------- 坐标 / 楼层 / 梯子 ---------- */
+function layerOf(y){
+  for(let i=0;i<T.floors.length-1;i++) if(y < T.floors[i]) return i;
+  return T.floors.length-1;
+}
+function clampX(x){ return Math.max(24, Math.min(T.world.w-24, x)); }
+/** 找从 fromLayer 朝 dir 方向、离 x 最近的一条梯子；支持同层多条梯子 */
+function ladderFor(fromLayer, dir, x){
+  const dest = fromLayer + dir;
+  const list = T.ladders.filter(l =>
+    (l.from===fromLayer && l.to===dest) || (l.to===fromLayer && l.from===dest));
+  if(!list.length) return null;
+  return list.reduce((a,b)=> Math.abs(a.x-x) < Math.abs(b.x-x) ? a : b);
+}
+function toast(msg){
+  $('toast').textContent=msg; $('toast').classList.add('show');
+  later(1.6, ()=>$('toast').classList.remove('show'), 'toast');
+}
+function el(cls, css, html, parent){
+  const d=document.createElement('div'); d.className=cls; if(css) d.style.cssText=css;
+  if(html!==undefined) d.innerHTML=html; (parent||$('world')).appendChild(d); return d;
+}
+
+/* ---------- 构建大世界（元素全部用模板坐标，由 world 整体缩放） ---------- */
+function buildWorld(){
+  const w=$('world'); w.innerHTML='';
+  w.style.width=T.world.w+'px'; w.style.height=T.world.h+'px';
+  /* L1 远景：按世界宽度铺剪影 */
+  T.cliffs.forEach(c=> el('cliff',`left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px`,'',w));
+  /* L2 剖切主体：房间 / 地板线 / 梯子 / 封门 */
+  T.rooms.forEach((r,i)=>{
+    const d=el('floor fog','left:'+r.x+'px;top:'+r.y+'px;width:'+r.w+'px;height:'+r.h+'px',
+      `<span class="flabel">${r.name}</span>`,w);
+    d.id='room'+i;
+  });
+  T.floors.forEach((fy,i)=>{
+    el('floorline',`left:0;top:${fy}px;width:${T.world.w}px`,
+       `<span class="tag">${['上层','中层','下层','底层'][i]||'第'+(i+1)+'层'}</span>`,w);
+  });
+  T.ladders.forEach((l,i)=>{
+    el('ladder',`left:${l.x}px;top:${l.top}px;height:${l.bottom-l.top}px`,'',w);
+    if(l.to===T.extract.layer){
+      const g=el('door',`left:${l.x}px;top:${(l.top+l.bottom)/2}px`,'封',w);
+      g.id='door'+i; g.dataset.gate='1';
+    }
+  });
+  const gl=T.ladders[T.gate.ladder];
+  el('door-caption',`left:${gl.x}px;top:${(gl.top+gl.bottom)/2-52}px`,`功德 ${DOOR_COST} 开封门`,w).id='doorCaption';
+  /* L3 交互层 */
+  SPOTS.forEach((s,i)=>{
+    const d=el('spot'+(s.type==='action'?' action':''),
+      `left:${s.x}px;top:${s.y}px`,'',w);
+    d.id='spot'+i;
+    const lbl=document.createElement('span'); lbl.className='lbl'; lbl.textContent=s.label;
+    d.appendChild(lbl);                                          // 只改文字，不能覆盖整块 textContent
+    d.appendChild(document.createElement('div')).className='dwellbar';   // 停留 / 搜索进度条
+    const cnt=document.createElement('span'); cnt.className='cnt'; d.appendChild(cnt); // 剩余次数 ×N
+  });
+  paintCounts();
+  const ex=el('extract',`left:${T.extract.x}px;top:${T.extract.y}px`,'撤离点',w); ex.id='extract';
+  const pl=el('player','','',w); pl.id='player';
+  /* 唐僧 v2：主视觉改为专业绘制的透明 PNG 立绘（art/tangseng.png）。
+     下方矢量 SVG 完整保留为回退：图片加载失败时由 onerror 恢复显示。 */
+  pl.innerHTML=`<img id="avatarArt" class="tangseng-art" src="./art/frames/tangseng-idle-00.png" alt="唐僧"
+   onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='./art/tangseng.png'}else{this.style.display='none';var f=document.getElementById('avatarSvg');if(f)f.style.display='block'}">
+  <svg class="avatar-fallback" viewBox="0 0 64 108" id="avatarSvg">
+<g id="avRoot" transform="translate(32,108) scale(0.85,-0.85)">
+<circle cx="0" cy="76" r="30" fill="#C9A227" fill-opacity="0.19"/>
+<circle cx="0" cy="76" r="30" fill="none" stroke="#C9A227" stroke-width="3"/>
+<circle cx="0" cy="76" r="26" fill="none" stroke="#D9B84A" stroke-width="1.5"/>
+<g id="avBody">
+<rect x="-15" y="8" width="30" height="62" rx="4" fill="#EADCB8" stroke="#C9A227" stroke-width="1.5"/>
+<path d="M-20 70 L20 70 L28 8 L-28 8 Z" fill="#B4472F" stroke="#C9A227" stroke-width="2"/>
+<path d="M-20 52 L24 52 M-24 28 L26 28 M0 70 L0 8" stroke="#C9A227" stroke-width="1" fill="none"/>
+<circle cx="2" cy="62" r="1.8" fill="#C9A227"/><circle cx="6" cy="58" r="1.8" fill="#C9A227"/>
+<circle cx="10" cy="54" r="1.8" fill="#C9A227"/><circle cx="14" cy="50" r="1.8" fill="#C9A227"/>
+<circle cx="0" cy="86" r="13" fill="#E8C9A0" stroke="#152C33" stroke-width="1.5"/>
+<path d="M12 88 L18 85 L12 82 Z" fill="#E8C9A0" stroke="#152C33" stroke-width="1"/>
+<circle cx="7" cy="89" r="1.6" fill="#152C33"/>
+<path d="M5 81 L11 80" stroke="#93331F" stroke-width="1.2" fill="none"/>
+<path d="M-16 98 L16 98 L12 110 L-12 110 Z" fill="#21434C" stroke="#C9A227" stroke-width="2.5"/>
+<rect x="-17" y="96" width="34" height="4" rx="1" fill="#C9A227"/>
+<circle cx="0" cy="113" r="3" fill="#C9A227"/>
+<g id="avArm" transform="translate(14,64)">
+<path d="M0 0 L10 -20" stroke="#B4472F" stroke-width="7" stroke-linecap="round" fill="none"/>
+<circle cx="11" cy="-22" r="4" fill="#E8C9A0" stroke="#152C33" stroke-width="1"/>
+</g></g>
+<g id="avStaff">
+<path d="M26 2 L26 104" stroke="#C9A227" stroke-width="3.5" fill="none"/>
+<circle cx="26" cy="106" r="5" fill="none" stroke="#C9A227" stroke-width="2"/>
+<circle cx="20" cy="110" r="4" fill="none" stroke="#C9A227" stroke-width="2"/>
+<circle cx="32" cy="110" r="4" fill="none" stroke="#C9A227" stroke-width="2"/>
+</g>
+<g id="avFootL"><rect x="-16" y="0" width="14" height="9" rx="4" fill="#21434C" stroke="#C9A227" stroke-width="1"/></g>
+<g id="avFootR"><rect x="2" y="0" width="14" height="9" rx="4" fill="#21434C" stroke="#C9A227" stroke-width="1"/></g>
+<circle id="avHurt" cx="0" cy="54" r="34" fill="#E24B4A" opacity="0"/>
+</g></svg>`;
+  /* 前景遮挡：压住上下边缘 */
+  el('foreground',`left:0;top:0;width:${T.world.w}px`,'',w);
+  el('foreground bottom',`left:0;top:${T.world.h-20}px;width:${T.world.w}px`,'',w);
+
+  /* 房间未解锁迷雾层：z-index 6 盖住搜索点/撤离点(4)、敌人(6 同级按 DOM)、主角(7)在其上 */
+  const fl=el('foglayer',`left:0;top:0;width:${T.world.w}px;height:${T.world.h}px`,'',w);
+  FOG=T.rooms.map((r,i)=>{
+    const sealed=r.layer===T.extract.layer;
+    const cell=el('fogcell'+(sealed?' sealed':''),
+      `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`,'',fl);
+    cell.id='fog'+i;
+    el('veil','','',cell);
+    const blobs=[];
+    for(let b=0;b<FOG_BLOBS;b++){
+      const rad=Math.min(r.w,r.h)*(.34+.12*b);
+      const bx=(b-1)*r.w*.26+r.w/2-rad, by=(b%2===0?-1:1)*r.h*.14+r.h/2-rad;
+      blobs.push({el:el('blob',`left:${bx}px;top:${by}px;width:${rad*2}px;height:${rad*2}px`,'',cell),
+                  phase:i*1.7+b*2.1});
+    }
+    if(sealed) el('seal','','',cell);
+    const fogLabel=el('foglabel','',sealed?'封 印 未 开':'迷 雾 未 散',cell);   // 放最后，压在雾团之上不被模糊
+    return {el:cell, room:$('room'+i), label:$('room'+i).querySelector('.flabel'),
+            fogLabel, blobs, alpha:1, target:1, sealed, showSeal:sealed};
+  });
+  FOG_T=0; VIG=0;
+  fogTick(0);   // 立刻铺满初始迷雾/暗角，避免第一帧闪烁
+
+  /* 交互点点击：移动已完全交给浮动摇杆，点空白地图不再设定移动目标 */
+  w.querySelectorAll('.door').forEach(d=> d.onclick = e => { e.stopPropagation(); tryUnlock(); });
+  SPOTS.forEach((_,i)=> $('spot'+i).onclick = e => { e.stopPropagation(); trySearch(i); });
+  $('extract').onclick = e => { e.stopPropagation(); beginHold(); };
+}
+
+/* ---------- 相机：主角居中 + 平滑 + 世界边界钳制 ---------- */
+function updateCamera(dt, instant){
+  const maxX=Math.max(0,T.world.w-VIEW_W), maxY=Math.max(0,T.world.h-VIEW_H);
+  const tx=Math.max(0,Math.min(maxX,S.player.x-VIEW_W/2));
+  const ty=Math.max(0,Math.min(maxY,S.player.y-VIEW_H/2));
+  const k=instant?1:1-Math.exp(-6*dt);
+  CAM.x += (tx-CAM.x)*k; CAM.y += (ty-CAM.y)*k;
+  $('world').style.transform=`scale(${SC}) translate(${-CAM.x}px,${-CAM.y}px)`;
+}
+/** 探索迷雾：主角所在层且水平落在房间区间内即点亮 */
+function updateExplore(){
+  T.rooms.forEach((r,i)=>{
+    if(S.explored.has(i)) return;
+    if(S.layer===r.layer && S.player.x>=r.x-30 && S.player.x<=r.x+r.w+30){
+      S.explored.add(i);   // 雾罩的淡出与暗角变亮统一交给 fogTick(dt)
+    }
+  });
+}
+/* ---------- 房间未解锁：迷雾 + 视口暗角（只由游戏 dt 推进，时停即静止） ---------- */
+function fogTick(dt){
+  FOG_T+=dt;
+  const k=dt>0?1-Math.exp(-dt/(FOG_FADE/3)):0;
+  let hidden=0;
+  FOG.forEach((c,i)=>{
+    const explored=S.explored.has(i);
+    const lockedBySeal=c.sealed && !S.unlocked;
+    c.target=(explored && !lockedBySeal)?0:1;
+    const showSeal=c.sealed && !S.unlocked;
+    if(showSeal!==c.showSeal){
+      c.showSeal=showSeal; c.el.classList.toggle('sealed',showSeal);
+      /* 开封门后撤离层降级为普通迷雾：提示文案也要跟着换，不能只换配色 */
+      if(c.fogLabel) c.fogLabel.textContent=showSeal?'封 印 未 开':'迷 雾 未 散';
+    }
+    if(c.target>0) hidden++;
+    c.alpha+=(c.target-c.alpha)*k;
+    if(Math.abs(c.alpha-c.target)<.008) c.alpha=c.target;
+    c.el.style.opacity=c.alpha.toFixed(3);
+    c.el.style.display=c.alpha>.008?'':'none';
+    /* 房间底板与标签的亮度跟着雾一起淡入，不用 CSS transition */
+    if(c.room) c.room.style.filter=`saturate(${(.15+.85*(1-c.alpha)).toFixed(3)}) brightness(${(.42+.58*(1-c.alpha)).toFixed(3)})`;
+    if(c.label) c.label.style.color=`rgba(234,220,184,${(.14+.31*(1-c.alpha)).toFixed(3)})`;
+    if(c.alpha>.008) c.blobs.forEach(b=>{
+      const a=FOG_T*FOG_SPEED+b.phase;
+      b.el.style.transform=`translate(${(Math.sin(a)*FOG_DRIFT).toFixed(1)}px,${(Math.cos(a*.7)*FOG_DRIFT*.5).toFixed(1)}px)`;
+    });
+  });
+  const ratio=FOG.length?hidden/FOG.length:0;
+  const target=Math.min(VIG_MAX,VIG_BASE+ratio*VIG_UNEX+(S.hazard/100)*VIG_HAZ);
+  VIG+=(target-VIG)*(dt>0?(1-Math.exp(-VIG_LERP*dt)):1);
+  $('vignette').style.setProperty('--vig',VIG.toFixed(3));
+}
+/** 小地图：世界缩略图 + 已探索房间 + 视口框 + 主角 / 撤离 / 封门 */
+function drawMini(){
+  const cv=$('miniCv'), g=cv.getContext('2d');
+  const W=cv.width,H=cv.height;
+  const k=Math.min((W-12)/T.world.w,(H-12)/T.world.h);
+  const ox=(W-T.world.w*k)/2, oy=(H-T.world.h*k)/2;
+  g.clearRect(0,0,W,H);
+  g.fillStyle='#0B1A20'; g.fillRect(0,0,W,H);
+  T.floors.forEach(f=>{ g.fillStyle='rgba(185,168,126,.35)'; g.fillRect(ox,oy+f*k,T.world.w*k,1.5); });
+  T.rooms.forEach((r,i)=>{
+    const sealed=(r.layer===T.extract.layer && !S.unlocked);
+    g.fillStyle=sealed?'rgba(180,71,47,.55)'
+      :(S.explored.has(i)?'rgba(94,154,130,.85)':'rgba(46,90,99,.35)');
+    g.fillRect(ox+r.x*k,oy+r.y*k,Math.max(2,r.w*k),Math.max(2,r.h*k));
+  });
+  T.ladders.forEach(l=>{ g.fillStyle='#C9A227'; g.fillRect(ox+l.x*k-1,oy+l.top*k,2,(l.bottom-l.top)*k); });
+  const gl=T.ladders[T.gate.ladder];
+  g.fillStyle=S.unlocked?'#5E9A82':'#B4472F';
+  g.fillRect(ox+gl.x*k-3,oy+(gl.top+gl.bottom)/2*k-3,6,6);
+  g.fillStyle='#5E9A82'; g.beginPath();
+  g.arc(ox+T.extract.x*k,oy+T.extract.y*k,4,0,Math.PI*2); g.fill();
+  /* 视口框 */
+  g.strokeStyle='rgba(246,236,210,.8)'; g.lineWidth=1.5;
+  g.strokeRect(ox+CAM.x*k,oy+CAM.y*k,VIEW_W*k,VIEW_H*k);
+  /* 主角 */
+  g.fillStyle='#F6ECD2'; g.beginPath();
+  g.arc(ox+S.player.x*k,oy+S.player.y*k,4.5,0,Math.PI*2); g.fill();
+  g.strokeStyle='#B4472F'; g.lineWidth=1.5; g.stroke();
+  const pct=Math.round(S.explored.size/T.rooms.length*100);
+  const cap=document.querySelector('.minimap .cap');
+  if(cap) cap.textContent=`劫簿 · 已探 ${pct}%`+(S.unlocked?'':' · 封门未开');
+}
+
+/* ---------- 玩法 ---------- */
+/* 摇杆垂直推 → 自动找最近梯子并换一层；换层完成有冷却，避免一推连爬多层 */
+function startClimb(dir){
+  const dest=S.layer+dir;
+  if(dest<0||dest>=FLOOR_CY.length){ toast(dir<0?'已在最高层':'已在最底层'); S.climbCooldown=.4; return; }
+  if(dest===T.extract.layer && !S.unlocked){ toast(`封门未开，先攒够 ${DOOR_COST} 功德`); S.climbCooldown=.4; return; }
+  const lad=ladderFor(S.layer,dir,S.player.x);
+  if(!lad){ toast('这一侧没有梯子，换个方向走'); S.climbCooldown=.4; return; }
+  S.ladder=lad; S.ladder.__from=S.layer; S.climbDir=dir;
+}
+function climbTick(dt){
+  const lad=S.ladder;
+  if(!lad){ stopClimb(true); return; }
+  const dest=S.climbDir<0?Math.min(lad.from,lad.to):Math.max(lad.from,lad.to);   // v5.2：目标由梯子两端决定
+  if(dest===T.extract.layer && !S.unlocked){ toast(`封门未开，先攒够 ${DOOR_COST} 功德`); stopClimb(true); return; }
+  const dx=lad.x-S.player.x;
+  if(Math.abs(dx)>8){ S.player.x+=Math.sign(dx)*Math.min(Math.abs(dx),SPEED*dt); return; }
+  S.player.x=lad.x;
+  const dy=FLOOR_CY[dest]-S.player.y;
+  if(Math.abs(dy)>3) S.player.y+=Math.sign(dy)*Math.min(Math.abs(dy),PCLIMB*dt);
+  else { S.player.y=FLOOR_CY[dest]; S.layer=dest; stopClimb(false); S.climbCooldown=.4; }
+}
+function stopClimb(snap){ S.climbDir=0; S.ladder=null; if(snap) S.player.y=FLOOR_CY[S.layer]; }
+/* v5.2：松手停在梯子上——保留 S.ladder 与当前 y，只停止攀爬 */
+function pauseClimb(){ if(S.climbDir===0) return; S.climbDir=0; }
+/* v5.2：按当前 y 反推就近楼层（横向脱离梯子时用） */
+function layerOfYProto(y){ let best=0,bd=Infinity; FLOOR_CY.forEach((f,i)=>{ const d=Math.abs(f-y); if(d<bd){bd=d;best=i;} }); return best; }
+/* v5.2：从梯段中途继续上（dir=-1）/ 下（dir=+1） */
+function resumeClimb(dir){
+  const lad=S.ladder; if(!lad) return;
+  const dest=dir<0?Math.min(lad.from,lad.to):Math.max(lad.from,lad.to);
+  if(dest===T.extract.layer && !S.unlocked){ toast(`封门未开，先攒够 ${DOOR_COST} 功德`); S.climbCooldown=.4; return; }
+  S.climbArmed=false; S.climbDir=dir;
+}
+function tryUnlock(){
+  if(isWorldFrozen()) return;
+  if(S.unlocked){ toast('封门已开'); return; }
+  if(S.coin<DOOR_COST){ toast(`还需 ${DOOR_COST-Math.floor(S.coin)} 功德解锁通道`); return; }
+  S.coin-=DOOR_COST; S.unlocked=true;
+  $('world').querySelectorAll('.door').forEach(d=>{ d.classList.add('open'); d.textContent='开'; });
+  $('doorCaption').textContent='封门已开 · 可下到撤离层';
+  /* 封印雾降级为普通迷雾由 fogTick 按 dt 自动完成，不再直接改房间 class */
+  toast('封门开启，可通往撤离层'); renderHUD();
+}
+/* ---------- 停留自动解锁 + 多次拾取：一龛可反复搜刮，次数与掉落由天工阁配置 ---------- */
+function spotAvailable(i){ const s=SPOTS[i]; return s.remaining>0 && s.cd<=0; }
+function paintCounts(){
+  SPOTS.forEach((s,i)=>{
+    const n=$('spot'+i); if(!n) return;
+    const c=n.querySelector('.cnt');
+    if(c) c.textContent = s.remaining<=0 ? '已尽' : s.cd>0 ? ('灵气 '+s.cd.toFixed(1)+'s') : ('×'+s.remaining);
+    n.classList.toggle('done', s.remaining<=0);
+    n.classList.toggle('cooling', s.remaining>0 && s.cd>0);
+  });
+}
+function tickCooldown(dt){
+  let changed=false;
+  SPOTS.forEach(s=>{ if(s.cd>0){ s.cd=Math.max(0,s.cd-dt); changed=true; } });
+  if(changed) paintCounts();
+}
+function paintDwell(i,r){
+  if(i===paintedI&&Math.abs(r-paintedR)<.02) return;
+  if(paintedI>=0&&paintedI!==i){
+    const ob=$('spot'+paintedI)&&$('spot'+paintedI).querySelector('.dwellbar');
+    if(ob) ob.style.width='0px';
+  }
+  const b=$('spot'+i)&&$('spot'+i).querySelector('.dwellbar');
+  if(b) b.style.width=(40*Math.max(0,Math.min(1,r)))+'px';
+  paintedI=i; paintedR=r;
+}
+function clearDwell(){
+  if(paintedI>=0){
+    const b=$('spot'+paintedI)&&$('spot'+paintedI).querySelector('.dwellbar');
+    if(b) b.style.width='0px';
+  }
+  paintedI=-1; paintedR=-1; dwellI=-1; dwellT=0;
+}
+function dwellTick(dt){
+  /* 搜索进行中：进度条接着显示 0.75s 搜索进度 */
+  if(S.searching&&S.searchIndex>=0){
+    S.searchT+=dt;
+    paintDwell(S.searchIndex,Math.min(1,S.searchT/.75));
+    return;
+  }
+  const dx=S.player.x-lastPx, dy=S.player.y-lastPy;
+  lastPx=S.player.x; lastPy=S.player.y;
+  /* 停留 = 位置不动 + 摇杆松开；离开范围 / 重新移动 / 换目标都会把计时归零 */
+  const still=Math.hypot(dx,dy)<=DWELL_TOL&&Math.hypot(S.axis.x,S.axis.y)<.05;
+  let target=-1, bestD=SEARCH_RANGE;
+  SPOTS.forEach((s,i)=>{
+    if(!spotAvailable(i)||s.layer!==S.layer) return;
+    if(s.type==='action'&&!NEED.every(x=>S.objectives.includes(x))) return;
+    const d=Math.abs(s.x-S.player.x);
+    if(d<=bestD){ bestD=d; target=i; }
+  });
+  if(S.phase!=='explore'||!still||target<0){ clearDwell(); return; }
+  if(target!==dwellI){ dwellI=target; dwellT=0; }
+  dwellT+=dt;
+  paintDwell(target,Math.min(1,dwellT/DWELL));
+  if(dwellT>=DWELL){ const i=target; clearDwell(); trySearch(i); }
+}
+function trySearch(i){
+  if(S.phase!=='explore'||S.searching||isWorldFrozen()) return true;
+  const sp=SPOTS[i], n=$('spot'+i);
+  if(sp.remaining<=0){ toast('此处已搜尽'); return false; }
+  if(sp.cd>0){ toast(`灵气未复 · ${sp.cd.toFixed(1)} 秒后可再搜`); return false; }
+  if(sp.layer!==S.layer){ toast('先沿梯子走到这一层'); return false; }
+  if(Math.abs(sp.x-S.player.x)>SEARCH_RANGE){ toast('走近一点再搜索'); return false; }
+  if(sp.type==='action' && !NEED.every(x=>S.objectives.includes(x))){ toast('先集齐三件信物，再完成剧情动作'); return false; }
+  S.searching=true; S.searchIndex=i; S.searchT=0; dwellI=-1; dwellT=0;
+  resetJoy(); S.ladder=null; S.climbDir=0; n.querySelector('.lbl').textContent='…'; toast('解锁中…');
+  later(.75, ()=>{
+    const unlockIndex=sp.unlocked;
+    sp.remaining=Math.max(0,sp.remaining-1); sp.unlocked=unlockIndex+1; sp.cd=sp.rule.respawnSeconds;
+    /* 信物龛首次必掉本难指定必需物；后续掷到 relic 降级为功德，避免塞错必需物 */
+    let entry = (sp.type==='objective'&&unlockIndex===0)
+      ? {kind:'relic',itemId:sp.item,amount:1}
+      : roll(sp.rule,T_INDEX+1,i,unlockIndex);
+    if(entry.kind==='relic' && !(sp.type==='objective'&&unlockIndex===0))
+      entry={kind:'coin',itemId:'功德钱',amount:40};
+    const rec=applyDrop(entry,i,unlockIndex);
+    if(sp.type==='action') S.actionDone=true;
+    if(sp.type==='artifact'&&unlockIndex===0) openArtifactChoice();
+    S.searching=false; S.searchIndex=-1; clearDwell();
+    n.querySelector('.lbl').textContent = sp.remaining>0 ? sp.label : '空';
+    paintCounts();
+    toast(rec.kind==='relic' ? ('获得信物 · '+rec.name) : ('获得 '+rec.name+' · '+dropSummary(rec)));
+    renderHUD();
+  }, 'search');
+  return true;
+}
+function dropSummary(g){
+  return {coin:'功德 +'+g.amount,elixir:'回气 +'+g.amount,charm:'伤害 +'+g.amount,
+          treasure:'入披挂',rune:'入符箓',relic:'信物入袋'}[g.kind]||'';
+}
+function beginHold(){
+  if(S.phase!=='explore'||isWorldFrozen()) return true;
+  if(S.layer!==T.extract.layer || Math.abs(S.player.x-T.extract.x)>EXTRACT_RANGE){
+    toast('先走到撤离层，靠近撤离点'); return false;
+  }
+  S.phase='extracting'; S.holdLeft=HOLD_SECONDS; resetJoy(); S.ladder=null; S.climbDir=0; S.lastShown=0;
+  toast(`坚守 ${HOLD_SECONDS} 秒，怪潮即将涌来`); renderHUD(); return true;
+}
+function spawnWave(){
+  if(S.phase==='failed'||S.phase==='settle') return;
+  S.wave++;
+  const n=Math.min(6,2+Math.floor(S.hazard/25)+(S.phase==='extracting'?2:0));
+  for(let k=0;k<n;k++){
+    const dir=Math.random()>.5?1:-1;
+    const layer=Math.floor(Math.random()*T.floors.length);
+    const x=Math.max(24,Math.min(T.world.w-24,S.player.x+dir*(360+Math.random()*260)));
+    const e={id:++enemyId,layer,x,y:FLOOR_CY[layer],hp:20+S.hazard*.35,maxHp:20+S.hazard*.35,boss:false,node:null};
+    S.enemies.push(e); makeEnemyNode(e);
+  }
+  if(S.hazard>=100 && !S.bossSpawned){
+    S.bossSpawned=true; const layer=S.layer;
+    const b={id:++enemyId,layer,x:Math.min(T.world.w-24,S.player.x+520),y:FLOOR_CY[layer],hp:260,maxHp:260,boss:true,node:null};
+    S.enemies.push(b); makeEnemyNode(b); toast('劫气满 · 劫主现身！');
+  }
+  showBanner(S.phase==='extracting'?'坚守撤离':'下一波敌人',S.phase==='extracting'?Math.ceil(S.holdLeft):n);
+}
+function makeEnemyNode(e){
+  const d=el('enemy'+(e.boss?' boss':''),'',e.boss?'劫':'妖',$('world'));
+  e.node=d;
+}
+function showBanner(t,n){
+  $('banner').innerHTML=`<div class="big">${t}</div><div class="num">${n}</div>`;
+  later(1.4, ()=>{ if($('banner')) $('banner').innerHTML=''; }, 'banner');
+}
+function dmgText(x,y,v){
+  const d=el('dmg',`left:${x}px;top:${y}px`,'-'+v,$('world'));
+  later(.7, ()=>d.remove());
+}
+
+/* 唐僧 v4 序列帧：与 Cocos PlayerAvatar 同一套状态机，idle/walk/cast 各 25 帧；
+   不使用 CSS animation/transition，时停由 tick() 早退保证逐帧静止。 */
+const AV_FPS={walk:6,idle:6}, AV_CAST=.42, AV_N=25;
+const AV_SRC=(set,i)=>'./art/frames/tangseng-'+set+'-'+String(i).padStart(2,'0')+'.png';
+// 预加载三套序列 + 合十单帧
+for(const s of ['idle','walk','cast']) for(let i=0;i<AV_N;i++){const im=new Image(); im.src=AV_SRC(s,i);}
+let AVT=0, AVFACE=1, AVLASTHP=100, AVHURT=0, AVMODE='idle', AVFRAME='idle-00';
+let AVCURSOR={idle:0,walk:0};
+const AV_frameAt=(set,i)=>{const k=((i%AV_N)+AV_N)%AV_N; return AV_SRC(set,k);};
+function avatarTick(dt){
+  AVT+=dt;
+  AVCURSOR.idle=(AVCURSOR.idle+dt*AV_FPS.idle)%AV_N;
+  AVCURSOR.walk=(AVCURSOR.walk+dt*AV_FPS.walk)%AV_N;
+  if(AVHURT>0) AVHURT=Math.max(0,AVHURT-dt);
+  if(S.hp<AVLASTHP) AVHURT=.35;
+  AVLASTHP=S.hp;
+  const moving=Math.abs(S.axis.x)>.15;   // AX 是 tick() 内的块级局部变量，这里必须读 S.axis
+  if(moving) AVFACE=S.axis.x>0?1:-1;
+  let mode='idle';
+  if(S.climbDir!==0) mode='climb';
+  else if(S.searching) mode='search';
+  else if(S.phase==='extracting') mode='extract';
+  else if(moving) mode='walk';
+  if(AVHURT>0) mode='hurt';         // 受击只染红（art.classList hurt）
+  if(S.castT>0) mode='cast';        // v5.2：攻击压过受击，边挨打边挥杖
+  AVMODE=mode;
+  let bob=0,lean=0,arm=-8,sway=0,swing=0;
+  if(mode==='walk'){const w=AVT*11;bob=Math.sin(w*2)*.8;swing=Math.sin(w)*7;sway=Math.sin(w)*1.5;arm=-8-Math.sin(w)*8;}
+  else if(mode==='cast'){lean=-2;arm=-30;}
+  else if(mode==='climb'){const c=AVT*8;bob=Math.sin(c)*1.2;swing=Math.sin(c)*5;arm=-38+Math.sin(c)*20;}
+  else if(mode==='search'){lean=-9;arm=-52;bob=Math.sin(AVT*3)*.5;}
+  else if(mode==='extract'){arm=-72;bob=Math.sin(AVT*1.5)*.8;}
+  else if(mode==='hurt'){bob=Math.sin(AVT*60)*2;}
+  else {bob=Math.sin(AVT*2.2)*1.2;arm=-8+Math.sin(AVT*2.2)*3;}
+  const set=(id,v)=>{const n=$(id); if(n) n.setAttribute('transform',v);};
+  set('avRoot',`translate(32,108) scale(${AVFACE*.85},${-.85})`);
+  set('avBody',`translate(0,${bob.toFixed(2)}) rotate(${lean.toFixed(2)})`);
+  set('avArm',`translate(14,64) rotate(${arm.toFixed(2)})`);
+  set('avStaff',`rotate(${sway.toFixed(2)})`);
+  set('avFootL',`translate(${swing.toFixed(2)},${(Math.max(0,swing)*.25).toFixed(2)})`);
+  set('avFootR',`translate(${(-swing).toFixed(2)},${(Math.max(0,-swing)*.25).toFixed(2)})`);
+  const h=$('avHurt'); if(h) h.setAttribute('opacity',AVHURT>0?'.43':'0');
+  /* v4 序列帧：idle/walk/cast 各 25 帧，按游戏时间游标循环；extract 用合十单帧 */
+  let src;
+  if(mode==='walk'||mode==='climb'){ src=AV_frameAt('walk',Math.floor(AVCURSOR.walk)); AVFRAME='walk-'+String(Math.floor(AVCURSOR.walk)).padStart(2,'0'); }
+  else if(mode==='cast'){
+    const p=1-Math.min(1,Math.max(0,S.castT/AV_CAST));
+    const i=Math.floor(p*(AV_N-1));
+    src=AV_frameAt('cast',i); AVFRAME='cast-'+String(i).padStart(2,'0');
+  }
+  else if(mode==='extract'){ src='./art/frames/tangseng-pray.png'; AVFRAME='pray'; }
+  else if(mode==='search'){ src=AV_frameAt('idle',0); AVFRAME='idle-00'; }
+  else { src=AV_frameAt('idle',Math.floor(AVCURSOR.idle)); AVFRAME='idle-'+String(Math.floor(AVCURSOR.idle)).padStart(2,'0'); }
+  const art=$('avatarArt');
+  if(art){
+    if(art.getAttribute('src')!==src) art.setAttribute('src',src);
+    // v5.2：240×240 画布脚底在 y=228/240（底部 5% 透明），84×84 正方形容器 + contain 保证 1:1 等比不拉伸。
+    // footFix 下移 84*0.05≈4.2px 补偿底部透明，脚底精确贴地板线；bob 幅度按高度等比缩小避免抖动。
+    const footFix = 84*0.05;
+    art.style.transform=`scaleX(${AVFACE}) translateY(${(footFix-bob*.32).toFixed(2)}px) rotate(${(lean*.35+sway*.32).toFixed(2)}deg)`;
+    art.classList.toggle('hurt',AVHURT>0);
+  }
+}
+
+function tick(dt){
+  /* 时停：页面不可见 / 手动暂停 / 弹窗 / 结算，整个战斗世界完全冻结 */
+  if(isWorldFrozen()) return;
+  tickTimers(dt);
+  tickCooldown(dt);            // 搜索点解锁冷却，同样只走游戏时间
+  S.elapsed+=dt; S.hazard=Math.min(100,S.hazard+dt*.5);
+  if(S.castT>0) S.castT=Math.max(0,S.castT-dt);   // 施法只走游戏时间，时停已早退
+
+  /* 摇杆连续移动：左右沿地板走；推上/下自动寻最近梯子换层 */
+  if(S.phase==='explore' && !S.searching){
+    const AX=S.axis;
+    if(S.climbCooldown>0) S.climbCooldown=Math.max(0,S.climbCooldown-dt);
+    const wantClimb=Math.abs(AX.y)>0.45;
+    if(!wantClimb) S.climbArmed=true;        // 松开垂直方向才重新武装，一次推只换一层
+    if(S.climbDir!==0 && Math.abs(AX.x)<.05 && Math.abs(AX.y)<.05){
+      pauseClimb();                           // v5.2：松手停在梯子上，不掉落
+    } else if(S.climbDir!==0 && Math.abs(AX.x)>0.6 && Math.abs(AX.y)<0.2){
+      stopClimb(true);                        // 横向猛推 → 真正脱离梯子
+    } else if(S.climbDir!==0){
+      climbTick(dt);
+    } else if(S.ladder){                      // v5.2：停在梯子上，y 保持当前高度
+      const lad=S.ladder;
+      if(Math.abs(AX.x)>0.15){
+        S.layer=layerOfYProto(S.player.y);    // 就近吸附，不掉回出发层
+        stopClimb(true);                      // 横向推 → 离开梯子
+        S.player.x+=AX.x*SPEED*dt;
+      } else {
+        if(wantClimb && S.climbArmed && S.climbCooldown<=0) resumeClimb(AX.y>0?-1:1);
+        S.player.x=lad.x;                     // 保持在梯子中轴
+      }
+    } else if(wantClimb && S.climbArmed && S.climbCooldown<=0){
+      S.climbArmed=false;                     // 失败也不重试，避免反复刷「封门未开」
+      startClimb(AX.y>0?-1:1);               // 向上推 → 去更高一层；下一帧由 climbTick 接管
+    } else if(Math.abs(AX.x)>0.15){
+      S.player.x += AX.x*SPEED*dt;           // 松杆即停，带死区防手抖
+    }
+  }
+  if(S.climbDir===0 && !S.ladder) S.player.y=FLOOR_CY[S.layer];   // v5.2：停在梯子上时保持当前高度
+  S.player.x=clampX(S.player.x);
+  $('player').style.left=S.player.x+'px'; $('player').style.top=S.player.y+'px';
+
+  updateExplore();
+  fogTick(dt);          // 迷雾漂移 / 淡出 / 暗角，全部走游戏时间
+  avatarTick(dt);       // 唐僧部件动画：待机 / 行走 / 攀梯 / 搜索 / 受击 / 合十
+  dwellTick(dt);        // 停留自动拾取 / 搜索进度条，同样只由游戏 dt 推进
+  SPOTS.forEach((s,i)=> $('spot'+i).classList.toggle('near',
+    spotAvailable(i) && s.layer===S.layer && Math.abs(s.x-S.player.x)<SEARCH_RANGE));
+  $('extract').classList.toggle('active',
+    S.phase==='extracting'||(S.layer===T.extract.layer&&Math.abs(S.player.x-T.extract.x)<EXTRACT_RANGE));
+
+  S.nextWaveIn-=dt;
+  if(S.nextWaveIn<=0){ spawnWave(); S.nextWaveIn=Math.max(2.6,9-S.hazard*.06); }
+
+  /* 敌人也走梯子换层，只打同层 */
+  let hurt=0;
+  S.enemies.forEach(e=>{
+    if(e.layer!==S.layer){
+      const dir=Math.sign(S.layer-e.layer);
+      if(!e.ladder || e.ladder.__from!==e.layer){
+        e.ladder=ladderFor(e.layer,dir,e.x)||{x:0,__from:e.layer}; e.ladder.__from=e.layer;
+      }
+      const dx=e.ladder.x-e.x;
+      if(Math.abs(dx)>5){ const step=Math.min(Math.abs(dx),(e.boss?46:68)*dt); e.x+=Math.sign(dx)*step; }
+      else {
+        const dest=e.layer+dir, dy=FLOOR_CY[dest]-e.y;
+        if(Math.abs(dy)>3){ const step=Math.min(Math.abs(dy),CLIMB*dt); e.y+=Math.sign(dy)*step; }
+        else { e.y=FLOOR_CY[dest]; e.layer=dest; e.ladder=null; }
+      }
+    } else {
+      e.ladder=null; e.y=FLOOR_CY[e.layer];
+      const dx=S.player.x-e.x;
+      if(Math.abs(dx)>46){ const step=Math.min(Math.abs(dx)-46,(e.boss?46:68)*dt); e.x+=Math.sign(dx)*step; }
+      else hurt+=(e.boss?9:3)*dt;
+    }
+    if(e.node){ e.node.style.left=e.x+'px'; e.node.style.top=e.y+'px'; }
+  });
+  if(hurt>0) S.hp=Math.max(0,S.hp-hurt);
+
+  S.atkCd-=dt;
+  const cand=S.enemies.filter(e=>e.layer===S.layer);
+  if(S.atkCd<=0&&cand.length){
+    S.atkCd=.45;
+    const nearest=cand.reduce((a,b)=>Math.abs(a.x-S.player.x)<Math.abs(b.x-S.player.x)?a:b);
+    if(Math.abs(nearest.x-S.player.x)<300){
+      S.castT=.42;   // 触发唐僧挥杖施法序列帧
+      const dmg=12+S.damageBonus; nearest.hp-=dmg; dmgText(nearest.x,nearest.y-30,dmg);
+      if(nearest.hp<=0){
+        nearest.node.remove(); S.enemies.splice(S.enemies.indexOf(nearest),1);
+        const gain=nearest.boss?300:12; S.coin+=gain; S.bag.push({g:'钱',n:'战利',q:0,v:gain});
+        if(nearest.boss) toast('劫主已退，功德 +300');
+      }
+    }
+  }
+  if(S.hp<=0){ fail(); return; }
+  if(S.phase==='extracting'){
+    S.holdLeft-=dt; const sec=Math.ceil(S.holdLeft);
+    if(sec>0&&sec%5===0&&sec!==S.lastShown){ S.lastShown=sec; showBanner('救援即将到来',sec); }
+    if(S.holdLeft<=0) settle(true);
+  }
+  updateCamera(dt,false); drawMini(); renderHUD();
+}
+function renderHUD(){
+  $('coin').textContent=Math.floor(S.coin);
+  $('timer').textContent=String(Math.floor(S.elapsed/60)).padStart(2,'0')+':'+String(Math.floor(S.elapsed%60)).padStart(2,'0');
+  $('hazard').textContent=Math.floor(S.hazard); $('hazard').classList.toggle('hot',S.hazard>70);
+  $('hpFill').style.width=(S.hp/S.maxHp*100)+'%'; $('hpText').textContent=Math.ceil(S.hp)+' / '+S.maxHp;
+  const cards=[...NEED.map(n=>({t:n,ok:S.objectives.includes(n)})),{t:ACTION,ok:S.actionDone}];
+  $('objectives').innerHTML=cards.map(c=>`<div class="obj${c.ok?' got':''}">${c.ok?'✓':'○'} ${c.t}</div>`).join('');
+  $('bagN').textContent=S.bag.length;
+  $('artifacts').innerHTML=S.artifacts.map(a=>`<div class="art on">${a.g}</div>`).join('')||'<div class="art">空</div>';
+  const hold=$('hold'); hold.classList.toggle('show',S.phase==='extracting');
+  if(S.phase==='extracting') hold.textContent=`坚守撤离 · ${Math.max(0,Math.ceil(S.holdLeft))}s`;
+}
+function openArtifactChoice(){
+  S.paused=true;
+  const opts=[{g:'符',t:'雷符咒',d:'召唤落雷\n造成雷系伤害',q:2},{g:'瓶',t:'燃符瓶',d:'投掷爆裂\n生成火焰地带',q:2}];
+  showModal('法器选择','搜得法器，择其一（本局生效）',
+    `<div class="cards">${opts.map((o,i)=>`<div class="card q${o.q}" data-i="${i}"><div class="g">${o.g}</div><div class="t">${o.t}</div><div class="d">${o.d.replace(/\n/g,'<br>')}</div></div>`).join('')}</div>`,
+    '',()=>{ document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{
+      const o=opts[+c.dataset.i]; S.artifacts.push({g:o.g,t:o.t}); S.damageBonus+=4;
+      closeModal(); S.paused=false; toast('获得 '+o.t); renderHUD();
+    }); });
+}
+function openBag(){
+  S.paused=true;
+  const cells=S.bag.slice(0,15).map(b=>`<div class="slot" data-q="${b.q}">${b.g}<span class="v">${b.v||''}</span></div>`).join('');
+  const empty=Array.from({length:Math.max(0,15-S.bag.length)},()=>'<div class="slot"></div>').join('');
+  showModal('行囊','背包容量 15 格 · 带出物撤离后结算',
+    `<div class="grid8">${cells}${empty}</div>`,`<button class="btn btn-paper" data-act="close">合上行囊</button>`);
+}
+function fail(){
+  S.paused=true; S.phase='failed';
+  const cells=S.bag.slice(0,10).map(b=>`<div class="slot" data-q="${b.q}">${b.g}<span class="v">${b.v||''}</span></div>`).join('');
+  showModal('重振旗鼓','未撤离则本局收获清零，局外养成保留',`<div class="grid8">${cells}</div>`,
+    `<button class="btn btn-ghost" data-act="giveup">放弃</button><button class="btn btn-sm" data-act="revive">▶ 复活</button>`,
+    ()=>{
+      document.querySelector('[data-act=giveup]').onclick=()=>{ closeModal(); settle(false); };
+      document.querySelector('[data-act=revive]').onclick=()=>{
+        closeModal(); S.paused=false; S.phase='explore'; S.hp=60; S.reviveCount++;
+        S.enemies.forEach(e=>e.node&&e.node.remove()); S.enemies=[];
+        S.bag=S.bag.slice(0,3); toast('复活：保留 3 件带出物');
+      };
+    });
+}
+function settle(success){
+  S.paused=true; S.phase='settle';
+  const ok=success&&S.actionDone&&NEED.every(n=>S.objectives.includes(n));
+  commitProfile(ok);                     // 带出物写进乾坤袋 / 披挂 / 符箓（与大厅原型共用存档）
+  const cells=S.bag.slice(0,10).map(b=>`<div class="slot" data-q="${b.q}">${b.g}<span class="v">${b.v||''}</span></div>`).join('');
+  showModal(ok?'通关 · 文牒盖印':'半途折返 · 未盖印',
+    ok?`第 ${T_INDEX+1} 难完成，解锁下一难`:'未满足三层通关条件，功德可带走但不盖文牒',
+    `<div class="grid8">${cells}</div><div style="text-align:center;margin-top:10px;font-family:var(--serif);color:#6B5C3E;font-size:13px">地形 ${T.name}　·　已探 ${S.explored.size}/${T.rooms.length} 房　·　功德 ${Math.floor(S.coin)}　·　波次 ${S.wave}<br>解锁 ${S.gains.length} 次　·　带出物已入乾坤袋 / 披挂 / 符箓</div>`,
+    `<button class="btn btn-paper" data-act="back">返回劫簿大厅</button>`,
+    ()=>{ document.querySelector('[data-act=back]').onclick=()=>{ closeModal(); reset(T_INDEX); }; });
+}
+/* 撤离结算：带出物转局外养成，与大厅「藏经阁」共用同一份 localStorage 档案 */
+function commitProfile(ok){
+  const p=loadProfile();
+  p.coin+=Math.floor(S.coin);
+  S.gains.forEach(g=>{
+    if(['coin','elixir','charm'].indexOf(g.kind)>=0) return;
+    const def=LOOT.catalog.find(x=>x.name===g.name||x.id===g.name); if(!def) return;
+    const st=p.bag.find(b=>b.id===def.id); if(st) st.count++; else p.bag.push({id:def.id,count:1});
+    if(def.kind==='treasure'&&def.slot&&!p.equipment[def.slot]) p.equipment[def.slot]=def.name;
+    if(def.kind==='rune'){ const free=['rune1','rune2','rune3'].find(k=>!p.equipment[k]); if(free) p.equipment[free]=def.name; }
+  });
+  if(ok&&p.sealed.indexOf(T_INDEX+1)<0) p.sealed.push(T_INDEX+1);
+  saveProfile(p);
+}
+function showModal(title,sub,body,btns,after){
+  $('panel').innerHTML=`<h2>${title}</h2><div class="sub">${sub}</div>${body}<div class="panel-btns">${btns}</div>`;
+  $('modal').classList.add('show');
+  const c=$('panel').querySelector('[data-act=close]'); if(c) c.onclick=()=>{ closeModal(); S.paused=false; };
+  if(after) after();
+}
+function closeModal(){ $('modal').classList.remove('show'); }
+function reset(idx){
+  TIMERS.length=0;                       // 换关卡时丢弃上一局残留的游戏时间定时器
+  useTerrain(idx===undefined?T_INDEX:idx);
+  Object.assign(S,{phase:'explore',hp:100,coin:0,hazard:0,elapsed:0,wave:0,unlocked:false,
+    searching:false,searchIndex:-1,searchT:0,
+    actionDone:false,holdLeft:HOLD_SECONDS,layer:0,enemies:[],nextWaveIn:6,objectives:[],bag:[],artifacts:[],gains:[],
+    damageBonus:0,bossSpawned:false,player:{x:T.start.x,y:FLOOR_CY[T.start.layer]},target:null,ladder:null,
+    axis:{x:0,y:0},climbDir:0,climbCooldown:0,climbArmed:true,
+    paused:false,manualPaused:false,atkCd:0,castT:0,lastShown:0,reviveCount:0,explored:new Set()});
+  resetJoy();
+  CAM={x:0,y:0};
+  $('hold').classList.remove('show');
+  buildWorld(); clearDwell(); lastPx=S.player.x; lastPy=S.player.y;
+  updateCamera(0,true); drawMini(); renderHUD();
+  toast(`第 ${T_INDEX+1} 难 · ${T.name}`);
+}
+
+/* ---------- 浮动虚拟摇杆：按下点即原点，松手收起；短点击仍交给交互 ---------- */
+const JOY_R=48, JOY_TAP_SLOP=14, JOY_HALF=66;
+let joyPointer=null, joyStartX=0, joyStartY=0, joyMoved=false, suppressClickOnce=false;
+function joyApply(dx,dy){
+  const len=Math.hypot(dx,dy);
+  const mag=len>0?Math.min(1,len/JOY_R):0;
+  const nx=len>0?dx/len*mag:0, ny=len>0?dy/len*mag:0;
+  S.axis.x=nx; S.axis.y=ny;
+  $('joyKnob').style.transform=`translate(${nx*JOY_R}px,${ny*JOY_R}px)`;
+}
+function resetJoy(fromPointerUp){
+  /* 拖动结束后浏览器还会合成一次 click，用一次性标志挡住；不用时间窗口，
+     否则「拖完立刻点搜索点」会被误吞。下次 pointerdown 会清掉未消费的标志。 */
+  if(fromPointerUp&&joyMoved) suppressClickOnce=true;
+  joyPointer=null; joyMoved=false; S.axis.x=0; S.axis.y=0;
+  if(S.climbDir!==0) pauseClimb();      // v5.2：松杆停在梯子上，不掉落
+  S.climbArmed=true;
+  $('joystick').classList.remove('on');
+  $('joyKnob').style.transform='';
+}
+/* phone 被 fit() 整体缩放，client 坐标要换算回 phone 内部设计像素 */
+function phoneScale(){ return $('phone').getBoundingClientRect().width/420; }
+$('map').addEventListener('pointerdown', e=>{
+  if(isWorldFrozen()||joyPointer!==null) return;
+  suppressClickOnce=false;   // 新手势开始：清掉上一次未被消费的抑制标志
+  const sc=phoneScale(), pr=$('phone').getBoundingClientRect();
+  const px=(e.clientX-pr.left)/sc, py=(e.clientY-pr.top)/sc;
+  joyPointer=e.pointerId; joyStartX=e.clientX; joyStartY=e.clientY; joyMoved=false;
+  $('joystick').style.left=(px-JOY_HALF)+'px';
+  $('joystick').style.top=(py-JOY_HALF)+'px';
+  $('joystick').classList.add('on');
+  $('joyKnob').style.transform='';
+  joyApply(0,0);
+});
+window.addEventListener('pointermove', e=>{
+  if(e.pointerId!==joyPointer||isWorldFrozen()) return;
+  const sc=phoneScale();
+  const dx=(e.clientX-joyStartX)/sc, dy=-(e.clientY-joyStartY)/sc;  // DOM y 向下 → 向上为正
+  if(Math.hypot(dx,dy)>JOY_TAP_SLOP) joyMoved=true;
+  joyApply(dx,dy);
+}, {passive:true});
+['pointerup','pointercancel'].forEach(t=>
+  window.addEventListener(t, e=>{ if(e.pointerId===joyPointer) resetJoy(true); }));
+/* capture 阶段只吞掉「拖动后紧接着合成的那一次 click」；短点击与后续点击照常放行 */
+$('map').addEventListener('click', e=>{
+  if(suppressClickOnce){
+    e.stopPropagation(); e.preventDefault(); suppressClickOnce=false;
+  }
+}, true);
+
+/* HUD 交互在冻结时一律不响应（暂停键除外，它本身就是解冻入口） */
+$('bagBtn').onclick=()=>{ if(!isWorldFrozen()) openBag(); };
+$('extractBtn').onclick=()=>{ if(isWorldFrozen()) return; if(confirm('提前撤离只带走功德，不盖文牒。确认？')) settle(false); };
+$('pauseBtn').onclick=()=>{ if($('modal').classList.contains('show')) return; S.manualPaused=!S.manualPaused; last=performance.now(); syncFreeze(); toast(S.manualPaused?'已暂停':'继续'); };
+$('speedBtn').onclick=e=>{ if(isWorldFrozen()) return; S.speed=S.speed===1?2:1; e.target.textContent='×'+S.speed; };
+$('buffBtn').onclick=()=>{ if(isWorldFrozen()) return; S.damageBonus+=6; S.artifacts.push({g:'增',t:'伤害增幅'}); toast('法器强化：伤害 +6'); renderHUD(); };
+$('terrainBtn').onclick=()=>{ if(isWorldFrozen()) return; reset(T_INDEX+1); };
+
+function fit(){ $('phone').style.transform=`scale(${Math.min(1,(window.innerWidth-24)/420,(window.innerHeight-24)/860)})`; }
+window.addEventListener('resize',fit);
+fit(); reset(0);
+
+let last=performance.now();
+
+/* 系统级时停：页面隐藏 / 切后台 / 失焦时冻结；回到前台自动恢复。
+   恢复时重置 last，丢弃后台累积的真实时间，避免「回来瞬间跳一大步」。 */
+function setSystemFreeze(v){
+  S.frozen = v;
+  last = performance.now();
+  syncFreeze();
+}
+document.addEventListener('visibilitychange', ()=> setSystemFreeze(document.hidden));
+window.addEventListener('blur',      ()=> setSystemFreeze(true));
+window.addEventListener('focus',     ()=> setSystemFreeze(document.hidden));
+window.addEventListener('pagehide',  ()=> setSystemFreeze(true));
+window.addEventListener('pageshow',  ()=> setSystemFreeze(document.hidden));
+
+function loop(now){
+  syncFreeze();                                     // 弹窗 / 手动暂停 / 时停，每帧同步遮罩与按钮
+  const dt=Math.min(.05,(now-last)/1000)*S.speed;
+  last=now;
+  if(isWorldFrozen()){ last=now; requestAnimationFrame(loop); return; }  // 完全不推进世界
+  tick(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "extends": "./temp/tsconfig.cocos.json",
+  "compilerOptions": {
+    "outDir": "/tmp/lvtest/lobbyout",
+    "rootDir": "./assets",
+    "module": "commonjs",
+    "target": "es2018",
+    "strict": false,
+    "strictNullChecks": false,
+    "noEmitOnError": false,
+    "skipLibCheck": true,
+    "noEmit": false,
+    "lib": ["es2020", "dom"]
+  },
+  "include": ["assets/scripts/**/*.ts"]
+}

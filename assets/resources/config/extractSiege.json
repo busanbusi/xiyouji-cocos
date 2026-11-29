@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "meta": {
+    "title": "撤离攻坚 · 战力门槛",
+    "note": "每关撤离坚守阶段刷围攻怪潮 + 精英怪。战力达标度 ratio=玩家战力/本章门槛：达标时围攻伤害为基础值，自动战斗（近战+四远程技能）可站桩撑过 seconds；不达标按缺口放大伤害，撑不到撤离。全部可配置。"
+  },
+  "power": {
+    "note": "战力评分权重：装备四属性 + 四技能等级。level 取 levelOf-1（1 级不计分）。",
+    "weights": {
+      "attack": 1,
+      "defense": 1.2,
+      "hp": 0.5,
+      "crit": 0.8,
+      "search": 0.2,
+      "skillLevel": 3
+    },
+    "ratioCap": 1.6,
+    "skillCap": 12
+  },
+  "siege": {
+    "note": "围攻伤害：finalDps = progress.mitigate(baseDps * (1 + deficit * deficitGain))；deficit=max(0,1-ratio)。",
+    "deficitGain": 3,
+    "eliteCount": 1,
+    "eliteHpMul": 1.6,
+    "eliteDmgMul": 1.4,
+    "respawnEvery": 2.4,
+    "hintBelow": "战力不足 · 撤离恐难撑过坚守",
+    "hintOk": "战力达标 · 站稳即可迎敌"
+  },
+  "chapters": [
+    {
+      "chapter": 1,
+      "seconds": 20,
+      "requiredPower": 12,
+      "baseDps": 2.4,
+      "mobCount": 4
+    },
+    {
+      "chapter": 2,
+      "seconds": 20,
+      "requiredPower": 18,
+      "baseDps": 2.8,
+      "mobCount": 5
+    },
+    {
+      "chapter": 3,
+      "seconds": 22,
+      "requiredPower": 24,
+      "baseDps": 3,
+      "mobCount": 5
+    },
+    {
+      "chapter": 4,
+      "seconds": 24,
+      "requiredPower": 30,
+      "baseDps": 3.2,
+      "mobCount": 6
+    },
+    {
+      "chapter": 5,
+      "seconds": 26,
+      "requiredPower": 38,
+      "baseDps": 3.4,
+      "mobCount": 6
+    },
+    {
+      "chapter": 6,
+      "seconds": 28,
+      "requiredPower": 46,
+      "baseDps": 3.6,
+      "mobCount": 7
+    },
+    {
+      "chapter": 7,
+      "seconds": 30,
+      "requiredPower": 55,
+      "baseDps": 3.8,
+      "mobCount": 7
+    },
+    {
+      "chapter": 8,
+      "seconds": 32,
+      "requiredPower": 64,
+      "baseDps": 4,
+      "mobCount": 8
+    },
+    {
+      "chapter": 9,
+      "seconds": 35,
+      "requiredPower": 74,
+      "baseDps": 4.2,
+      "mobCount": 8
+    }
+  ]
+}

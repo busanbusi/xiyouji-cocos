@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>八类小兵 · 视频序列帧动作预览</title>
+<style>
+:root{--bg:#0f171c;--panel:#17252c;--panel2:#1d3039;--line:#2b444f;--txt:#e8f0f2;--sub:#9fb6bf;--gold:#e8c96a;--cyan:#7ac4d0;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.6}
+header{padding:20px 28px;background:linear-gradient(90deg,#16262e,#0f171c);border-bottom:2px solid var(--gold)}
+h1{margin:0;font-size:22px;letter-spacing:1px}
+header p{margin:6px 0 0;color:var(--sub)}
+.wrap{max-width:1300px;margin:0 auto;padding:18px 28px 60px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 18px}
+.toolbar button{background:var(--panel2);border:1px solid var(--line);color:var(--sub);border-radius:6px;padding:7px 16px;cursor:pointer;font-size:13px}
+.toolbar button.primary{background:var(--gold);color:#1a1206;border-color:var(--gold);font-weight:700}
+.toolbar .hint{color:var(--sub);font-size:12px;margin-left:auto;align-self:center}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(max-width:1100px){.cards{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.cards{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.top{padding:9px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.top b{font-size:15px;color:var(--gold)}
+.gait{font-size:10.5px;padding:2px 8px;border-radius:10px;border:1px solid var(--line);color:var(--sub);background:var(--panel2)}
+.gait.crawl{color:#7ac4d0;border-color:#3a6b78;background:#173038}
+.gait.hop{color:#e0a06a;border-color:#6b4a2c;background:#2e2118}
+.stage{height:180px;position:relative;background:radial-gradient(ellipse at 50% 88%,#1d3039 0%,#0c1418 72%);display:flex;align-items:flex-end;justify-content:center}
+.stage img{height:150px;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}
+.ctrl{padding:8px 14px;display:flex;gap:8px;align-items:center}
+.ctrl button{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--sub);border-radius:5px;padding:5px 0;cursor:pointer;font-size:12px}
+.ctrl button.on{background:var(--cyan);color:#0c1418;border-color:var(--cyan);font-weight:700}
+.ctrl .fr{font-size:11px;color:var(--sub);min-width:52px;text-align:right}
+.meta{padding:0 14px 12px;font-size:11.5px;color:var(--sub)}
+.meta b{color:var(--gold)}
+footer{margin-top:24px;padding:16px 20px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--sub);font-size:12.5px}
+footer code{color:var(--cyan);font-family:monospace}
+</style></head><body>
+<header><h1>八类小兵 · 视频序列帧动作预览</h1>
+<p>9 段视频抠背景导出真帧（97 真帧 / 4s ≈ 24fps），按帧拆分行走与攻击；Cocos 侧由 MinionAvatar 按 24fps 原生播放</p></header>
+<div class="wrap">
+<div class="toolbar">
+<button class="primary" id="allWalk">全部行走</button>
+<button id="allAtk">全部攻击</button>
+<button id="allStop">全部暂停</button>
+<span class="hint">视频 ID 见各卡片 · 帧高 120px（战斗显示 62px，2 倍超采样）</span>
+</div>
+<div class="cards" id="cards"></div>
+<footer>
+真帧目录：<code>assets/resources/art/minions/anim/&lt;id&gt;/walk_XX.png · attack_XX.png</code>（黑底/白底已抠透明、脚底对齐）；清单 <code>manifest.json</code>。
+播放器：<code>assets/scripts/battle/MinionAvatar.ts</code>（<code>loadDir</code> 按需加载 + 全局缓存，帧未到位回退程序化步态）。
+妖兵行走采用白底 2861（用户指定），攻击采用黑底 7569 长枪突刺；两者已按角色高度 75px、脚底 y=103 对齐，切换不跳变。
+</footer></div>
+<script>
+const DATA={"yaobing": {"name": "妖兵", "vid": "7569", "gait": "step", "walk": ["walk_00.png", "walk_01.png", "walk_02.png", "walk_03.png", "walk_04.png", "walk_05.png", "walk_06.png", "walk_07.png", "walk_08.png", "walk_09.png", "walk_10.png", "walk_11.png", "walk_12.png", "walk_13.png", "walk_14.png", "walk_15.png", "walk_16.png", "walk_17.png"], "attack": ["attack_00.png", "attack_01.png", "attack_02.png", "attack_03.png", "attack_04.png", "attack_05.png", "attack_06.png", "attack_07.png", "attack_08.png", "attack_09.png", "attack_10.png", "attack_11.png", "attack_12.png", "attack_13.png", "attack_14.png", "attack_15.png", "attack_16.png", "attack_17.png", "attack_18.png", "attack_19.png", "attack_20.png", "attack_21.png", "attack_22.png", "attack_23.png", "attack_24.png", "attack_25.png", "attack_26.png"]}, "beast": {"name": "兽兵", "vid": "3896", "gait": "step", "walk": ["walk_00.png", "walk_01.png", "walk_02.png", "walk_03.png", "walk_04.png", "walk_05.png", "walk_06.png", "walk_07.png", "walk_08.png", "walk_09.png", "walk_10.png", "walk_11.png", "walk_12.png", "walk_13.png", "walk_14.png", "walk_15.png", "walk_16.png", "walk_17.png", "walk_18.png", "walk_19.png", "walk_20.png", "walk_21.png", "walk_22.png", "walk_23.png", "walk_24.png", "walk_25.png", "walk_26.png", "walk_27.png", "walk_28.png", "walk_29.png", "walk_30.png", "walk_31.png", "walk_32.png", "walk_33.png", "walk_34.png", "walk_35.png", "walk_36.png", "walk_37.png", "walk_38.png", "walk_39.png", "walk_40.png"], "attack": ["attack_00.png", "attack_01.png", "attack_02.png", "attack_03.png", "attack_04.png", "attack_05.png", "attack_06.png", "attack_07.png", "attack_08.png", "attack_09.png", "attack_10.png", "attack_11.png", "attack_12.png", "attack_13.png", "attack_14.png", "attack_15.png", "attack_16.png", "attack_17.png", "attack_18.png", "attack_19.png", "attack_20.png", "attack_21.png", "attack_22.png", "attack_23.png", "attack_24.png", "attack_25.png", "attack_26.png", "attack_27.png", "attack_28.png", "attack_29.png", "attack_30.png", "attack_31.png", "attack_32.png"]}, "waterspirit": {"name": "水鬼", "vid": "4171", "gait": "crawl", "walk": ["walk_00.png", "walk_01.png", "walk_02.png", "walk_03.png", "walk_04.png", "walk_05.png", "walk_06.png", "walk_07.png", "walk_08.png", "walk_09.png", "walk_10.png", "walk_11.png", "walk_12.png", "walk_13.png", "walk_14.png", "walk_15.png", "walk_16.png", "walk_17.png", "walk_18.png", "walk_19.png", "walk_20.png", "walk_21.png", "walk_22.png", "walk_23.png", "walk_24.png", "walk_25.png", "walk_26.png", "walk_27.png", "walk_28.png", "walk_29.png", "walk_30.png", "walk_31.png", "walk_32.png", "walk_33.png", "walk_34.png", "walk_35.png", "walk_36.png", "walk_37.png", "walk_38.png", "walk_39.png", "walk_40.png", "walk_41.png", "walk_42.png", "walk_43.png", "walk_44.png", "walk_45.png", "walk_46.png", "walk_47.png", "walk_48.png", "walk_49.png", "walk_50.png", "walk_51.png", "walk_52.png", "walk_53.png", "walk_54.png", "walk_55.png", "walk_56.png", "walk_57.png", "walk_58.png", "walk_59.png", "walk_60.png"], "attack": ["attack_00.png", "attack_01.png", "attack_02.png", "attack_03.png", "attack_04.png", "attack_05.png", "attack_06.png", "attack_07.png", "attack_08.png", "attack_09.png", "attack_10.png", "attack_11.png", "attack_12.png", "attack_13.png", "attack_14.png", "attack_15.png", "attack_16.png", "attack_17.png", "attack_18.png", "attack_19.png", "attack_20.png", "attack_21.png", "attack_22.png", "attack_23.png", "attack_24.png", "attack_25.png", "attack_26.png", "attack_27.png", "attack_28.png", "attack_29.png", "attack_30.png", "attack_31.png", "attack_32.png", "attack_33.png", "attack_34.png"]}, "bandit": {"name": "山贼", "vid": "4444", "gait": "step", "walk": ["walk_00.png", "walk_01.png", "walk_02.png", "walk_03.png", "walk_04.png", "walk_05.png", "walk_06.png", "walk_07.png", "walk_08.png", "walk_09.png", "walk_10.png", "walk_11.png", "walk_12.png", "walk_13.png", "walk_14.png", "walk_15.png", "walk_16.png", "walk_17.png", "walk_18.png", "walk_19.png", "walk_20.png", "walk_21.png", "walk_22.png", "walk_23.png", "walk_24.png", "walk_25.png", "walk_26.png", "walk_27.png", "walk_28.png", "walk_29.png", "walk_30.png", "walk_31.png", "walk_32.png", "walk_33.png", "walk_34.png", "walk_35.png", "walk_36.png", "walk_37.png", "walk_38.png", "walk_39.png", "walk_40.png", "walk_41.png", "walk_42.png"], "attack": ["attack_00.png", "attack_01.png", "attack_02.png", "attack_03.png", "attack_04.png", "attack_05.png", "attack_06.png", "attack_07.png", "attack_08.png", "attack_09.png", "attack_10.png", "attack_11.png", "attack_12.png", "attack_13.png", "attack_14.png", "attack_15.png", "attack_16.png", "attack_17.png", "attack_18.png", "attack_19.png", "attack_20.png", "attack_21.png", "attack_22.png", "attack_23.png", "attack_24.png", "attack_25.png", "attack_26.png", "attack_27.png", "attack_28.png", "attack_29.png", "attack_30.png", "attack_31.png", "attack_32.png", "attack_33.png"]}, "fireimp": {"name": "火精", "vid": "5472", "gait": "step", "walk": ["walk_00.png", "walk_01.png", "walk_02.png", "walk_03.png", "walk_04.png", "walk_05.png", "walk_06.png", "walk_07.png", "walk_08.png", "walk_09.png", "walk_10.png", "walk_11.png", "walk_12.png", "walk_13.png", "walk_14.png", "walk_15.png", "walk_16.png", "walk_17.png", "walk_18.png", "walk_19.png", "walk_20.png", "walk_21.png", "walk_22.png", "walk_23.png", "walk_24.png", "walk_25.png", "walk_26.png", "walk_27.png", "walk_28.png", "walk_29.png", "walk_30.png", "walk_31.png", "walk_32.png", "walk_33.png", "walk_34.png", "walk_35.png", "walk_36.png", "walk_37.png", "walk_38.png", "walk_39.png", "walk_40.png"], "attack": ["attack_00.png", "attack_01.png", "attack_02.png", "attack_03.png", "attack_04.png", "attack_05.png", "attack_06.png", "attack_07.png", "attack_08.png", "attack_09.png", "attack_10.png", "attack_11.png", "attack_12.png", "attack_13.png", "attack_14.png", "attack_15.png", "attack_16.png", "attack_17.png", "attack_18.png", "attack_19.png", "attack_20.png", "attack_21.png", "attack_22.png", "attack_23.png", "attack_24.png", "attack_25.png", "attack_26.png", "attack_27.png", "attack_28.png", "attack_29.png", "attack_30.png", "attack_31.png", "attack_32.png", "attack_33.png", "attack_34.png", "attack_35.png", "attack_36.png", "attack_37.png", "attack_38.png", "attack_39.png", "attack_40.png", "attack_41.png", "attack_42.png", "attack_43.png"]}, "ghostsoldier": {"name": "阴兵", "vid": "6054", "gait": "step", "walk": ["walk_00.png", "walk_01.png", "walk_02.png", "walk_03.png", "walk_04.png", "walk_05.png", "walk_06.png", "walk_07.png", "walk_08.png", "walk_09.png", "walk_10.png", "walk_11.png", "walk_12.png", "walk_13.png", "walk_14.png", "walk_15.png", "walk_16.png", "walk_17.png", "walk_18.png", "walk_19.png", "walk_20.png", "walk_21.png", "walk_22.png", "walk_23.png", "walk_24.png", "walk_25.png", "walk_26.png", "walk_27.png", "walk_28.png", "walk_29.png", "walk_30.png", "walk_31.png", "walk_32.png", "walk_33.png", "walk_34.png", "walk_35.png", "walk_36.png", "walk_37.png", "walk_38.png", "walk_39.png", "walk_40.png", "walk_41.png", "walk_42.png", "walk_43.png", "walk_44.png", "walk_45.png", "walk_46.png", "walk_47.png", "walk_48.png", "walk_49.png", "walk_50.png", "walk_51.png", "walk_52.png", "walk_53.png", "walk_54.png", "walk_55.png", "walk_56.png", "walk_57.png", "walk_58.png", "walk_59.png", "walk_60.png", "walk_61.png", "walk_62.png", "walk_63.png"], "attack": ["attack_00.png", "attack_01.png", "attack_02.png", "attack_03.png", "attack_04.png", "attack_05.png", "attack_06.png", "attack_07.png", "attack_08.png", "attack_09.png", "attack_10.png", "attack_11.png", "attack_12.png", "attack_13.png", "attack_14.png", "attack_15.png"]}, "corpse": {"name": "尸傀", "vid": "7728", "gait": "hop", "walk": ["walk_00.png", "walk_01.png", "walk_02.png", "walk_03.png", "walk_04.png", "walk_05.png", "walk_06.png", "walk_07.png", "walk_08.png", "walk_09.png", "walk_10.png", "walk_11.png", "walk_12.png", "walk_13.png", "walk_14.png", "walk_15.png", "walk_16.png", "walk_17.png", "walk_18.png", "walk_19.png", "walk_20.png", "walk_21.png", "walk_22.png", "walk_23.png", "walk_24.png", "walk_25.png", "walk_26.png", "walk_27.png", "walk_28.png", "walk_29.png", "walk_30.png", "walk_31.png", "walk_32.png", "walk_33.png", "walk_34.png", "walk_35.png", "walk_36.png"], "attack": ["attack_00.png", "attack_01.png", "attack_02.png", "attack_03.png", "attack_04.png", "attack_05.png", "attack_06.png", "attack_07.png", "attack_08.png", "attack_09.png", "attack_10.png", "attack_11.png", "attack_12.png", "attack_13.png", "attack_14.png", "attack_15.png", "attack_16.png", "attack_17.png", "attack_18.png", "attack_19.png", "attack_20.png", "attack_21.png", "attack_22.png", "attack_23.png", "attack_24.png", "attack_25.png", "attack_26.png", "attack_27.png", "attack_28.png", "attack_29.png", "attack_30.png", "attack_31.png", "attack_32.png", "attack_33.png", "attack_34.png", "attack_35.png", "attack_36.png"]}, "spiderling": {"name": "蛛妖", "vid": "9952", "gait": "step", "walk": ["walk_00.png", "walk_01.png", "walk_02.png", "walk_03.png", "walk_04.png", "walk_05.png", "walk_06.png", "walk_07.png", "walk_08.png", "walk_09.png", "walk_10.png", "walk_11.png", "walk_12.png", "walk_13.png", "walk_14.png", "walk_15.png", "walk_16.png", "walk_17.png", "walk_18.png", "walk_19.png", "walk_20.png", "walk_21.png", "walk_22.png", "walk_23.png", "walk_24.png", "walk_25.png", "walk_26.png", "walk_27.png", "walk_28.png", "walk_29.png", "walk_30.png", "walk_31.png", "walk_32.png", "walk_33.png", "walk_34.png", "walk_35.png", "walk_36.png", "walk_37.png", "walk_38.png", "walk_39.png", "walk_40.png", "walk_41.png", "walk_42.png", "walk_43.png", "walk_44.png", "walk_45.png", "walk_46.png", "walk_47.png", "walk_48.png", "walk_49.png", "walk_50.png", "walk_51.png", "walk_52.png", "walk_53.png", "walk_54.png", "walk_55.png"], "attack": ["attack_00.png", "attack_01.png", "attack_02.png", "attack_03.png", "attack_04.png", "attack_05.png", "attack_06.png", "attack_07.png", "attack_08.png", "attack_09.png", "attack_10.png", "attack_11.png", "attack_12.png", "attack_13.png", "attack_14.png", "attack_15.png", "attack_16.png", "attack_17.png", "attack_18.png", "attack_19.png", "attack_20.png", "attack_21.png", "attack_22.png", "attack_23.png", "attack_24.png", "attack_25.png", "attack_26.png", "attack_27.png", "attack_28.png", "attack_29.png"]}};
+const FPS=24;
+const cards=document.getElementById('cards');
+const actors=[];
+Object.keys(DATA).forEach(id=>{
+  const d=DATA[id];
+  const card=document.createElement('div'); card.className='card';
+  const glabel={step:'踏步',crawl:'双手爬行',hop:'僵尸跳'}[d.gait]||d.gait;
+  card.innerHTML=
+    '<div class="top"><b>'+d.name+'</b><span class="gait '+d.gait+'">'+glabel+'</span></div>'+
+    '<div class="stage"><img alt="'+d.name+'"></div>'+
+    '<div class="ctrl"><button class="walk on">行走</button><button class="atk">攻击</button><span class="fr"></span></div>'+
+    '<div class="meta">视频 <b>'+d.vid+'</b> · 行走 <b>'+d.walk.length+'</b> 帧 / '+(d.walk.length/FPS).toFixed(2)+'s · 攻击 <b>'+d.attack.length+'</b> 帧 / '+(d.attack.length/FPS).toFixed(2)+'s</div>';
+  cards.appendChild(card);
+  const img=card.querySelector('img'), fr=card.querySelector('.fr');
+  const walkBtn=card.querySelector('.walk');
+  const ac={id,d,img,fr,mode:'walk',cursor:0,playing:true,atkLeft:0};
+  actors.push(ac);
+  walkBtn.addEventListener('click',()=>{ac.mode='walk';ac.cursor=0;ac.playing=true;ac.atkLeft=0;walkBtn.classList.add('on');});
+  card.querySelector('.atk').addEventListener('click',()=>{ac.mode='attack';ac.cursor=0;ac.atkLeft=d.attack.length/FPS;ac.playing=true;walkBtn.classList.remove('on');});
+  const base='assets/resources/art/minions/anim/'+id+'/';
+  d.walk.concat(d.attack).forEach(n=>{const im=new Image();im.src=base+n;});
+  ac.base=base;
+});
+function frame(now){
+  const dt=Math.min(0.05,(now-(frame.last||now))/1000); frame.last=now;
+  actors.forEach(ac=>{
+    if(ac.atkLeft>0){ac.atkLeft-=dt;if(ac.atkLeft<=0){ac.mode='walk';ac.cursor=0;}}
+    if(!ac.playing)return;
+    const arr=ac.mode==='attack'?ac.d.attack:ac.d.walk;
+    if(!arr.length)return;
+    ac.cursor=(ac.cursor+dt*FPS)%arr.length;
+    const idx=Math.floor(ac.cursor)%arr.length;
+    const src=ac.base+arr[idx];
+    if(ac.img.getAttribute('src')!==src)ac.img.setAttribute('src',src);
+    ac.fr.textContent=(idx+1)+'/'+arr.length;
+  });
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+document.getElementById('allWalk').onclick=()=>actors.forEach(ac=>{ac.mode='walk';ac.cursor=0;ac.playing=true;ac.atkLeft=0;});
+document.getElementById('allAtk').onclick=()=>actors.forEach(ac=>{ac.mode='attack';ac.cursor=0;ac.atkLeft=ac.d.attack.length/FPS;ac.playing=true;});
+document.getElementById('allStop').onclick=()=>actors.forEach(ac=>{ac.playing=false;});
+</script></body></html>

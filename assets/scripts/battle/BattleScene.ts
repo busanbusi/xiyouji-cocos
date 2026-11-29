@@ -131,6 +131,8 @@ export class BattleScene extends Component {
   private levelPainFailed = false;
   /** 取景：镜头倍率（箱体关卡 = 一间房铺满屏宽；老地图 = BattleLayout.cameraZoom） */
   private camZoom: number = BattleLayout.cameraZoom;
+  /** 取景被「纵向红线」顶住了没有（日志用：告诉人为什么改 levelViewRooms 没反应） */
+  private camZoomByHeight = false;
   /** 取景：主角相对视口中心的偏移，正值把主角压到屏幕上方 */
   private camOffsetY = 0;
   /** 取景：横向吸附到主角所在房间中心（一间房 = 一屏时必须开） */
@@ -391,12 +393,26 @@ export class BattleScene extends Component {
     const vh = level ? BattleLayout.canvasH : BattleLayout.viewH;
     const vpY = level ? 0 : BattleLayout.mapCenterY;
     if (level) {
-      // v38g：不再「一间房 = 一屏」硬切镜头。保留箱体关卡的放大感，但一次看到
-      // 约 1.6 间房宽，镜头连续跟随玩家，避免过门时整屏瞬移。
+      // v38g：不再「一间房 = 一屏」硬切镜头。保留箱体关卡的放大感，镜头连续跟随玩家。
+      //
+      // v48c 取景改由两个约束取小值（用户反馈「摄像机视角太大」）：
+      //  ① 横向：一屏想看多少间房 —— BattleLayout.levelViewRooms（旧值 1.6，现在 1.15）；
+      //  ② 纵向红线：站在最底层时，屋顶也必须还在画面里。
+      //     主角被压在屏幕 70% 处（camOffsetY），镜头中心 = 脚下 y + camOffsetY/zoom，
+      //     要让「中心 + 半屏」够到屋顶，就得 zoom ≤ (camOffsetY + canvasH/2) / (屋顶y − 最底层y)。
+      //     ch1 算出来是 1.71 —— 也就是说按 1.15 间房的取景会被这条红线顶回 1.71，
+      //     这正是「再近就会把屋顶裁掉」的临界点，不用手调。
       const footprint = level.box.roomWidth + level.box.depth;
-      this.camZoom = Math.min(2.1, BattleLayout.viewW / (footprint * 1.6));
-      // 主角压到「上 7 : 下 3」——下方留出平台和背景，像参考图那样
-      this.camOffsetY = (LEVEL_PLAYER_SCREEN_Y - 0.5) * vh;
+      this.camOffsetY = (LEVEL_PLAYER_SCREEN_Y - 0.5) * vh;   // 先算，纵向红线要用
+      const byRooms = BattleLayout.viewW / (footprint * BattleLayout.levelViewRooms);
+      const fl = t.floorLines;
+      const roofY = fl && fl.length ? Math.max(...fl) : t.worldH / 2;
+      const lowY = fl && fl.length ? Math.min(...fl) : -t.worldH / 2;
+      const byHeight = roofY > lowY
+        ? (this.camOffsetY + BattleLayout.canvasH / 2) / (roofY - lowY)
+        : BattleLayout.levelMaxZoom;
+      this.camZoom = Math.min(BattleLayout.levelMaxZoom, byRooms, byHeight);
+      this.camZoomByHeight = byHeight < byRooms && byHeight < BattleLayout.levelMaxZoom;
       this.camSnap = false;
       // 角色按原尺寸会占满半间屋，缩到与层高相称（旧地图不动）
       this.avatarScale = LEVEL_AVATAR_SCALE;
@@ -485,7 +501,7 @@ export class BattleScene extends Component {
         //   v35 = 有底图时前墙不再画程序化褐墙，改用同一张底图按前墙多边形裁切遮挡人物。
         // 跟逻辑无关，重启预览（或清 H5 缓存）即可。
         const wallLayers = Array.from(new Set(wallFronts.map(f => f.layer))).sort().join('/');
-        console.log(`[Battle] 箱体关卡「${level.name}」程序化后墙 ${backCmdCount} 条指令 · ${wallFronts.length} 面前墙(层 ${wallLayers}) · 世界 ${Math.round(t.worldW)}×${Math.round(t.worldH)} · 镜头 ${this.camZoom.toFixed(2)}× · 墙/门 v35-ART`);
+        console.log(`[Battle] 箱体关卡「${level.name}」程序化后墙 ${backCmdCount} 条指令 · ${wallFronts.length} 面前墙(层 ${wallLayers}) · 世界 ${Math.round(t.worldW)}×${Math.round(t.worldH)} · 镜头 ${this.camZoom.toFixed(2)}× (${Math.round(BattleLayout.viewW / this.camZoom)}×${Math.round(BattleLayout.canvasH / this.camZoom)} 世界像素${this.camZoomByHeight ? ' · 受「屋顶不得出画」限制' : ''}) · 墙/门 v35-ART`);
       } catch (e) {
         console.error('[BattleScene] 箱体关卡绘制失败，退回逐间拼接：', e);
         this.levelMode = false;

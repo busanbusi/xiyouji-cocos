@@ -36,7 +36,8 @@ export class MoveController {
         return;
       }
     }
-    if (isBattleFrozen(s) || s.phase !== 'explore') {
+    // v52b：撤离坚守阶段（extracting）也要能走位躲怪，只是不能搜索 / 换层
+    if (isBattleFrozen(s) || (s.phase !== 'explore' && s.phase !== 'extracting')) {
       this.clearAxis();
       return;
     }
@@ -59,7 +60,8 @@ export class MoveController {
 
   tick(dt: number): void {
     const s = this.state;
-    if (isBattleFrozen(s) || s.phase !== 'explore' || s.searching) return;
+    // v52b：撤离坚守时允许行走躲怪；爬梯仍只允许 explore（撤离点在屋顶，没必要中途换层）
+    if (isBattleFrozen(s) || (s.phase !== 'explore' && s.phase !== 'extracting') || s.searching) return;
     const t = this.trial.terrain;
     const ax = s.moveAxis;
 
@@ -71,6 +73,10 @@ export class MoveController {
     if (s.climbDir !== 0 && Math.abs(ax.x) < 0.05 && Math.abs(ax.y) < 0.05) {
       this.pauseClimb();
       return;
+    }
+    // v52b：撤离坚守时只走地面，禁止重新发起换层（否则会爬离撤离区）
+    if (s.phase === 'extracting' && s.climbDir === 0 && Math.abs(ax.y) > BattleLayout.joystickClimb) {
+      ax.y = 0;
     }
     // 爬梯中横向猛推 → 取消换层，角色立刻回到当前层地板线
     if (s.climbDir !== 0 && Math.abs(ax.x) > 0.6 && Math.abs(ax.y) < 0.2) {
@@ -205,9 +211,23 @@ export class MoveController {
      */
     const destY = playerYOf(t, dest);
     // 上行到 xTop（上层落点）、下行到 xBottom（下层梯脚）；旧档没有这两字段就退回中点
-    const destX = dest < Math.min(ladder.from, ladder.to)
-      ? (ladder.xTop ?? ladder.x)
-      : (ladder.xBottom ?? ladder.x);
+    const up = dest < s.layer;             // 地形层号小 = 更高层
+    const destX = up ? (ladder.xTop ?? ladder.x) : (ladder.xBottom ?? ladder.x);
+    const footX = up ? (ladder.xBottom ?? ladder.x) : (ladder.xTop ?? ladder.x);
+
+    /**
+     * v52b：先走到**本层梯脚**再沿斜梯爬。
+     * 上一版从当前位置直接斜向落点，玩家站在墙根时连线就变成「反斜线」；
+     * 现在只要还站在地板线上，就先水平走到 footX，脚一离开地板才按斜线推进。
+     * 中途松手停在斜面上时 y 已离开地板，恢复后直接接着爬，不会退回梯脚。
+     */
+    const onFloor = Math.abs(s.player.y - playerYOf(t, s.layer)) < 8;
+    if (onFloor && Math.abs(footX - s.player.x) > 6) {
+      const d = footX - s.player.x;
+      s.player.x += Math.sign(d) * Math.min(Math.abs(d), BattleLayout.playerSpeed * 1.4 * dt);
+      return;
+    }
+
     const dx = destX - s.player.x;
     const dy = destY - s.player.y;
     const dist = Math.hypot(dx, dy);

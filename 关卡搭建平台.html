@@ -314,6 +314,16 @@
           <div class="row"><label>默认梯宽</label><input id="gStairW" type="range" min="22" max="64" step="1" value="30"><span class="v" id="gStairWv">30</span></div>
           <div class="row"><label>默认级数</label><input id="gStairN" type="range" min="4" max="16" step="1" value="8"><span class="v" id="gStairNv">8</span></div>
           <div class="row"><label></label><button id="btnAddStair" class="primary" style="flex:1">＋ 加一段楼梯</button></div>
+          <div class="row" style="align-items:center">
+            <label style="flex:1;font-size:12px;color:#5b6672;display:flex;align-items:center;gap:6px">
+              <input id="chkClimb" data-keep type="checkbox" style="width:auto;flex:none">
+              显示<b>爬梯路线端点</b>（黄=梯脚 / 青=落点；游戏里人物先走到梯脚再沿这条线斜着上）
+            </label>
+          </div>
+          <div class="hint" style="margin:0 0 8px">
+            端点位置由梯段的 <b>ux0 / zBase（梯脚）</b> 与 <b>ux0+du·run / zTop（落点）</b> 算出，和运行时同一口径。
+            如果画出来的线没贴住底图楼梯，用该段的<b>横向微调 px</b>把整段推过去；线本身不可拖，避免调完平台和游戏又对不上。
+          </div>
           <div id="stairList"></div>
         </div>
 
@@ -3515,6 +3525,30 @@ function renderSVG(scene, opts){
     }
   }
 
+  /* ⑭ v52b 爬梯路线端点：黄色圆=梯脚（人物先走到这里），青色圆=上层落点，
+     中间虚线=人物实际斜着爬的轨迹。与 LevelTerrain 的 xBottom/xTop 同一口径：
+     梯脚 = ux0 + zBase·d 投影；落点 = ux0+du·run + zTop·d 投影。 */
+  if (opts.showClimb === true && SG.length){
+    let cg = '<g class="climblayer" style="pointer-events:none">';
+    for (const sg of SG){
+      const foot = sg.P3(0, sg.wid, 0);           // 梯脚：下端、前沿
+      const land = sg.P3(sg.run, 0, sg.bh);       // 落点：上端、后沿
+      const fx = foot[0], fy = foot[1];
+      const lx = land[0], ly = land[1];
+      cg += '<line x1="' + R(fx) + '" y1="' + R(fy) + '" x2="' + R(lx) + '" y2="' + R(ly) +
+            '" stroke="#ffd54a" stroke-width="2" stroke-dasharray="8 5" opacity="0.95"/>';
+      [[fx,fy,'#ffd54a','梯脚'],[lx,ly,'#48d6d0','落点']].forEach(p => {
+        cg += '<circle cx="' + R(p[0]) + '" cy="' + R(p[1]) + '" r="8" fill="rgba(0,0,0,0.55)"/>';
+        cg += '<circle cx="' + R(p[0]) + '" cy="' + R(p[1]) + '" r="5.5" fill="#fff" stroke="' + p[2] +
+              '" stroke-width="2.4"/>';
+        cg += '<text x="' + R(p[0]+10) + '" y="' + R(p[1]-8) + '" font-size="11" fill="' + p[2] +
+              '" stroke="rgba(0,0,0,0.8)" stroke-width="2.8" paint-order="stroke">' + p[3] + '</text>';
+      });
+    }
+    cg += '</g>';
+    s = s.replace(/<\/svg>\s*$/, cg + '</svg>');
+  }
+
   return { svg: s, w: totalW, h: totalH };
 }
 
@@ -4552,7 +4586,8 @@ function renderCanvas(){
      哪个是门角、哪个是遮罩手柄。关掉「▦ 遮挡」点位自动回来，偏好没被改。 */
   const out = renderSVG(scene, { showEntities: true,
                                  showMarks: store.ui.showMarks === true && !fgOn(),
-                                 showFx: true, showFg: fgOn(), showWalk: walkOn() });
+                                 showFx: true, showFg: fgOn(), showWalk: walkOn(),
+                                 showClimb: $('#chkClimb') ? $('#chkClimb').checked : false });
   curSize = { w: out.w, h: out.h };
   const z = (+el.zoom.value || 100) / 100;
   el.stage.innerHTML = out.svg;
@@ -5423,6 +5458,15 @@ function bindDoorUI(){
     chkM.addEventListener('change', () => setMarksVisible(chkM.checked));
   }
   syncMarkBtn();
+  const chkClimb = $('#chkClimb');
+  if (chkClimb){
+    chkClimb.checked = store.ui.showClimb === true;
+    chkClimb.addEventListener('change', () => {
+      store.ui.showClimb = chkClimb.checked;
+      baseUISave();          // 只存 UI 偏好，不把关卡标脏
+      renderCanvas();
+    });
+  }
   const chk = $('#chkLeaf');
   if (chk){
     chk.checked = (store.ui.leaf !== false);

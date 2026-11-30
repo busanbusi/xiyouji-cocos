@@ -34,6 +34,7 @@ import { EnvironmentBackdrop } from './EnvironmentBackdrop';
 import { EnvPreset, envForTrial } from './EnvPreset';
 import { ObjectiveGuide } from './ObjectiveGuide';
 import { SceneAtmosphere } from './SceneAtmosphere';
+import { NarrativeLayer } from './NarrativeLayer';
 import { GroundPickups } from './GroundPickups';
 import { SkillProgress, EquipRoll, SkillCardDef } from '../core/SkillProgress';
 import { ExtractSiege } from './ExtractSiege';
@@ -178,6 +179,8 @@ export class BattleScene extends Component {
   private guide: ObjectiveGuide | null = null;
   /** v52 场景氛围：灯光呼吸 / 雾带漂移 / 横向风粒子 */
   private atmo: SceneAtmosphere | null = null;
+  /** v55 叙事层：房间 NPC / 台词气泡 / 情节横幅 / 文牒结语（不参与玩法判定） */
+  private narrative: NarrativeLayer | null = null;
   private fog!: FogOfWar;
   private earlyArmedAt = 0;
 
@@ -382,6 +385,8 @@ export class BattleScene extends Component {
     this.guide = null;
     this.atmo?.destroy();        // 氛围层
     this.atmo = null;
+    this.narrative?.destroy();   // 叙事层
+    this.narrative = null;
     EventBus.setFrozen(false);   // 离场复位，避免大厅 Toast 被上一局的时停卡住
   }
 
@@ -764,6 +769,9 @@ export class BattleScene extends Component {
     this.atmo = new SceneAtmosphere(world, t,
       (this.envPreset && this.envPreset.light) || '#F2B45C',
       (this.envPreset && this.envPreset.skyBottom) || '#3A4E52');
+
+    // v55 叙事层：只讲故事，不改判定。NPC 挂在主角之前，不进任何玩法数组。
+    this.narrative = new NarrativeLayer(world, vp, t, this.trial.id, vh);
   }
 
   /**
@@ -1111,6 +1119,7 @@ export class BattleScene extends Component {
       this.env.tick(step, this.camera.center.x, this.camera.center.y, this.envPreset);
     }
     this.atmo?.tick(step);
+    this.narrative?.tick(step, s);
     // v52：目标指引与镜头同一帧，保证「屏内/屏外」判定用的是刚更新过的视口
     if (this.guide) {
       this.guide.tick(step, s, {
@@ -1394,6 +1403,7 @@ export class BattleScene extends Component {
     if (s.phase === 'settle') return;
     s.phase = 'settle';
     s.paused = true;
+    if (success) this.narrative?.showOutro();   // v55：通关结语 + 文牒盖印（只展示）
     this.siege?.end();
     const ok = success && s.actionDone
       && this.trial.required.every(r => s.objectives.includes(r));

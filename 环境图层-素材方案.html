@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>《梗王》环境图层 · 素材方案</title>
+<style>
+:root{--ink:#1f2a2e;--muted:#69787d;--line:#dde5e4;--bg:#f5f7f6;--card:#fff;--accent:#b86b35;--teal:#2c7a72}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.65 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:32px 24px 80px}
+h1{font-size:26px;margin:0 0 6px}h2{font-size:19px;margin:38px 0 14px;padding-left:11px;border-left:4px solid var(--accent)}
+h3{font-size:15px;margin:22px 0 8px}p{margin:8px 0;color:#37474a}
+.lead{color:var(--muted);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:14px 0;box-shadow:0 1px 3px #00000008}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:13px}
+th{background:#eef3f1;text-align:left;padding:9px 11px;color:#415154;font-weight:600;white-space:nowrap}
+td{padding:8px 11px;border-top:1px solid var(--line);vertical-align:middle}
+tr:hover td{background:#fafcfb}.num{text-align:right;font-variant-numeric:tabular-nums}
+.sub{color:var(--muted);font-size:12px}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.sw{display:inline-block;width:34px;height:12px;border-radius:3px;margin-right:7px;vertical-align:middle;border:1px solid #0002}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}
+.tag{display:inline-block;background:#eaf4f1;color:var(--teal);border-radius:20px;padding:2px 10px;font-size:12px;margin:2px 4px 2px 0}
+.tag.warn{background:#fdf0e5;color:#a65d25}
+.stack{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.layer{padding:9px 13px;border-radius:7px;color:#fff;font-size:13px;display:flex;justify-content:space-between}
+.l1{background:#3d5a6c}.l2{background:#5f7b5a}.l3{background:#8a6b43}.l4{background:#7c4b52}.l5{background:#312f3b}
+input[type=search]{padding:9px 12px;border:1px solid var(--line);border-radius:7px;width:280px;font-size:13px}
+.cnt{color:var(--muted);font-size:12px;margin:6px 0}
+</style></head><body><div class="wrap">
+<h1>《梗王》环境图层 · 素材方案</h1>
+<p class="lead">整栋楼背后新增一层环境：天幕 / 远景 / 中景 / 呼吸光 / 氛围粒子。生成于 2026-11-30，依据 story.json 81 关剧情与 trialSpec 章节主题。</p>
+
+<h2>一、结论先说</h2>
+<div class="card">
+<p><b>用分层 PNG，不要用视频。</b>81 关不需要 81 套图，按剧情归成 <b>11 个环境预设</b>，约 33 张透明分层图（天空 11 + 远景 11 + 中景 11）即可覆盖全部关卡；每张图再靠视差、呼吸光、粒子做出动态感。视频只在「过场剧情」用，不进战斗背景。</p>
+<p>代码原型已经落地，<b>现在没有美术图也能看到效果</b>：程序化渐变 + 剪影 + 呼吸光 + 22 个漂浮粒子，出图后填路径即可换成真图，动画逻辑完全不用改。</p>
+<p class="sub">另外发现一处硬阻塞：第 1 难用的是<b>不透明底图</b>（artBase），背后插什么都看不见。已经为这类关卡做了「氛围洗色」模式——光晕和粒子叠在底图上方、门与角色下方；要想看到真正的天空，需要把底图重导出为「楼体外轮廓外透明」。</p>
+</div>
+
+<h2>二、图层栈：环境插在哪</h2>
+<div class="card">
+<div class="stack">
+<div class="layer l1"><span>HUD / 暗角 / 压边（屏幕固定）</span><span>最上</span></div>
+<div class="layer l2"><span>前景柱 artFg · 前墙遮挡 · 特效 FxLayer · 主角 · 迷雾 · 敌人 · 搜索点 · 门</span><span>World 后段</span></div>
+<div class="layer l3"><span>楼体：artBase 底图 / 程序化后墙</span><span>World 中段</span></div>
+<div class="layer l5"><span><b>← 新增：环境层 sky / far / mid / glow / atmos</b></span><span>World index 1</span></div>
+<div class="layer l4"><span>Parallax 纯色兜底（相机可达范围 cameraW × cameraH）</span><span>World index 0</span></div>
+</div>
+<p class="sub" style="margin-top:12px">有 artBase 的关卡自动切到「氛围洗色」：环境层插到底图之后一位，只保留 glow + atmos。<br>
+全屏背景必须按 <span class="mono">cameraW × cameraH</span> 出图，不能按 worldW × worldH——镜头上下可达范围比楼体高 840px，否则越界会露黑边。</p>
+</div>
+
+<h2>三、图片 vs 视频</h2>
+<table><thead><tr><th>维度</th><th>分层 PNG（推荐）</th><th>视频</th></tr></thead><tbody>
+<tr><td>体积 / 内存</td><td>11×3 张，单张几百 KB，共用缓存</td><td>81 段视频，几十 MB 起，解码占内存</td></tr>
+<tr><td>透明合成</td><td>天然支持三层各自视差</td><td>视频是整块画面，无法拆层</td></tr>
+<tr><td>跟随镜头</td><td>节点级视差，与相机同步</td><td>只能整屏贴，缩放会糊</td></tr>
+<tr><td>响应玩法</td><td>可按房间探明度、Boss 出场改光照</td><td>固定时间轴，改不了</td></tr>
+<tr><td>动态感</td><td>视差 + 呼吸光 + 粒子，代码可控</td><td>有真实流动，但不可交互</td></tr>
+<tr><td>适用</td><td><b>81 关战斗背景</b></td><td>开场 / 过场 / 结局演出</td></tr>
+</tbody></table>
+
+<h2>四、图片怎么「动」起来（已实现，无需 shader）</h2>
+<div class="grid">
+<div class="card"><h3>① 三层视差</h3><p>sky / far / mid 分别按镜头位移的 35% / 60% / 85% 反向补偿，镜头一动，远山慢、中景快，纵深立刻出来。<span class="mono sub">EnvironmentBackdrop.tick()</span></p></div>
+<div class="card"><h3>② 呼吸光</h3><p>8 层同心圆叠出软光晕，<span class="mono">UIOpacity</span> 用正弦在 90~210 之间明灭，配合 4% 缩放，像云影掠过 / 灯火摇曳。</p></div>
+<div class="card"><h3>③ 氛围粒子</h3><p>22 个发光点按预设撒开，雪 / 雨向下、火星 / 萤火飘忽、花瓣横向、水泡上浮，循环回卷，各自相位不同。</p></div>
+<div class="card"><h3>④ 色调随剧情变</h3><p>同一套剪影图，只换 preset 的 skyTop/skyBottom/far/mid/light 五个色值，就能从「金山寺夜」变「火焰黄风」。</p></div>
+<div class="card"><h3>⑤ 需要时再上序列帧</h3><p>项目已有 <span class="mono">LobbyBackdrop</span>（24 帧 6fps 循环）可直接参考；只有云海翻涌这类复杂运动才值得做帧动画。</p></div>
+<div class="card"><h3>⑥ 想更真？加一层噪声</h3><p>目前没有自定义 effect。要水面波光 / 沙尘扭曲，下一步可加一个极简 effect 做 UV 位移，其他动态仍走节点级动画。</p></div>
+</div>
+
+<h2>五、11 个环境预设 · 出图规格</h2>
+<p class="sub">sky 建议 750×1334（训练时按 2× 出 1500×2668）；far 750×700 透明 PNG；mid 750×500 透明 PNG。运行时统一按 cameraW×cameraH 拉伸。</p>
+<table><thead><tr><th>预设 / 关卡数</th><th>天幕配色</th><th>剪影形状</th><th>氛围</th><th>光色</th><th>视差</th><th>关数</th><th>代表关</th></tr></thead><tbody><tr data-p="temple_night">
+    <td><b>金山寺 · 贬谪夜</b><div class="mono sub">temple_night</div></td>
+    <td><span class="sw" style="background:linear-gradient(#0B1626,#243A4A)"></span><span class="mono sub">#0B1626 → #243A4A</span></td>
+    <td>殿宇飞檐</td>
+    <td>磷火/萤火</td>
+    <td><span class="sw" style="background:#E8C96A"></span><span class="mono sub">#E8C96A</span></td>
+    <td class="num">0.72</td>
+    <td class="num">2</td>
+    <td class="mono sub">1、16</td>
+  </tr><tr data-p="reed_water">
+    <td><b>江流苇荡 · 月夜</b><div class="mono sub">reed_water</div></td>
+    <td><span class="sw" style="background:linear-gradient(#12303C,#4B6F70)"></span><span class="mono sub">#12303C → #4B6F70</span></td>
+    <td>芦苇水线</td>
+    <td>水泡</td>
+    <td><span class="sw" style="background:#BFE3D8"></span><span class="mono sub">#BFE3D8</span></td>
+    <td class="num">0.78</td>
+    <td class="num">7</td>
+    <td class="mono sub">2、3…</td>
+  </tr><tr data-p="town_night">
+    <td><b>府衙市井 · 灯影</b><div class="mono sub">town_night</div></td>
+    <td><span class="sw" style="background:linear-gradient(#2A1C22,#6B4436)"></span><span class="mono sub">#2A1C22 → #6B4436</span></td>
+    <td>屋脊街巷</td>
+    <td>浮尘</td>
+    <td><span class="sw" style="background:#F2B45C"></span><span class="mono sub">#F2B45C</span></td>
+    <td class="num">0.7</td>
+    <td class="num">15</td>
+    <td class="mono sub">4、5…</td>
+  </tr><tr data-p="forest_mountain">
+    <td><b>山林险岭 · 苍雾</b><div class="mono sub">forest_mountain</div></td>
+    <td><span class="sw" style="background:linear-gradient(#1B3330,#55705C)"></span><span class="mono sub">#1B3330 → #55705C</span></td>
+    <td>层叠山脊</td>
+    <td>花瓣/云屑</td>
+    <td><span class="sw" style="background:#D8E7B0"></span><span class="mono sub">#D8E7B0</span></td>
+    <td class="num">0.82</td>
+    <td class="num">9</td>
+    <td class="mono sub">7、8…</td>
+  </tr><tr data-p="cave_dark">
+    <td><b>妖洞魔窟 · 幽磷</b><div class="mono sub">cave_dark</div></td>
+    <td><span class="sw" style="background:linear-gradient(#0D1418,#1E2C2A)"></span><span class="mono sub">#0D1418 → #1E2C2A</span></td>
+    <td>钟乳倒悬</td>
+    <td>磷火/萤火</td>
+    <td><span class="sw" style="background:#6FE0B0"></span><span class="mono sub">#6FE0B0</span></td>
+    <td class="num">0.65</td>
+    <td class="num">16</td>
+    <td class="mono sub">6、11…</td>
+  </tr><tr data-p="fire_wind">
+    <td><b>火焰黄风 · 赤砂</b><div class="mono sub">fire_wind</div></td>
+    <td><span class="sw" style="background:linear-gradient(#3A1A16,#B55B2E)"></span><span class="mono sub">#3A1A16 → #B55B2E</span></td>
+    <td>火山焰口</td>
+    <td>火星</td>
+    <td><span class="sw" style="background:#FFB15C"></span><span class="mono sub">#FFB15C</span></td>
+    <td class="num">0.74</td>
+    <td class="num">7</td>
+    <td class="mono sub">10、13…</td>
+  </tr><tr data-p="palace_celestial">
+    <td><b>天庭灵山 · 祥云</b><div class="mono sub">palace_celestial</div></td>
+    <td><span class="sw" style="background:linear-gradient(#2B2352,#A98CC4)"></span><span class="mono sub">#2B2352 → #A98CC4</span></td>
+    <td>祥云</td>
+    <td>花瓣/云屑</td>
+    <td><span class="sw" style="background:#FFE2A0"></span><span class="mono sub">#FFE2A0</span></td>
+    <td class="num">0.85</td>
+    <td class="num">5</td>
+    <td class="mono sub">33、41…</td>
+  </tr><tr data-p="ice_snow">
+    <td><b>玄英冰寒 · 雪岭</b><div class="mono sub">ice_snow</div></td>
+    <td><span class="sw" style="background:linear-gradient(#1B2F42,#8DA9B8)"></span><span class="mono sub">#1B2F42 → #8DA9B8</span></td>
+    <td>雪峰</td>
+    <td>落雪</td>
+    <td><span class="sw" style="background:#EAF6FF"></span><span class="mono sub">#EAF6FF</span></td>
+    <td class="num">0.8</td>
+    <td class="num">2</td>
+    <td class="mono sub">76、77</td>
+  </tr><tr data-p="dragon_grotto">
+    <td><b>龙窟水府 · 幽蓝</b><div class="mono sub">dragon_grotto</div></td>
+    <td><span class="sw" style="background:linear-gradient(#08202E,#1B5866)"></span><span class="mono sub">#08202E → #1B5866</span></td>
+    <td>芦苇水线</td>
+    <td>水泡</td>
+    <td><span class="sw" style="background:#8FE6E0"></span><span class="mono sub">#8FE6E0</span></td>
+    <td class="num">0.76</td>
+    <td class="num">4</td>
+    <td class="mono sub">9、32…</td>
+  </tr><tr data-p="illusion">
+    <td><b>四圣幻境 · 莲影</b><div class="mono sub">illusion</div></td>
+    <td><span class="sw" style="background:linear-gradient(#33203A,#B07B9E)"></span><span class="mono sub">#33203A → #B07B9E</span></td>
+    <td>祥云</td>
+    <td>花瓣/云屑</td>
+    <td><span class="sw" style="background:#FFD3E8"></span><span class="mono sub">#FFD3E8</span></td>
+    <td class="num">0.86</td>
+    <td class="num">9</td>
+    <td class="mono sub">17、18…</td>
+  </tr><tr data-p="wander_road">
+    <td><b>荒野长路 · 暮尘</b><div class="mono sub">wander_road</div></td>
+    <td><span class="sw" style="background:linear-gradient(#2C241C,#9A7A50)"></span><span class="mono sub">#2C241C → #9A7A50</span></td>
+    <td>沙丘</td>
+    <td>浮尘</td>
+    <td><span class="sw" style="background:#F5D28A"></span><span class="mono sub">#F5D28A</span></td>
+    <td class="num">0.75</td>
+    <td class="num">5</td>
+    <td class="mono sub">12、40…</td>
+  </tr></tbody></table>
+
+<h2>六、81 关逐关映射</h2>
+<p class="sub">按「关号覆写 + 标题/敌人关键词」自动映射；同一剧情段落共用预设，个别场景不同可在 EnvPreset.OVERRIDE 里钉死。</p>
+<input type="search" id="q" placeholder="筛选：关号 / 标题 / 预设 / 氛围">
+<div class="cnt" id="cnt"></div>
+<table><thead><tr><th>#</th><th>难名</th><th>剧情场景</th><th>环境预设</th><th>id</th><th>氛围</th></tr></thead><tbody id="tb"><tr data-p="temple_night"><td class="num">01</td>
+    <td>金蝉遭贬</td><td class="sub">金山寺 · 贬谪夜</td>
+    <td><span class="dot" style="background:#243A4A"></span>金山寺 · 贬谪夜</td>
+    <td class="mono sub">temple_night</td><td>磷火/萤火</td></tr><tr data-p="reed_water"><td class="num">02</td>
+    <td>出胎几杀</td><td class="sub">江流 · 苇荡</td>
+    <td><span class="dot" style="background:#4B6F70"></span>江流苇荡 · 月夜</td>
+    <td class="mono sub">reed_water</td><td>水泡</td></tr><tr data-p="reed_water"><td class="num">03</td>
+    <td>满月抛江</td><td class="sub">金山寺 · 江崖夜</td>
+    <td><span class="dot" style="background:#4B6F70"></span>江流苇荡 · 月夜</td>
+    <td class="mono sub">reed_water</td><td>水泡</td></tr><tr data-p="town_night"><td class="num">04</td>
+    <td>寻亲报冤</td><td class="sub">江州府 · 刘洪宅</td>
+    <td><span class="dot" style="background:#6B4436"></span>府衙市井 · 灯影</td>
+    <td class="mono sub">town_night</td><td>浮尘</td></tr><tr data-p="town_night"><td class="num">05</td>
+    <td>出城逢虎</td><td class="sub">双叉岭 · 虎穴</td>
+    <td><span class="dot" style="background:#6B4436"></span>府衙市井 · 灯影</td>
+    <td class="mono sub">town_night</td><td>浮尘</td></tr><tr data-p="cave_dark"><td class="num">06</td>
+    <td>落坑折从</td><td class="sub">双叉岭 · 陷坑</td>
+    <td><span class="dot" style="background:#1E2C2A"></span>妖洞魔窟 · 幽磷</td>
+    <td class="mono sub">cave_dark</td><td>磷火/萤火</td></tr><tr data-p="forest_mountain"><td class="num">07</td>
+    <td>双叉岭上</td><td class="sub">双叉岭 · 妖宴</td>
+    <td><span class="dot" style="background:#55705C"></span>山林险岭 · 苍雾</td>
+    <td class="mono sub">forest_mountain</td><td>花瓣/云屑</td></tr><tr data-p="forest_mountain"><td class="num">08</td>
+    <td>两界山头</td><td class="sub">五行山 · 揭符处</td>
+    <td><span class="dot" style="background:#55705C"></span>山林险岭 · 苍雾</td>
+    <td class="mono sub">forest_mountain</td><td>花瓣/云屑</td></tr><tr data-p="dragon_grotto"><td class="num">09</td>
+    <td>陡涧换马</td><td class="sub">鹰愁涧 · 龙窟</td>
+    <td><span class="dot" style="background:#1B5866"></span>龙窟水府 · 幽蓝</td>
+    <td class="mono sub">dragon_grotto</td><td>水泡</td></tr><tr data-p="fire_wind"><td class="num">10</td>
+    <td>夜被火烧</td><td class="sub">收徒五行 · 第 1 程</td>
+    <td><span class="dot" style="background:#B55B2E"></span>火焰黄风 · 赤砂</td>
+    <td class="mono sub">fire_wind</td><td>火星</td></tr><tr data-p="cave_dark"><td class="num">11</td>
+    <td>失却袈裟</td><td class="sub">收徒五行 · 第 2 程</td>
+    <td><span class="dot" style="background:#1E2C2A"></span>妖洞魔窟 · 幽磷</td>
+    <td class="mono sub">cave_dark</td><td>磷火/萤火</td></tr><tr data-p="wander_road"><td class="num">12</td>
+    <td>收降八戒</td><td class="sub">收徒五行 · 第 3 程</td>
+    <td><span class="dot" style="background:#9A7A50"></span>荒野长路 · 暮尘</td>
+    <td class="mono sub">wander_road</td><td>浮尘</td></tr><tr data-p="fire_wind"><td class="num">13</td>
+    <td>黄风怪阻</td><td class="sub">收徒五行 · 第 4 程</td>
+    <td><span class="dot" style="background:#B55B2E"></span>火焰黄风 · 赤砂</td>
+    <td class="mono sub">fire_wind</td><td>火星</td></tr><tr data-p="fire_wind"><td class="num">14</td>
+    <td>请求灵吉</td><td class="sub">收徒五行 · 第 5 程</td>
+    <td><span class="dot" style="background:#B55B2E"></span>火焰黄风 · 赤砂</td>
+    <td class="mono sub">fire_wind</td><td>火星</td></tr><tr data-p="reed_water"><td class="num">15</td>
+    <td>流沙难渡</td><td class="sub">收徒五行 · 第 6 程</td>
+    <td><span class="dot" style="background:#4B6F70"></span>江流苇荡 · 月夜</td>
+    <td class="mono sub">reed_water</td><td>水泡</td></tr><tr data-p="temple_night"><td class="num">16</td>
+    <td>收得沙僧</td><td class="sub">收徒五行 · 第 7 程</td>
+    <td><span class="dot" style="background:#243A4A"></span>金山寺 · 贬谪夜</td>
+    <td class="mono sub">temple_night</td><td>磷火/萤火</td></tr><tr data-p="illusion"><td class="num">17</td>
+    <td>四圣显化</td><td class="sub">收徒五行 · 第 8 程</td>
+    <td><span class="dot" style="background:#B07B9E"></span>四圣幻境 · 莲影</td>
+    <td class="mono sub">illusion</td><td>花瓣/云屑</td></tr><tr data-p="illusion"><td class="num">18</td>
+    <td>五庄观中</td><td class="sub">收徒五行 · 第 9 程</td>
+    <td><span class="dot" style="background:#B07B9E"></span>四圣幻境 · 莲影</td>
+    <td class="mono sub">illusion</td><td>花瓣/云屑</td></tr><tr data-p="illusion"><td class="num">19</td>
+    <td>难活人参</td><td class="sub">黄风与流沙 · 第 1 程</td>
+    <td><span class="dot" style="background:#B07B9E"></span>四圣幻境 · 莲影</td>
+    <td class="mono sub">illusion</td><td>花瓣/云屑</td></tr><tr data-p="cave_dark"><td class="num">20</td>
+    <td>贬退心猿</td><td class="sub">黄风与流沙 · 第 2 程</td>
+    <td><span class="dot" style="background:#1E2C2A"></span>妖洞魔窟 · 幽磷</td>
+    <td class="mono sub">cave_dark</td><td>磷火/萤火</td></tr><tr data-p="forest_mountain"><td class="num">21</td>
+    <td>黑松林失散</td><td class="sub">黄风与流沙 · 第 3 程</td>
+    <td><span class="dot" style="background:#55705C"></span>山林险岭 · 苍雾</td>
+    <td class="mono sub">forest_mountain</td><td>花瓣/云屑</td></tr><tr data-p="town_night"><td class="num">22</td>
+    <td>宝象国捎书</td><td class="sub">黄风与流沙 · 第 4 程</td>
+    <td><span class="dot" style="background:#6B4436"></span>府衙市井 · 灯影</td>
+    <td class="mono sub">town_night</td><td>浮尘</td></tr><tr data-p="illusion"><td class="num">23</td>
+    <td>金銮殿变虎</td><td class="sub">黄风与流沙 · 第 5 程</td>
+    <td><span class="dot" style="background:#B07B9E"></span>四圣幻境 · 莲影</td>
+    <td class="mono sub">illusion</td><td>花瓣/云屑</td></tr><tr data-p="town_night"><td class="num">24</td>
+    <td>平顶山逢魔</td><td class="sub">黄风与流沙 · 第 6 程</td>
+    <td><span class="dot" style="background:#6B4436"></span>府衙市井 · 灯影</td>
+    <td class="mono sub">town_night</td><td>浮尘</td></tr><tr data-p="town_night"><td class="num">25</td>
+    <td>莲花洞高悬</td><td class="sub">黄风与流沙 · 第 7 程</td>
+    <td><span class="dot" style="background:#6B4436"></span>府衙市井 · 灯影</td>
+    <td class="mono sub">town_night</td><td>浮尘</td></tr><tr data-p="town_night"><td class="num">26</td>
+    <td>乌鸡国救主</td><td class="sub">黄风与流沙 · 第 8 程</td>
+    <td><span class="dot" style="background:#6B4436"></span>府衙市井 · 灯影</td>
+    <td class="mono sub">town_night</td><td>浮尘</td></tr><tr data-p="illusion"><td class="num">27</td>
+    <td>被魔化身</td><td class="sub">黄风与流沙 · 第 9 程</td>
+    <td><span class="dot" style="background:#B07B9E"></span>四圣幻境 · 莲影</td>
+    <td class="mono sub">illusion</td><td>花瓣/云屑</td></tr><tr data-p="forest_mountain"><td class="num">28</td>
+    <td>号山逢怪</td><td class="sub">平顶乌鸡 · 第 1 程</td>
+    <td><span class="dot" style="background:#55705C"></span>山林险岭 · 苍雾</td>
+    <td class="mono sub">forest_mountain</td><td>花瓣/云屑</td></tr><tr data-p="fire_wind"><td class="num">29</td>
+    <td>风摄圣僧</td><td class="sub">平顶乌鸡 · 第 2 程</td>
+    <td><span class="dot" style="background:#B55B2E"></span>火焰黄风 · 赤砂</td>
+    <td class="mono sub">fire_wind</td><td>火星</td></tr><tr data-p="illusion"><td class="num">30</td>
+    <td>心猿遭害</td><td class="sub">平顶乌鸡 · 第 3 程</td>
+    <td><span class="dot" style="background:#B07B9E"></span>四圣幻境 · 莲影</td>
+    <td class="mono sub">illusion</td><td>花瓣/云屑</td></tr><tr data-p="cave_dark"><td class="num">31</td>
+    <td>请圣降妖</td><td class="sub">平顶乌鸡 · 第 4 程</td>
+    <td><span class="dot" style="background:#1E2C2A"></span>妖洞魔窟 · 幽磷</td>
+    <td class="mono sub">cave_dark</td><td>磷火/萤火</td></tr><tr data-p="dragon_grotto"><td class="num">32</td>
+    <td>黑河沉没</td><td class="sub">平顶乌鸡 · 第 5 程</td>
+    <td><span class="dot" style="background:#1B5866"></span>龙窟水府 · 幽蓝</td>
+    <td class="mono sub">dragon_grotto</td><td>水泡</td></tr><tr data-p="palace_celestial"><td class="num">33</td>
+    <td>搬运车迟</td><td class="sub">平顶乌鸡 · 第 6 程</td>
+    <td><span class="dot" style="background:#A98CC4"></span>天庭灵山 · 祥云</td>
+    <td class="mono sub">palace_celestial</td><td>花瓣/云屑</td></tr><tr data-p="cave_dark"><td class="num">34</td>
+    <td>大赌输赢</td><td class="sub">平顶乌鸡 · 第 7 程</td>
+    <td><span class="dot" style="background:#1E2C2A"></span>妖洞魔窟 · 幽磷</td>
+    <td class="mono sub">cave_dark</td><td>磷火/萤火</td></tr><tr data-p="cave_dark"><td class="num">35</td>
+    <td>祛道兴僧</td><td class="sub">平顶乌鸡 · 第 8 程</td>
+    <td><span class="dot" style="background:#1E2C2A"></span>妖洞魔窟 · 幽磷</td>
+    <td class="mono sub">cave_dark</td><td>磷火/萤火</td></tr><tr data-p="dragon_grotto"><td class="num">36</td>
+    <td>路逢大水</td><td class="sub">平顶乌鸡 · 第 9 程</td>
+    <td><span class="dot" style="background:#1B5866"></span>龙窟水府 · 幽蓝</td>
+    <td class="mono sub">dragon_grotto</td><td>水泡</td></tr><tr data-p="reed_water"><td class="num">37</td>
+    <td>身落天河</td><td class="sub">黑水与车迟 · 第 1 程</td>
+    <td><span class="dot" style="background:#4B6F70"></span>江流苇荡 · 月夜</td>
+    <td class="mono sub">reed_water</td><td>水泡</td></tr><tr data-p="reed_water"><td class="num">38</td>
+    <td>鱼篮现身</td><td class="sub">黑水与车迟 · 第 2 程</td>
+    <td><span class="dot" style="background:#4B6F70"></span>江流苇荡 · 月夜</td>
+    <td class="mono sub">reed_water</td><td>水泡</td></tr><tr data-p="forest_mountain"><td class="num">39</td>
+    <td>金兜山遇怪</td><td class="sub">黑水与车迟 · 第 3 程</td>
+    <td><span class="dot" style="background:#55705C"></span>山林险岭 · 苍雾</td>
+    <td class="mono sub">forest_mountain</td><td>花瓣/云屑</td></tr><tr data-p="wander_road"><td class="num">40</td>
+    <td>普天神难伏</td><td class="sub">黑水与车迟 · 第 4 程</td>
+    <td><span class="dot" style="background:#9A7A50"></span>荒野长路 · 暮尘</td>
+    <td class="mono sub">wander_road</td><td>浮尘</td></tr><tr data-p="palace_celestial"><td class="num">41</td>
+    <td>问佛根源</td><td class="sub">黑水与车迟 · 第 5 程</td>
+    <td><span class="dot" style="background:#A98CC4"></span>天庭灵山 · 祥云</td>
+    <td class="mono sub">palace_celestial</td><td>花瓣/云屑</td></tr><tr data-p="reed_water"><td class="num">42</td>
+    <td>吃水遭毒</td><td class="sub">黑水与车迟 · 第 6 程</td>
+    <td><span class="dot" style="background:#4B6F70"></span>江流苇荡 · 月夜</td>
+    <td class="mono sub">reed_water</td><td>水泡</td></tr><tr data-p="town_night"><td class="num">43</td>
+    <td>西梁国留婚</td><td class="sub">黑水与车迟 · 第 7 程</td>
+    <td><span class="dot" style="background:#6B4436"></span>府衙市井 · 灯影</td>
+    <td class="mono sub">town_night</td><td>浮尘</td></tr><tr data-p="cave_dark"><td class="num">44</td>
+    <td>琵琶洞受苦</td><td class="sub">黑水与车迟 · 第 8 程</td>
+    <td><span class="dot" style="background:#1E2C2A"></span>妖洞魔窟 · 幽磷</td>
+    <td class="mono sub">cave_dark</td><td>磷火/萤火</td></tr><tr data-p="cave_dark"><td class="num">45</td>
+    <td>再贬心猿</td><td class="sub">黑水与车迟 · 第 9 程</td>
+    <td><span class="dot" style="background:#1E2C2A"></span>妖洞魔窟 · 幽磷</td>
+    <td class="mono sub">cave_dark</td><td>磷火/萤火</td></tr><tr data-p="illusion"><td class="num">46</td>
+    <td>难辨猕猴</td><td class="sub">女儿与火焰 · 第 1 程</td>
+    <td><span class="dot" style="background:#B07B9E"></span>四圣幻境 · 莲影</td>
+    <td class="mono sub">illusion</td><td>花瓣/云屑</td></tr><tr data-p="fire_wind"><td class="num">47</td>
+    <td>路阻火焰山</td><td class="sub">女儿与火焰 · 第 2 程</td>
+    <td><span class="dot" style="background:#B55B2E"></span>火焰黄风 · 赤砂</td>
+    <td class="mono sub">fire_wind</td><td>火星</td></tr><tr data-p="fire_wind"><td class="num">48</td>
+    <td>求取芭蕉扇</td><td class="sub">女儿与火焰 · 第 3 程</td>
+    <td><span class="dot" style="background:#B55B2E"></span>火焰黄风 · 赤砂</td>
+    <td class="mono sub">fire_wind</td><td>火星</td></tr><tr data-p="fire_wind"><td class="num">49</td>
+    <td>收缚魔王</td><td class="sub">女儿与火焰 · 第 4 程</td>
+    <td><span class="dot" style="background:#B55B2E"></span>火焰黄风 · 赤砂</td>
+    <td class="mono sub">fire_wind</td><td>火星</td></tr><tr data-p="town_night"><td class="num">50</td>
+    <td>赛城扫塔</td><td class="sub">女儿与火焰 · 第 5 程</td>
+    <td><span class="dot" style="background:#6B4436"></span>府衙市井 · 灯影</td>
+    <td class="mono sub">town_night</td><td>浮尘</td></tr><tr data-p="town_night"><td class="num">51</td>
+    <td>取宝救僧</td><td class="sub">女儿与火焰 · 第 6 程</td>
+    <td><span class="dot" style="background:#6B4436"></span>府衙市井 · 灯影</td>
+    <td class="mono sub">town_night</td><td>浮尘</td></tr><tr data-p="forest_mountain"><td class="num">52</td>
+    <td>棘林吟咏</td><td class="sub">女儿与火焰 · 第 7 程</td>
+    <td><span class="dot" style="background:#55705C"></span>山林险岭 · 苍雾</td>
+    <td class="mono sub">forest_mountain</td><td>花瓣/云屑</td></tr><tr data-p="illusion"><td class="num">53</td>
+    <td>小雷音遇难</td><td class="sub">女儿与火焰 · 第 8 程</td>
+    <td><span class="dot" style="background:#B07B9E"></span>四圣幻境 · 莲影</td>
+    <td class="mono sub">illusion</td><td>花瓣/云屑</td></tr><tr data-p="cave_dark"><td class="num">54</td>
+    <td>诸天神遭困</td><td class="sub">女儿与火焰 · 第 9 程</td>
+    <td><span class="dot" style="background:#1E2C2A"></span>妖洞魔窟 · 幽磷</td>
+    <td class="mono sub">cave_dark</td><td>磷火/萤火</td></tr><tr data-p="wander_road"><td class="num">55</td>
+    <td>稀柿衕秽阻</td><td class="sub">狮驼与比丘 · 第 1 程</td>
+    <td><span class="dot" style="background:#9A7A50"></span>荒野长路 · 暮尘</td>
+    <td class="mono sub">wander_road</td><td>浮尘</td></tr><tr data-p="town_night"><td class="num">56</td>
+    <td>朱紫国行医</td><td class="sub">狮驼与比丘 · 第 2 程</td>
+    <td><span class="dot" style="background:#6B4436"></span>府衙市井 · 灯影</td>
+    <td class="mono sub">town_night</td><td>浮尘</td></tr><tr data-p="wander_road"><td class="num">57</td>
+    <td>拯救疲癃</td><td class="sub">狮驼与比丘 · 第 3 程</td>
+    <td><span class="dot" style="background:#9A7A50"></span>荒野长路 · 暮尘</td>
+    <td class="mono sub">wander_road</td><td>浮尘</td></tr><tr data-p="cave_dark"><td class="num">58</td>
+    <td>降妖取后</td><td class="sub">狮驼与比丘 · 第 4 程</td>
+    <td><span class="dot" style="background:#1E2C2A"></span>妖洞魔窟 · 幽磷</td>
+    <td class="mono sub">cave_dark</td><td>磷火/萤火</td></tr><tr data-p="cave_dark"><td class="num">59</td>
+    <td>七情迷没</td><td class="sub">狮驼与比丘 · 第 5 程</td>
+    <td><span class="dot" style="background:#1E2C2A"></span>妖洞魔窟 · 幽磷</td>
+    <td class="mono sub">cave_dark</td><td>磷火/萤火</td></tr><tr data-p="dragon_grotto"><td class="num">60</td>
+    <td>多目遭伤</td><td class="sub">狮驼与比丘 · 第 6 程</td>
+    <td><span class="dot" style="background:#1B5866"></span>龙窟水府 · 幽蓝</td>
+    <td class="mono sub">dragon_grotto</td><td>水泡</td></tr><tr data-p="cave_dark"><td class="num">61</td>
+    <td>路阻狮驼</td><td class="sub">狮驼与比丘 · 第 7 程</td>
+    <td><span class="dot" style="background:#1E2C2A"></span>妖洞魔窟 · 幽磷</td>
+    <td class="mono sub">cave_dark</td><td>磷火/萤火</td></tr><tr data-p="cave_dark"><td class="num">62</td>
+    <td>怪分三色</td><td class="sub">狮驼与比丘 · 第 8 程</td>
+    <td><span class="dot" style="background:#1E2C2A"></span>妖洞魔窟 · 幽磷</td>
+    <td class="mono sub">cave_dark</td><td>磷火/萤火</td></tr><tr data-p="town_night"><td class="num">63</td>
+    <td>城里遇灾</td><td class="sub">狮驼与比丘 · 第 9 程</td>
+    <td><span class="dot" style="background:#6B4436"></span>府衙市井 · 灯影</td>
+    <td class="mono sub">town_night</td><td>浮尘</td></tr><tr data-p="palace_celestial"><td class="num">64</td>
+    <td>请佛收魔</td><td class="sub">天竺在望 · 第 1 程</td>
+    <td><span class="dot" style="background:#A98CC4"></span>天庭灵山 · 祥云</td>
+    <td class="mono sub">palace_celestial</td><td>花瓣/云屑</td></tr><tr data-p="cave_dark"><td class="num">65</td>
+    <td>比丘救子</td><td class="sub">天竺在望 · 第 2 程</td>
+    <td><span class="dot" style="background:#1E2C2A"></span>妖洞魔窟 · 幽磷</td>
+    <td class="mono sub">cave_dark</td><td>磷火/萤火</td></tr><tr data-p="town_night"><td class="num">66</td>
+    <td>辨认真邪</td><td class="sub">天竺在望 · 第 3 程</td>
+    <td><span class="dot" style="background:#6B4436"></span>府衙市井 · 灯影</td>
+    <td class="mono sub">town_night</td><td>浮尘</td></tr><tr data-p="forest_mountain"><td class="num">67</td>
+    <td>松林救怪</td><td class="sub">天竺在望 · 第 4 程</td>
+    <td><span class="dot" style="background:#55705C"></span>山林险岭 · 苍雾</td>
+    <td class="mono sub">forest_mountain</td><td>花瓣/云屑</td></tr><tr data-p="cave_dark"><td class="num">68</td>
+    <td>僧房卧病</td><td class="sub">天竺在望 · 第 5 程</td>
+    <td><span class="dot" style="background:#1E2C2A"></span>妖洞魔窟 · 幽磷</td>
+    <td class="mono sub">cave_dark</td><td>磷火/萤火</td></tr><tr data-p="illusion"><td class="num">69</td>
+    <td>无底洞遭困</td><td class="sub">天竺在望 · 第 6 程</td>
+    <td><span class="dot" style="background:#B07B9E"></span>四圣幻境 · 莲影</td>
+    <td class="mono sub">illusion</td><td>花瓣/云屑</td></tr><tr data-p="town_night"><td class="num">70</td>
+    <td>灭法国难行</td><td class="sub">天竺在望 · 第 7 程</td>
+    <td><span class="dot" style="background:#6B4436"></span>府衙市井 · 灯影</td>
+    <td class="mono sub">town_night</td><td>浮尘</td></tr><tr data-p="forest_mountain"><td class="num">71</td>
+    <td>隐雾山遇魔</td><td class="sub">天竺在望 · 第 8 程</td>
+    <td><span class="dot" style="background:#55705C"></span>山林险岭 · 苍雾</td>
+    <td class="mono sub">forest_mountain</td><td>花瓣/云屑</td></tr><tr data-p="wander_road"><td class="num">72</td>
+    <td>凤仙郡求雨</td><td class="sub">天竺在望 · 第 9 程</td>
+    <td><span class="dot" style="background:#9A7A50"></span>荒野长路 · 暮尘</td>
+    <td class="mono sub">wander_road</td><td>浮尘</td></tr><tr data-p="cave_dark"><td class="num">73</td>
+    <td>失落兵器</td><td class="sub">九九归真 · 第 1 程</td>
+    <td><span class="dot" style="background:#1E2C2A"></span>妖洞魔窟 · 幽磷</td>
+    <td class="mono sub">cave_dark</td><td>磷火/萤火</td></tr><tr data-p="town_night"><td class="num">74</td>
+    <td>会庆钉钯</td><td class="sub">九九归真 · 第 2 程</td>
+    <td><span class="dot" style="background:#6B4436"></span>府衙市井 · 灯影</td>
+    <td class="mono sub">town_night</td><td>浮尘</td></tr><tr data-p="forest_mountain"><td class="num">75</td>
+    <td>竹节山遭难</td><td class="sub">九九归真 · 第 3 程</td>
+    <td><span class="dot" style="background:#55705C"></span>山林险岭 · 苍雾</td>
+    <td class="mono sub">forest_mountain</td><td>花瓣/云屑</td></tr><tr data-p="ice_snow"><td class="num">76</td>
+    <td>玄英洞受苦</td><td class="sub">九九归真 · 第 4 程</td>
+    <td><span class="dot" style="background:#8DA9B8"></span>玄英冰寒 · 雪岭</td>
+    <td class="mono sub">ice_snow</td><td>落雪</td></tr><tr data-p="ice_snow"><td class="num">77</td>
+    <td>赶捉犀牛</td><td class="sub">九九归真 · 第 5 程</td>
+    <td><span class="dot" style="background:#8DA9B8"></span>玄英冰寒 · 雪岭</td>
+    <td class="mono sub">ice_snow</td><td>落雪</td></tr><tr data-p="palace_celestial"><td class="num">78</td>
+    <td>天竺招婚</td><td class="sub">九九归真 · 第 6 程</td>
+    <td><span class="dot" style="background:#A98CC4"></span>天庭灵山 · 祥云</td>
+    <td class="mono sub">palace_celestial</td><td>花瓣/云屑</td></tr><tr data-p="town_night"><td class="num">79</td>
+    <td>铜台府监禁</td><td class="sub">九九归真 · 第 7 程</td>
+    <td><span class="dot" style="background:#6B4436"></span>府衙市井 · 灯影</td>
+    <td class="mono sub">town_night</td><td>浮尘</td></tr><tr data-p="palace_celestial"><td class="num">80</td>
+    <td>凌云渡脱胎</td><td class="sub">九九归真 · 第 8 程</td>
+    <td><span class="dot" style="background:#A98CC4"></span>天庭灵山 · 祥云</td>
+    <td class="mono sub">palace_celestial</td><td>花瓣/云屑</td></tr><tr data-p="reed_water"><td class="num">81</td>
+    <td>通天河（补足第 81 难）</td><td class="sub">九九归真 · 第 9 程</td>
+    <td><span class="dot" style="background:#4B6F70"></span>江流苇荡 · 月夜</td>
+    <td class="mono sub">reed_water</td><td>水泡</td></tr></tbody></table>
+<script>
+const q=document.getElementById('q'),tb=document.getElementById('tb'),cnt=document.getElementById('cnt');
+const rows=[...tb.querySelectorAll('tr')];
+function filt(){const s=q.value.trim().toLowerCase();let n=0;rows.forEach(r=>{const ok=!s||r.textContent.toLowerCase().includes(s);r.style.display=ok?'':'none';if(ok)n++;});cnt.textContent='显示 '+n+' / 81 关';}
+q.addEventListener('input',filt);filt();
+</script>
+
+<h2>七、落地状态</h2>
+<div class="card">
+<p><span class="tag">已完成</span> 环境层代码：EnvPreset.ts（11 预设 + 81 关映射）、EnvironmentBackdrop.ts（三层视差 / 呼吸光 / 粒子 / 贴图热替换）、BattleScene 接线与生命周期。</p>
+<p><span class="tag">已完成</span> 无图可跑：当前用程序化 Graphics 占位，刷新即可看到动态效果。</p>
+<p><span class="tag warn">待美术</span> 33 张分层图（11 套 × sky/far/mid），出图后把路径填进 preset 的 skyImg / farImg / midImg。</p>
+<p><span class="tag warn">待决定</span> 第 1 难底图是否重导出为透明轮廓——不重导就只能用「氛围洗色」，看不到真正天空。</p>
+</div>
+</div></body></html>

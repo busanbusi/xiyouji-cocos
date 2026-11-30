@@ -30,6 +30,8 @@ import { DropFx } from './DropFx';
 import { SpotFx } from './SpotFx';
 import { AutoCombat } from './AutoCombat';
 import { AutoSkill } from './AutoSkill';
+import { EnvironmentBackdrop } from './EnvironmentBackdrop';
+import { EnvPreset, envForTrial } from './EnvPreset';
 import { GroundPickups } from './GroundPickups';
 import { SkillProgress, EquipRoll, SkillCardDef } from '../core/SkillProgress';
 import { ExtractSiege } from './ExtractSiege';
@@ -156,6 +158,9 @@ export class BattleScene extends Component {
   private combat!: AutoCombat;
   /** 角色远程专属技能：按冷却自动放，不触发角色动作帧 */
   private autoSkill: AutoSkill | null = null;
+  /** v49 整栋楼背后的环境层（天幕 / 远景 / 中景 / 呼吸光 / 氛围粒子） */
+  private env: EnvironmentBackdrop | null = null;
+  private envPreset: EnvPreset | null = null;
   /** 局内技能升级 + 装备属性（卡牌三选一 / 地面装备都写这里，随战斗节点回收） */
   private progression!: SkillProgress;
   /** 地面拾取物：技能卡 / 装备，玩家走过自动拾取 */
@@ -362,6 +367,8 @@ export class BattleScene extends Component {
     this.siege = null;
     this.spotFx?.destroy();      // 停掉粒子发射器，节点随 world 一起回收
     this.spotFx = null;
+    this.env?.destroy();         // 环境层：停掉视差 / 呼吸光 / 氛围粒子
+    this.env = null;
     EventBus.setFrozen(false);   // 离场复位，避免大厅 Toast 被上一局的时停卡住
   }
 
@@ -450,6 +457,23 @@ export class BattleScene extends Component {
     // ——— L1 远景视差：正式版替换为敦煌石窟 / 山崖剪影贴图 ———
     // 背景按「相机可达范围」铺，镜头越过楼体轮廓时不会露出黑边
     box(world, 'Parallax', t.cameraW ?? t.worldW, t.cameraH ?? t.worldH, 0, 0, StyleSet.parallax);
+    /**
+     * v49 环境层：整栋楼背后的天幕 / 远景 / 中景 + 呼吸光 + 氛围粒子。
+     * 插在 Parallax 之后、Cliff / 底图之前，所以它是「楼整体后面」那一层。
+     * 有 artBase 的关卡底图不透明，背后看不到东西，改在底图之上叠 wash 模式（见下方 useArt 分支）。
+     */
+    const ep = envForTrial(
+      this.trial.id,
+      String((this.trial as any).name || (level && level.name) || ''),
+      String((this.trial as any).bossName || '')
+    );
+    this.envPreset = ep;
+    if (!(level && hasLevelArt(level))) {
+      this.env = new EnvironmentBackdrop(world, ep, t.cameraW ?? t.worldW, t.cameraH ?? t.worldH);
+      this.env.useImages(ep);
+      console.log(`[Battle][v49-ENV] 第 ${this.trial.id} 难 · 环境预设 ${ep.id}（${ep.name}）`
+        + ` · 视差 ${ep.parallax} · 氛围 ${ep.atmosphere} · 程序化占位${ep.skyImg ? ' + 天空贴图' : ''}`);
+    }
     t.cliffs.forEach((c, i) => {
       const n = box(world, 'Cliff' + i, c.w, c.h, c.x, c.y, StyleSet.floorLocked);
       this.cullNodes.push(n);
@@ -478,6 +502,16 @@ export class BattleScene extends Component {
         if (useArt) {
           const art = attachLevelArt(world, level, t.worldW, t.worldH);
           art.nodes.forEach(n => this.cullNodes.push(n));
+          // v49：底图不透明 → 背后那层看不见，改为「氛围洗色」叠在底图之上、
+          // 门 / 搜索点 / 敌人之下。没有美术图也能看到呼吸光 + 飘动的尘埃/火星。
+          if (this.envPreset) {
+            this.env = new EnvironmentBackdrop(
+              world, this.envPreset, t.cameraW ?? t.worldW, t.cameraH ?? t.worldH, true);
+            const baseIdx = art.nodes.length ? art.nodes[0].getSiblingIndex() : 0;
+            this.env.root.setSiblingIndex(baseIdx + 1);
+            console.log(`[Battle][v49-ENV] 第 ${this.trial.id} 难 · 底图关卡启用氛围洗色`
+              + ` · 预设 ${this.envPreset.id}（${this.envPreset.name}）`);
+          }
           this.doorHandles = art.doors;
           this.doorHandles.forEach(d => { d.layer = layerOfY(t, d.y); });
           const archCount = (level.artDoors || []).filter((d: any) => Number(d.arch) > 0).length;
@@ -1036,6 +1070,10 @@ export class BattleScene extends Component {
     this.move.tick(step);
     this.tickDoors(step);                 // 近门自动开 / 离开关门 / 门血条同步
     this.camera.tick(step, s);            // 平滑跟随 + 探索点亮 + 视锥剔除
+    // v49：环境层必须在相机 tick 之后拿中心点 —— 视差按镜头位移反向补偿
+    if (this.env && this.envPreset) {
+      this.env.tick(step, this.camera.center.x, this.camera.center.y, this.envPreset);
+    }
     this.syncWallFronts();                // 换层/探明后更新前段墙，只切 active、不重画
     this.fog.tick(step);                  // 迷雾漂移 / 淡出 + 视口暗角（时停时随本函数一起冻结）
     this.loot.tick(step);

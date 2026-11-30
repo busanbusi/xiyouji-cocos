@@ -9,6 +9,9 @@ import { BattleState, TrialRuntime, Point, isBattleFrozen } from '../core/Battle
  * （迷雾 / 撤离层锁定 / 已探索），避免各子系统各自持有房间几何。
  */
 export class RoomUnlock {
+  /** 封门所在的地形层（撤离层的下一层） */
+  private gateLayer: number;
+
   constructor(
     private state: BattleState,
     private trial: TrialRuntime,
@@ -16,7 +19,36 @@ export class RoomUnlock {
     private doorCaption: Label,
     private onUnlocked: () => void,
     private toast: (s: string) => void
-  ) {}
+  ) {
+    // 封门钉在「上撤离层」那道梯子的脚下，所以层号 = 撤离层 + 1
+    this.gateLayer = Math.min(
+      Math.max(0, this.trial.extractLayer + 1),
+      this.trial.terrain.floorLines.length - 1
+    );
+  }
+
+  /**
+   * v50：把「功德够不够、门能不能开」实时写在门牌上，并在功德足够时走近自动开封。
+   *
+   * 之前只有点击「封」牌才能解锁，而牌子上只写死「功德 60 开封门」：
+   * 玩家站在楼梯口既看不到自己攒了多少，也不知道要点那块小牌子，
+   * 表现就是「最顶层的楼梯上不去」。现在牌面实时显示 x/60，
+   * 功德够了走到门口就自动开，点击方式仍然保留。
+   */
+  tick(): void {
+    const s = this.state;
+    if (isBattleFrozen(s)) return;
+    if (s.unlocked) return;
+    const cost = this.trial.doorCost;
+    const have = Math.floor(s.coin);
+    const g = this.trial.terrain.gate;
+    const near = s.layer === this.gateLayer && Math.abs(s.player.x - g.x) < 46;
+    const msg = have >= cost
+      ? (near ? '功德足 · 正在开封' : `功德 ${have}/${cost} · 走到楼梯口开封`)
+      : `功德 ${have}/${cost} · 还差 ${cost - have}`;
+    if (this.doorCaption.string !== msg) this.doorCaption.string = msg;
+    if (have >= cost && near) this.tryUnlock();
+  }
 
   /** 命中测试由 BattleScene 统一做，p 为相机反算后的世界坐标 */
   hit(p: Point): boolean {
@@ -37,7 +69,7 @@ export class RoomUnlock {
     s.unlocked = true;
     const g = this.trial.terrain.gate;
     repaint(this.doorNode, g.w, g.h, StyleSet.doorOpen);
-    this.doorCaption.string = '封门已开 · 可下到撤离层';
+    this.doorCaption.string = '封门已开 · 可上屋顶撤离';
     this.onUnlocked();
     this.toast('封门开启，可通往撤离层');
   }

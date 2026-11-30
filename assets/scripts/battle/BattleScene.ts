@@ -1112,6 +1112,8 @@ export class BattleScene extends Component {
   /** v38g：玩家靠近开门、离开关门；门被打烂后永久敞开 */
   private tickDoors(dt: number): void {
     const s = this.state;
+    // v50：封门牌实时显示功德进度；攒够 60 走到楼梯口自动开封
+    this.unlock.tick();
     for (const d of this.doorHandles) {
       if (!d.leaf.isValid) continue;
       if (d.broken) {

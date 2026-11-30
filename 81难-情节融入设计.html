@@ -1,0 +1,120 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>81难 · 情节融入关卡设计</title>
+<style>
+:root{--ink:#1f2a2e;--muted:#69787d;--line:#dde5e4;--bg:#f5f7f6;--accent:#b86b35}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.65 -apple-system,"PingFang SC",sans-serif}
+.wrap{max-width:1300px;margin:0 auto;padding:30px 20px 80px}h1{font-size:25px;margin:0 0 6px}h2{font-size:19px;margin:36px 0 12px;padding-left:11px;border-left:4px solid var(--accent)}
+h3{font-size:15px;margin:20px 0 8px}p{color:#37474a}.lead{color:var(--muted)}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);font-size:13px}
+th{background:#eef3f1;text-align:left;padding:8px 10px}td{padding:8px 10px;border-top:1px solid var(--line);vertical-align:top}
+.card{background:#fff;border:1px solid var(--line);border-radius:9px;padding:16px 18px;margin:12px 0}
+.warn{background:#fff6ec;border-color:#e8c8a8}.ok{background:#f0f8f4;border-color:#bcdccd}
+.tag{display:inline-block;background:#eaf4f1;color:#2c7a72;border-radius:20px;padding:2px 9px;font-size:12px;margin:2px 4px 2px 0}
+.tag.b{background:#fdf0e5;color:#a65d25}code{background:#eef2f1;padding:1px 5px;border-radius:3px;font-size:12px}
+pre{background:#1e2b2f;color:#d8e6e2;padding:14px 16px;border-radius:7px;overflow:auto;font:12px/1.5 ui-monospace,Menlo,monospace}
+.layer{display:flex;gap:12px;align-items:flex-start;margin:10px 0}
+.num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600}
+</style></head><body><div class="wrap">
+<h1>81 难 · 情节融入关卡设计</h1>
+<p class="lead">基于《81难-核心情节抽离.html》的结果。目标：<b>把故事变成可玩的规则</b>，而不是加载完当字幕看。全部复用现有系统，不新建玩法引擎。</p>
+
+<div class="card warn">
+<b>前置结论（决定设计方向）：</b><br>
+抽离出来 81 关的机制原核集中在五类：<b>辨伪、护送、多阶段、属性克制、禁攻击 / 禁技能</b>。
+这五类都能映射到现有模块（搜索点真假、信使跟随、Boss 阶段、敌人免疫窗口、技能封印），
+所以<b>不需要新增塔防系统</b>。真正要改的是：把「塔」这个词换成「玩家 / 角色技能 / 撤离坚守」，
+并把反转点做成每关一条可配置规则。
+</div>
+
+<h2>一、四层融入模型</h2>
+
+<div class="layer"><div class="num">1</div><div><b>文案层（零成本，先做）</b>
+<p><code>quote</code> / <code>scene</code> / <code>title</code> 已经存在，直接接到：进关横幅、HUD 关卡名、撤离成功结算页、环境层预设选择。玩家一进关就知道「这一关在讲什么」。</p>
+<p><span class="tag">数据</span>已有 <code>story.json</code>，只需读取，不需新增字段。</p></div></div>
+
+<div class="layer"><div class="num">2</div><div><b>目标层（小改动，收益最大）</b>
+<p>把 <code>relics</code> 映射到搜索点的 <code>label / item</code>；把「三件必需物」散到三层楼，天然驱动玩家跑遍全楼。</p>
+<p>关键增量：<b>真假诱饵</b>。抽离结果里有 11 关是「辨伪 / 选错重来 / 误伤失败」（4、17、20、23、26、27、43、46、66、71、78）。
+做法：给搜索点加 <code>decoy?: boolean</code>，搜到诱饵扣功德 / 刷一波怪 / 触发心魔；真物才计入 objectives。</p>
+<p><span class="tag">数据</span><code>trial.spots[i].decoy</code>　<span class="tag">复用</span>LootSystem 的 seed 掷骰、ObjectiveGuide 的优先级。</p></div></div>
+
+<div class="layer"><div class="num">3</div><div><b>规则层（核心，每关一个反转点）</b>
+<p>抽离出的「反转点」是每关最有辨识度的瞬间（致盲、免疫、击退、分裂、反伤、倒计时、禁攻击）。
+用一条统一规则描述，运行时由 <code>StoryRule</code> 消费：</p>
+<pre>interface StoryRule {
+  id: number;
+  /** 该关的反转类型 */
+  twist: 'none' | 'blind' | 'immune' | 'knockback' | 'split'
+       | 'reflect' | 'countdown' | 'noAttack' | 'noSkill'
+       | 'escort' | 'reveal' | 'multiPhase' | 'terrainShift';
+  /** 触发时机：开局 / 波次 / Boss半血 / 撤离阶段 */
+  at: 'start' | 'wave' | 'bossHalf' | 'extract';
+  /** 规则参数（秒数、范围、免疫窗口…） */
+  params?: Record&lt;string, number|string&gt;;
+}</pre>
+<p>81 关共用这 13 个 twist 值，不必一关一个分支。举几个直接可落地的：</p>
+<table><thead><tr><th>twist</th><th>对应抽离的关</th><th>运行时改什么</th><th>代码落点</th></tr></thead><tbody>
+<tr><td><code>blind</code></td><td>13 黄风、41 兜率、37 诅咒</td><td>把相机可视范围压到角色周围 200px</td><td>BattleCamera halfW/halfH</td></tr>
+<tr><td><code>immune</code></td><td>15 流沙、32 黑河、62 分身</td><td>Boss 周期免伤 3 秒 / 破绽窗口 2 秒</td><td>AutoCombat.hurt 前的判定</td></tr>
+<tr><td><code>knockback</code></td><td>29 风摄、48 芭蕉扇</td><td>每波开始把玩家沿 X 推开 120px</td><td>HazardClock 波次回调</td></tr>
+<tr><td><code>split</code></td><td>21 黑松林</td><td>小怪死亡生两只半血小怪</td><td>AutoCombat.onMonsterDie</td></tr>
+<tr><td><code>reflect</code></td><td>44 蝎子精、57 赛太岁、81 终章</td><td>玩家造成伤害的 30% 反弹给自己</td><td>AutoSkill.hooks.hurt</td></tr>
+<tr><td><code>countdown</code></td><td>25 倒吊、42 毒水、36 水位</td><td>功德 / 可走区域随时间流失</td><td>HazardClock + clampWalkX</td></tr>
+<tr><td><code>noAttack</code></td><td>18、38、65、79</td><td>禁用远程技能，只靠走位 + 开门</td><td>AutoSkill.tick 早退</td></tr>
+<tr><td><code>noSkill</code></td><td>30、39、53、73</td><td>封印技能卡，只保留基础操作</td><td>SkillProgress.effective 归零</td></tr>
+<tr><td><code>escort</code></td><td>2、14、19、22、31、51、58、65</td><td>生成跟随 NPC，被击中即失败</td><td>新轻量 EscortNpc（复用 CloneAvatar 寻路）</td></tr>
+<tr><td><code>reveal</code></td><td>11、22、50、60</td><td>敌人隐身，持照妖镜 / 火眼金睛才可见</td><td>MinionAvatar.opacity + 搜索点道具</td></tr>
+<tr><td><code>multiPhase</code></td><td>27、45、49、61、75、81</td><td>Boss 半血换外观 + 换弱点</td><td>AutoCombat boss 分支</td></tr>
+<tr><td><code>terrainShift</code></td><td>36 水位、52 荆棘、69 地道</td><td>每波重排 walkBands / 开合门</td><td>LevelTerrain 热更新 walkBands</td></tr>
+</tbody></table></div></div>
+
+<div class="layer"><div class="num">4</div><div><b>撤离层（让 81 关结局不一样）</b>
+<p>现在所有关都是「站撤离点 5 秒 → 守 30 秒」。抽离结果里真正该守的东西各不相同：
+有的是守经书（81），有的是护香案（72），有的是纯走到渡口（80），有的是限时追击（77）。</p>
+<p>给 <code>ExtractionController</code> 加一个 <code>goal</code> 字段：</p>
+<table><thead><tr><th>goal</th><th>关卡例子</th><th>坚守条件</th></tr></thead><tbody>
+<tr><td><code>hold</code></td><td>大多数</td><td>守 30 秒（现状）</td></tr>
+<tr><td><code>protect</code></td><td>72 香案、51 舍利</td><td>站在物件 40px 内才算数，离开暂停计时</td></tr>
+<tr><td><code>reach</code></td><td>80 凌云渡、2 护送渡口</td><td>无敌人，走到即通关</td></tr>
+<tr><td><code>chase</code></td><td>77 赶捉犀牛</td><td>限时追上逃跑的 Boss</td></tr>
+<tr><td><code>escortOut</code></td><td>65、79、70</td><td>NPC 必须一起进撤离圈</td></tr>
+</tbody></table>
+<p><span class="tag">复用</span>现有的停留圆环 / 坚守倒计时 / 怪潮刷新，只是换判定条件。</p></div></div>
+
+<h2>二、数据怎么落</h2>
+<div class="card">
+<p>最小改动路径：<b>不碰 ch1.json 的 81 个 level 对象</b>，单独出一份 <code>assets/resources/config/storyRules.json</code>，按关号索引：</p>
+<pre>{
+  "version": 1,
+  "rules": {
+    "1":  { "twist": "reveal", "at": "wave", "params": { "window": 3 } },
+    "13": { "twist": "blind",  "at": "start" },
+    "20": { "twist": "reveal", "at": "wave", "params": { "trueWindow": 2.5, "wrongPenalty": 30 } },
+    "25": { "twist": "countdown", "at": "start", "params": { "seconds": 45 } },
+    "44": { "twist": "reflect", "at": "start", "params": { "ratio": 0.3 } },
+    "72": { "twist": "none", "goal": "protect" },
+    "80": { "twist": "none", "goal": "reach" },
+    "81": { "twist": "multiPhase", "at": "bossHalf", "goal": "protect" }
+  }
+}</pre>
+<p>运行时在 <code>BattleConfig.buildBattleTrial()</code> 里按 id 查表，挂到 <code>TrialRuntime.storyRule</code>，各子系统只读这一个字段。
+好处：故事规则可以单独调，不会每次改都动到 81 关的地形 / 实体数据。</p>
+</div>
+
+<h2>三、建议实施顺序</h2>
+<div class="card ok">
+<p><b>第一步：文案层</b>（半天）——把 quote / scene 接到进关横幅和结算页，玩家立刻有「每关不一样」的感觉。</p>
+<p><b>第二步：目标层</b>（1~2 天）——relics 映射到搜索点 label，加 decoy 字段与真假判定。这一步覆盖 11 关辨伪剧情，投入产出比最高。</p>
+<p><b>第三步：规则层挑 5 个 twist 先做</b>（2~3 天）——建议先做 <code>blind / immune / reflect / noAttack / countdown</code>，
+这五个能覆盖 30+ 关，且都不需要新实体。</p>
+<p><b>第四步：撤离层</b>（1~2 天）——加 <code>goal</code> 的 protect / reach，覆盖 72、80、51 等关。</p>
+<p><b>第五步：剩余 twist</b>——escort / terrainShift / multiPhase 需要新实体或热更新地形，放最后。</p>
+</div>
+
+<h2>四、需要您拍板的事</h2>
+<div class="card warn">
+<p>1. <b>是否接受「故事规则单独一份 JSON」</b>？好处是改规则不动关卡，坏处是多一个配置文件要维护。</p>
+<p>2. <b>辨伪关的惩罚力度</b>：搜到诱饵是扣功德、刷一波怪，还是直接判失败？我建议扣功德 + 刷怪，保留容错。</p>
+<p>3. <b>护送类（14 关）要不要做跟随 NPC</b>？这是唯一需要新实体的机制，工作量最大。如果先跳过，这 14 关就退化成普通守点。</p>
+<p>4. <b>塔防口径的 body 要不要重写</b>？第 10 关起几乎所有 body 都写着「塔」，与当前游戏不符。建议按抽离结果批量重写成搜打撤口径。</p>
+</div>
+</div></body></html>

@@ -53,6 +53,13 @@ export interface LevelArtDoorHandle {
   hp: number;
   maxHp: number;
   broken: boolean;
+  /**
+   * v54 修复停留：玩家站在门边不动时累计秒数；离开 / 移动清零。
+   * 破损门修满后恢复满血并清除裂纹，完好门只做小额回血。
+   */
+  repairT: number;
+  /** 修复进度环（挂在 bar 节点下，世界坐标） */
+  repairBar: Graphics;
 }
 
 export interface LevelArtResult {
@@ -403,6 +410,16 @@ export function attachLevelArt(
       const bar = barNode.addComponent(Graphics);
       barNode.active = false;
       made.push(barNode);
+
+      // v54 修复进度环：与血条同位置，略高一点；只在停留修复时显示
+      const repairNode = new Node('DoorRepair' + i);
+      repairNode.setParent(world);
+      repairNode.addComponent(UITransform).setContentSize(54, 54);
+      repairNode.setPosition((p0.x + p1.x + p2.x + p3.x) / 4,
+        (p0.y + p1.y + p2.y + p3.y) / 4 + 34, 0);
+      const repairBar = repairNode.addComponent(Graphics);
+      repairNode.active = false;
+      made.push(repairNode);
       doors.push({
         index: i,
         x: (p0.x + p1.x + p2.x + p3.x) / 4,
@@ -417,7 +434,9 @@ export function attachLevelArt(
         crack,
         hp: 60,
         maxHp: 60,
-        broken: false
+        broken: false,
+        repairT: 0,
+        repairBar
       });
 
       if (i === 0) {

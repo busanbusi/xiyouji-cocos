@@ -1179,11 +1179,66 @@ export class BattleScene extends Component {
     g.circle(Math.cos(end) * R, Math.sin(end) * R, 4); g.fill();
   }
 
+  /**
+   * v54：门修复 —— 玩家站在门前不动 4 秒，破损门恢复满血、清除裂纹；
+   * 未破损但掉过血的门按比例回血。进度环画在门上方，离开 / 移动即清零。
+   */
+  private tickDoorRepair(dt: number): void {
+    const s = this.state;
+    if (s.phase !== 'explore' && s.phase !== 'extracting') return;
+    const still = Math.hypot(s.moveAxis.x, s.moveAxis.y) < 0.05;
+    const REPAIR_SECONDS = 4;
+    // 同时只修最近的一扇门，避免一次给整层楼回血
+    let near: LevelArtDoorHandle | null = null;
+    let nd = 40;
+    for (const d of this.doorHandles) {
+      if (!d.repairBar.isValid) continue;
+      if (s.layer !== d.layer || Math.abs(s.player.x - d.x) > 40) continue;
+      // 完好门不需要修
+      if (!d.broken && d.hp >= d.maxHp) continue;
+      const dist = Math.abs(s.player.x - d.x);
+      if (dist < nd) { nd = dist; near = d; }
+    }
+    for (const d of this.doorHandles) {
+      if (!d.repairBar.isValid) continue;
+      if (d !== near || !still) { d.repairT = 0; d.repairBar.node.active = false; continue; }
+      d.repairT += dt;
+      const ratio = Math.min(1, d.repairT / REPAIR_SECONDS);
+      d.repairBar.node.active = true;
+      this.paintDoorRepairBar(d, ratio);
+      if (d.repairT < REPAIR_SECONDS) continue;
+
+      // 修好
+      d.repairT = 0;
+      d.repairBar.node.active = false;
+      d.hp = d.maxHp;
+      d.broken = false;
+      d.targetFactor = 1;
+      this.paintDoorCrack(d, 0);
+      this.hud.toast('门已修好 · 重新挡住妖怪');
+    }
+  }
+
+  /** v54 门修复进度环：与撤离点同款金色弧，画在门上方 */
+  private paintDoorRepairBar(d: LevelArtDoorHandle, ratio: number): void {
+    const g = d.repairBar;
+    g.clear();
+    const p = Math.max(0, Math.min(1, ratio));
+    const R = 17;
+    g.lineWidth = 4;
+    g.strokeColor = new Color(7, 22, 28, 190);
+    g.arc(0, 0, R, 0, Math.PI * 2, false); g.stroke();
+    g.lineWidth = 2.4;
+    g.strokeColor = hexColor(Hex.gold);
+    g.arc(0, 0, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p, false); g.stroke();
+  }
+
   /** v38g：玩家靠近开门、离开关门；v53：门被打烂后变成「半掩的破门」，不再缩没 */
   private tickDoors(dt: number): void {
     const s = this.state;
     // v50：封门牌实时显示功德进度；攒够 60 走到楼梯口自动开封
     this.unlock.tick();
+    this.tickDoorRepair(dt);
     for (const d of this.doorHandles) {
       if (!d.leaf.isValid) continue;
       if (d.broken) {

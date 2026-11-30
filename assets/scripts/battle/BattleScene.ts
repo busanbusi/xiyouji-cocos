@@ -32,6 +32,8 @@ import { AutoCombat } from './AutoCombat';
 import { AutoSkill } from './AutoSkill';
 import { EnvironmentBackdrop } from './EnvironmentBackdrop';
 import { EnvPreset, envForTrial } from './EnvPreset';
+import { ObjectiveGuide } from './ObjectiveGuide';
+import { SceneAtmosphere } from './SceneAtmosphere';
 import { GroundPickups } from './GroundPickups';
 import { SkillProgress, EquipRoll, SkillCardDef } from '../core/SkillProgress';
 import { ExtractSiege } from './ExtractSiege';
@@ -172,6 +174,10 @@ export class BattleScene extends Component {
   /** v51 撤离点停留进度环（搜索点同款） */
   private extractBar: Graphics | null = null;
   private extractProgress = -1;
+  /** v52 目标指引：屏外方向箭头 + 屏内闪烁光环 */
+  private guide: ObjectiveGuide | null = null;
+  /** v52 场景氛围：灯光呼吸 / 雾带漂移 / 横向风粒子 */
+  private atmo: SceneAtmosphere | null = null;
   private fog!: FogOfWar;
   private earlyArmedAt = 0;
 
@@ -372,6 +378,10 @@ export class BattleScene extends Component {
     this.spotFx = null;
     this.env?.destroy();         // 环境层：停掉视差 / 呼吸光 / 氛围粒子
     this.env = null;
+    this.guide?.destroy();       // 目标指引
+    this.guide = null;
+    this.atmo?.destroy();        // 氛围层
+    this.atmo = null;
     EventBus.setFrozen(false);   // 离场复位，避免大厅 Toast 被上一局的时停卡住
   }
 
@@ -390,6 +400,8 @@ export class BattleScene extends Component {
   private applyFreeze(): void {
     const frozen = isBattleFrozen(this.state);
     this.hud?.setFrozen(frozen);
+    this.spotFx?.setFrozen(frozen);
+    this.atmo?.setFrozen(frozen);   // v52：时停时停掉风粒子
     EventBus.setFrozen(frozen);   // 局外 Toast 计时同步冻结
   }
 
@@ -743,6 +755,15 @@ export class BattleScene extends Component {
 
     // 箱体关卡：屏幕下方是一条平台（不是房子）——压低地平线，把下层楼体挡在前景之后
     if (level) this.buildApron(vp, vh);
+
+    // v52 目标指引：世界光环挂在 World 末尾，屏幕箭头挂在 Viewport 末尾
+    this.guide = new ObjectiveGuide(world, vp, vh);
+    this.guide.bind(this.trial, this.trial.doorCost);
+
+    // v52 氛围：灯光配色跟随本关环境预设（寺夜暖灯 / 龙窟冷光）
+    this.atmo = new SceneAtmosphere(world, t,
+      (this.envPreset && this.envPreset.light) || '#F2B45C',
+      (this.envPreset && this.envPreset.skyBottom) || '#3A4E52');
   }
 
   /**
@@ -1088,6 +1109,15 @@ export class BattleScene extends Component {
     // v49：环境层必须在相机 tick 之后拿中心点 —— 视差按镜头位移反向补偿
     if (this.env && this.envPreset) {
       this.env.tick(step, this.camera.center.x, this.camera.center.y, this.envPreset);
+    }
+    this.atmo?.tick(step);
+    // v52：目标指引与镜头同一帧，保证「屏内/屏外」判定用的是刚更新过的视口
+    if (this.guide) {
+      this.guide.tick(step, s, {
+        cx: this.camera.center.x, cy: this.camera.center.y,
+        halfW: BattleLayout.viewW / (2 * this.camZoom),
+        halfH: this.camViewH / (2 * this.camZoom)
+      });
     }
     this.syncWallFronts();                // 换层/探明后更新前段墙，只切 active、不重画
     this.fog.tick(step);                  // 迷雾漂移 / 淡出 + 视口暗角（时停时随本函数一起冻结）

@@ -114,9 +114,14 @@ export function terrainFromLevel(data: LevelData): LevelTerrainResult {
   const extractLayer = 0;                 // 撤离层 = 屋顶（虚拟层 0）
   const entryStair = geo.stairs.find(s => s.roof) || geo.stairs.find(s => !s.roof && s.layer === nLev - 2);
   const gateBaseLayer = entryStair ? layerToTerrain[entryStair.layer] : nLev;
+  /*
+   * v50b：门牌移到「楼梯口」（梯段下端）而不是梯段半腰。
+   * LevelBoxLayout 的口径：ux0 = 脚下那一端，ux0 + du*run = 靠墙的上端；
+   * 深度投影在脚下取 zBase（上端才是 zTop）。旧版取中点和中间深度，
+   * 门牌就悬在楼梯中间，玩家看着像「门在半空、楼梯上不去」。
+   */
   const gateX = entryStair
-    ? entryStair.gL.off + entryStair.ux0 + entryStair.du * entryStair.run * 0.5
-      - (entryStair.zTop + entryStair.zBase) * 0.5 * d + geo.ox
+    ? entryStair.gL.off + entryStair.ux0 - entryStair.zBase * d + geo.ox
     : 0;
   const gate: TerrainDef['gate'] = {
     x: gateX,

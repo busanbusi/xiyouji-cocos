@@ -193,22 +193,35 @@ export class MoveController {
       return;
     }
 
-    const dx = ladder.x - s.player.x;
-    if (Math.abs(dx) > 8) {
-      s.player.x += Math.sign(dx) * Math.min(Math.abs(dx), BattleLayout.playerSpeed * dt);
+    /**
+     * v51：沿**斜线**爬，不再「先走到梯脚再直上直下」。
+     *
+     * 旧版两阶段：横向先走到 ladder.x（踏面中心的投影 x），再垂直升到目标层。
+     * 画面上楼梯是从梯脚斜着架到上层洞口的，于是人物看起来像贴着墙直上直下，
+     * 与底图画出来的楼梯完全不重合。
+     *
+     * 现在每一帧同时朝 (ladder.x, 目标层地板线) 推进，x/y 按同一个比例走，
+     * 轨迹就是一条斜线；中途松手 / 恢复（resumeClimb）也从当前位置直接接着斜着走。
+     */
+    const destY = playerYOf(t, dest);
+    // 上行到 xTop（上层落点）、下行到 xBottom（下层梯脚）；旧档没有这两字段就退回中点
+    const destX = dest < Math.min(ladder.from, ladder.to)
+      ? (ladder.xTop ?? ladder.x)
+      : (ladder.xBottom ?? ladder.x);
+    const dx = destX - s.player.x;
+    const dy = destY - s.player.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 4) {
+      const step = Math.min(dist, BattleLayout.playerClimbSpeed * dt);
+      s.player.x += dx / dist * step;
+      s.player.y += dy / dist * step;
       return;
     }
-    s.player.x = ladder.x;
-    const destY = playerYOf(t, dest);
-    const dy = destY - s.player.y;
-    if (Math.abs(dy) > 3) {
-      s.player.y += Math.sign(dy) * Math.min(Math.abs(dy), BattleLayout.playerClimbSpeed * dt);
-    } else {
-      s.player.y = destY;
-      s.layer = dest;
-      this.stopClimb(false);
-      s.climbCooldown = 0.4;
-    }
+    s.player.x = destX;
+    s.player.y = destY;
+    s.layer = dest;
+    this.stopClimb(false);
+    s.climbCooldown = 0.4;
   }
 
   /**

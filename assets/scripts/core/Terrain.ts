@@ -56,12 +56,19 @@ export interface TerrainRoom {
 
 export interface TerrainLadder {
   id: number;
+  /** 梯段中点的屏幕投影 x（寻梯 / 站立锚点用，不要拿它当爬升终点） */
   x: number;
   from: number;
   to: number;
   yTop: number;
   yBottom: number;
   gate: boolean;
+  /**
+   * v51：梯段两端的投影 x，供人物沿**可视斜梯**爬升。
+   * xBottom = 下层梯脚，xTop = 上层落点。没有这两个字段时退回 x。
+   */
+  xBottom?: number;
+  xTop?: number;
 }
 
 export interface TerrainGate { x: number; y: number; w: number; h: number; ladder: number }

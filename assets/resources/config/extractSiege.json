@@ -30,7 +30,7 @@
   "chapters": [
     {
       "chapter": 1,
-      "seconds": 20,
+      "seconds": 30,
       "requiredPower": 12,
       "baseDps": 2.4,
       "mobCount": 4

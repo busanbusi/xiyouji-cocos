@@ -99,9 +99,13 @@ export function terrainFromLevel(data: LevelData): LevelTerrainResult {
     // 即「上楼梯位置偏移」。统一改用 (zTop+zBase)/2，side/mid 两种梯子都精确对齐踏面中心。
     const ladderZ = (sg.zTop + sg.zBase) * 0.5;
     const px = sg.gL.off + sg.ux0 + sg.du * sg.run * 0.5 - ladderZ * d + geo.ox;
+    // v51：两端投影。下端用 zBase、上端用 zTop，和底图斜梯的踏面两端对齐。
+    const xBottom = sg.gL.off + sg.ux0 - sg.zBase * d + geo.ox;
+    const xTop = sg.gL.off + sg.ux0 + sg.du * sg.run - sg.zTop * d + geo.ox;
     ladders.push({
       id: lid++,
       x: px,
+      xBottom, xTop,
       from: fromT,
       to: toT,
       yTop: floorLines[Math.min(fromT, toT)],

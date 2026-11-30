@@ -169,6 +169,9 @@ export class BattleScene extends Component {
   private siege: ExtractSiege | null = null;
   private clock!: HazardClock;
   private extractCtl!: ExtractionController;
+  /** v51 撤离点停留进度环（搜索点同款） */
+  private extractBar: Graphics | null = null;
+  private extractProgress = -1;
   private fog!: FogOfWar;
   private earlyArmedAt = 0;
 
@@ -600,6 +603,11 @@ export class BattleScene extends Component {
       ex.x, ex.y, StyleSet.extract);
     text(exNode, 'L', '撤离点', 16, Hex.jade, 0, 0,
       this.trial.extractRadius * 2, this.trial.extractRadius * 2);
+    /** v51：撤离点的停留进度环，位置和搜索点一致，画在圆牌外圈 */
+    const eb = new Node('ExtractDwell');
+    eb.setParent(exNode);
+    eb.addComponent(UITransform).setContentSize(2, 2);
+    this.extractBar = eb.addComponent(Graphics);
 
     const layer = new Node('Enemies');
     layer.setParent(world);
@@ -721,9 +729,15 @@ export class BattleScene extends Component {
     console.log(`[Battle][v39] 遮挡管理器就绪：${this.occlusion.participantCount} 个参与者 · ` +
       `模式 ${this.occlusion.mode} · 主角/小兵/分身脚底已统一（差 0px）`);
 
-    // ——— 前景遮挡：压住世界上下边缘，并给视口上下加一道渐变暗边 ———
-    box(world, 'ForegroundTop', t.worldW, 22, 0, t.worldH / 2 - 11, StyleSet.foreground);
-    box(world, 'ForegroundBottom', t.worldW, 22, 0, -t.worldH / 2 + 11, StyleSet.foreground);
+    /**
+     * v51：删掉 World 内那两条 ForegroundTop/Bottom 压边。
+     *
+     * 它们画在 worldH/2 ± 11，而屋顶地板线是 floorLines[0] ≈ worldH/2 − 32，
+     * 角色站上屋顶后腰部正好落进这条 22px 的深色带里；又因为它在 World 子节点末尾
+     * 创建、z 序高于主角，表现就是「楼顶一条黑边遮住了人物」。
+     * 屏幕级的 EdgeTop / EdgeBottom 仍然存在，负责视口上下收边；
+     * 世界外的空白现在由 v49 环境层（cameraW × cameraH）铺满，不需要这两条兜底。
+     */
     box(vp, 'EdgeTop', BattleLayout.viewW, 22, 0, vh / 2 - 11, StyleSet.foreground);
     box(vp, 'EdgeBottom', BattleLayout.viewW, 22, 0, -vh / 2 + 11, StyleSet.foreground);
 
@@ -919,6 +933,7 @@ export class BattleScene extends Component {
     this.extractCtl = new ExtractionController(s, this.trial, {
       banner: (title, num) => this.hud.banner(title, num),
       toast,
+      progress: (ratio) => this.paintExtractProgress(ratio),
       onSiegeBegin: () => {
         const seconds = this.siege!.begin();
         this.hud.renderBuild(this.progression);
@@ -1108,6 +1123,31 @@ export class BattleScene extends Component {
     this.hud.tick(step);                  // 横幅 / 飘字也按游戏时间推进
   }
 
+
+  /**
+   * v51：撤离点停留进度环 —— 与搜索点同款「暗底轨道 + 金色进度弧 + 末端光点」。
+   * ratio=0 时清空，避免撤离结束后留一圈残影。
+   */
+  private paintExtractProgress(ratio: number): void {
+    const g = this.extractBar;
+    if (!g || !g.isValid) return;
+    const p = Math.max(0, Math.min(1, ratio));
+    if (p === this.extractProgress) return;   // 没变化就不重画（空闲帧每帧都会收到 0）
+    this.extractProgress = p;
+    g.clear();
+    if (p <= 0) return;
+    const R = this.trial.extractRadius + 12;
+    const start = -Math.PI / 2;
+    const end = start + Math.PI * 2 * p;
+    g.lineWidth = 5;
+    g.strokeColor = new Color(7, 22, 28, 200);
+    g.arc(0, 0, R, 0, Math.PI * 2, false); g.stroke();
+    g.lineWidth = 3;
+    g.strokeColor = hexColor(Hex.gold);
+    g.arc(0, 0, R, start, end, false); g.stroke();
+    g.fillColor = hexColor(Hex.gold);
+    g.circle(Math.cos(end) * R, Math.sin(end) * R, 4); g.fill();
+  }
 
   /** v38g：玩家靠近开门、离开关门；门被打烂后永久敞开 */
   private tickDoors(dt: number): void {

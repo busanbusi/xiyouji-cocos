@@ -52,6 +52,10 @@ export class RoomUnlock {
 
   /** 命中测试由 BattleScene 统一做，p 为相机反算后的世界坐标 */
   hit(p: Point): boolean {
+    // v51：封门已开就别再吞点击 —— 撤离点就在梯口旁边，
+    // 旧版这里仍返回 true，onMapTouch 第一个判断就命中并 return，
+    // 于是「点撤离点没有反应」。
+    if (this.state.unlocked) return false;
     const g = this.trial.terrain.gate;
     return Math.abs(p.x - g.x) <= g.w / 2 + 12
       && Math.abs(p.y - g.y) <= g.h / 2 + 12;

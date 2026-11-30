@@ -46,6 +46,10 @@ export interface LevelArtDoorHandle {
   swing: number;
   leaf: Node;
   bar: Graphics;
+  /** v53：门板装饰层（门钉 / 门环 / 包角，程序化，不依赖新贴图） */
+  decor: Graphics;
+  /** v53：门板破损层（挂在 leaf 下的 1×1 局部坐标，随门扇仿射一起变形） */
+  crack: Graphics;
   hp: number;
   maxHp: number;
   broken: boolean;
@@ -176,6 +180,66 @@ function affineToNodeTransform(a00: number, a01: number, a10: number, a11: numbe
  * @param worldH 世界高
  * @returns 创建的节点数组（供销毁/剔除管理）
  */
+/**
+ * v53 程序化门饰：在纯木纹贴图上补国风构件（1×1 局部坐标）。
+ * 铜色用两套明度做「受光/背光」，避免一整块平色显得像贴纸。
+ *
+ * 这是**过渡方案**：真要「石门 / 兽首铜门 / 雕花木门」那种精度，
+ * 仍建议用 ImageGen 出整张门贴图直接替换 art/box/door_wood_v*.png；
+ * 到时把 DOOR_DECOR_ON 关掉即可，不用改其它代码。
+ */
+const DOOR_DECOR_ON = true;
+
+function paintDoorDecor(g: Graphics, d: LevelArtDoor): void {
+  if (!DOOR_DECOR_ON) return;
+  const brass = new Color(198, 152, 66, 235);
+  const brassHi = new Color(246, 214, 130, 220);
+  const dark = new Color(38, 24, 14, 210);
+
+  // 上下横枋：把一整块木纹分成「门框 + 门心」，视觉上立刻不像纯色板
+  g.fillColor = dark;
+  g.rect(0, 0.90, 1, 0.10); g.fill();
+  g.rect(0, 0, 1, 0.07); g.fill();
+  g.fillColor = brass;
+  g.rect(0, 0.88, 1, 0.022); g.fill();
+  g.rect(0, 0.07, 1, 0.018); g.fill();
+
+  // 门钉：3 列 × 5 行，暗底 + 高光两笔做出铜泡的立体感
+  const cols = [0.17, 0.5, 0.83];
+  const rows = [0.16, 0.30, 0.44, 0.58, 0.72];
+  for (const x of cols) {
+    for (const y of rows) {
+      g.fillColor = dark;
+      g.circle(x, y, 0.031); g.fill();
+      g.fillColor = brass;
+      g.circle(x, y, 0.023); g.fill();
+      g.fillColor = brassHi;
+      g.circle(x - 0.006, y + 0.006, 0.009); g.fill();
+    }
+  }
+
+  // 铺首门环：中间偏下，暗盘 + 铜环 + 高光弧
+  const cx = 0.5, cy = 0.36;
+  g.fillColor = dark;
+  g.circle(cx, cy, 0.10); g.fill();
+  g.fillColor = brass;
+  g.circle(cx, cy, 0.083); g.fill();
+  g.fillColor = dark;
+  g.circle(cx, cy, 0.064); g.fill();
+  g.lineWidth = 0.018;
+  g.strokeColor = brassHi;
+  g.arc(cx, cy - 0.035, 0.048, 0.15 * Math.PI, 0.85 * Math.PI, false);
+  g.stroke();
+
+  // 四角包铁（只画左右下角，上角被横枋盖住）
+  g.fillColor = brass;
+  [[0.015, 0.075], [0.955, 0.075]].forEach(([x, y]) => {
+    g.moveTo(x, y); g.lineTo(x + 0.09, y);
+    g.lineTo(x + 0.045, y + 0.075); g.lineTo(x, y);
+    g.fill();
+  });
+}
+
 export function attachLevelArt(
   world: Node, level: LevelData, worldW: number, worldH: number
 ): LevelArtResult {
@@ -302,6 +366,34 @@ export function attachLevelArt(
         if (sf && inner.isValid) spr.spriteFrame = sf;
       });
 
+      /**
+       * v53 装饰层：在纯木纹贴图上叠国风门构件 —— 上下横枋、门钉、铺首门环、四角包铁。
+       * 1×1 局部坐标随门扇仿射一起变形，所以斜门 / 圆顶门上的门钉也不会飘。
+       * 这样不必等新贴图就能把「简陋木板」变成能看的门；后续换成精细贴图时，
+       * 这层可以直接关掉（见 DOOR_DECOR_ON）。
+       */
+      const decorNode = new Node('DoorDecor' + i);
+      decorNode.setParent(inner);
+      const dt2 = decorNode.addComponent(UITransform);
+      dt2.setContentSize(1, 1);
+      dt2.setAnchorPoint(0, 0);
+      decorNode.setPosition(0, 0, 0);
+      const decor = decorNode.addComponent(Graphics);
+      paintDoorDecor(decor, d);
+
+      /**
+       * v53 破损层：门板贴图之上的 1×1 Graphics，坐标与 inner 完全一致，
+       * 所以画出来的裂纹 / 破洞会跟着门的仿射（斜门、圆顶门）一起变形。
+       * 只在受击 / 破损时绘制，完好门一层都不画，性能开销为零。
+       */
+      const crackNode = new Node('DoorCrack' + i);
+      crackNode.setParent(inner);
+      const ct = crackNode.addComponent(UITransform);
+      ct.setContentSize(1, 1);
+      ct.setAnchorPoint(0, 0);
+      crackNode.setPosition(0, 0, 0);
+      const crack = crackNode.addComponent(Graphics);
+
       // 门血条：被小兵攻击掉血后才显示，挂在 world 上用世界坐标。
       const barNode = new Node('DoorBar' + i);
       barNode.setParent(world);
@@ -321,6 +413,8 @@ export function attachLevelArt(
         swing,
         leaf: inner,
         bar,
+        decor,
+        crack,
         hp: 60,
         maxHp: 60,
         broken: false

@@ -1179,7 +1179,7 @@ export class BattleScene extends Component {
     g.circle(Math.cos(end) * R, Math.sin(end) * R, 4); g.fill();
   }
 
-  /** v38g：玩家靠近开门、离开关门；门被打烂后永久敞开 */
+  /** v38g：玩家靠近开门、离开关门；v53：门被打烂后变成「半掩的破门」，不再缩没 */
   private tickDoors(dt: number): void {
     const s = this.state;
     // v50：封门牌实时显示功德进度；攒够 60 走到楼梯口自动开封
@@ -1187,7 +1187,8 @@ export class BattleScene extends Component {
     for (const d of this.doorHandles) {
       if (!d.leaf.isValid) continue;
       if (d.broken) {
-        d.targetFactor = 0.08;
+        // 破门留在门框里：半掩 + 歪斜，看得见碎裂痕迹，但不再挡人 / 挡怪
+        d.targetFactor = 0.62;
       } else {
         const near = s.layer === d.layer && Math.abs(s.player.x - d.x) < 34;
         d.targetFactor = near ? 0.08 : 1;
@@ -1197,7 +1198,67 @@ export class BattleScene extends Component {
       // swing<0 的右铰链门：从右侧收起，视觉上不会像平移穿墙
       d.leaf.setScale(f, 1, 1);
       d.leaf.setPosition(d.swing < 0 ? 1 - f : 0, 0, 0);
+      // 破损门微微歪斜（贴着切口挂住），完好门归零
+      d.leaf.angle = d.broken ? (d.swing < 0 ? -7 : 7) : 0;
       this.paintDoorBar(d);
+    }
+  }
+
+  /**
+   * v53：程序化门板破损 —— 在 1×1 的 inner 局部坐标里画裂纹与破洞，
+   * 会随门的仿射（斜门 / 圆顶门）一起变形，不需要额外贴图。
+   *
+   * @param stage 0=完好、1~2=掉血裂纹、3=彻底破损（大破洞 + 焦边）
+   */
+  private paintDoorCrack(d: LevelArtDoorHandle, stage: number): void {
+    const g = d.crack;
+    if (!g || !g.isValid) return;
+    g.clear();
+    if (stage <= 0) return;
+
+    // 焦黑底：随破损加深，覆盖整扇门但保持半透明，木纹仍看得见
+    g.fillColor = new Color(24, 14, 10, stage >= 3 ? 104 : (stage === 2 ? 54 : 24));
+    g.rect(0, 0, 1, 1); g.fill();
+
+    // 主裂纹：从门板中上部斜劈下来，逐段折线才有「裂」的感觉
+    const cracks: Array<Array<[number, number]>> = [
+      [[0.30, 0.94], [0.44, 0.72], [0.36, 0.58], [0.58, 0.36], [0.50, 0.14]],
+      [[0.72, 0.88], [0.58, 0.66], [0.68, 0.48], [0.52, 0.26]],
+      [[0.16, 0.62], [0.34, 0.50], [0.28, 0.34]]
+    ];
+    const n = stage >= 3 ? 3 : (stage === 2 ? 2 : 1);
+    for (let k = 0; k < n; k++) {
+      const pts = cracks[k];
+      // 深色宽底 + 亮色细芯，做出裂缝的立体感
+      g.lineWidth = 0.036;
+      g.strokeColor = new Color(18, 10, 8, 230);
+      g.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+      g.stroke();
+      g.lineWidth = 0.012;
+      g.strokeColor = new Color(226, 176, 110, 150);
+      g.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+      g.stroke();
+    }
+
+    // 彻底破损：门板中部一个不规则破洞，露出后面的暗色（用深色多边形模拟）
+    if (stage >= 3) {
+      g.fillColor = new Color(10, 8, 7, 235);
+      const hole: Array<[number, number]> = [
+        [0.38, 0.62], [0.56, 0.66], [0.66, 0.52], [0.60, 0.36], [0.44, 0.30], [0.32, 0.46]
+      ];
+      g.moveTo(hole[0][0], hole[0][1]);
+      for (let i = 1; i < hole.length; i++) g.lineTo(hole[i][0], hole[i][1]);
+      g.lineTo(hole[0][0], hole[0][1]);
+      g.fill();
+      // 破洞边缘的木刺
+      g.lineWidth = 0.014;
+      g.strokeColor = new Color(198, 142, 84, 210);
+      g.moveTo(hole[0][0], hole[0][1]);
+      for (let i = 1; i < hole.length; i++) g.lineTo(hole[i][0], hole[i][1]);
+      g.lineTo(hole[0][0], hole[0][1]);
+      g.stroke();
     }
   }
 
@@ -1232,9 +1293,13 @@ export class BattleScene extends Component {
     d.hp = Math.max(0, d.hp - amount);
     if (d.hp === 0) {
       d.broken = true;
-      d.targetFactor = 0.08;
+      d.targetFactor = 0.62;
       this.hud.toast('门被妖怪攻破！');
     }
+    // 裂纹随掉血逐步出现：>66% 一道、33~66% 两道、破损 → 破洞 + 焦边
+    const ratio = d.hp / d.maxHp;
+    const stage = d.broken ? 3 : (ratio <= 1 / 3 ? 2 : (ratio <= 2 / 3 ? 1 : 0));
+    this.paintDoorCrack(d, stage);
     this.paintDoorBar(d);
   }
 

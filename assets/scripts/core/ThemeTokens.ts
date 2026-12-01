@@ -358,7 +358,36 @@ export const LobbyArt = {
   pair: 'art/lobby/icons/B-06-pair',
   incense: 'art/lobby/icons/A-06-incense',
   frame: 'art/lobby/icons/B-12-frame-wood',
-  depart: 'art/lobby/icons/B-13-btn-depart'
+  depart: 'art/lobby/icons/B-13-btn-depart',
+  /**
+   * v56 国风 UI 素材（用户提供的整套截图同款按钮 / 图标）。
+   * 背景保持不变，只用这些替换按钮与图标；所有文案按截图 1:1。
+   */
+  ui: 'art/lobby/ui/',
+  uiIcons: {
+    fabao: 'art/lobby/ui/ic_fabao',
+    shitu: 'art/lobby/ui/ic_shitu',
+    cangjing: 'art/lobby/ui/ic_cangjing',
+    jiebu: 'art/lobby/ui/ic_jiebu',
+    xingnang: 'art/lobby/ui/ic_xingnang',
+    zaohua: 'art/lobby/ui/ic_zaohua',
+    shilian: 'art/lobby/ui/ic_shilian',
+    tongdao: 'art/lobby/ui/ic_tongdao',
+    huodong: 'art/lobby/ui/ic_huodong',
+    shangcheng: 'art/lobby/ui/ic_shangcheng',
+    haoyou: 'art/lobby/ui/ic_haoyou'
+  },
+  uiBtn: {
+    arrowLeft: 'art/lobby/ui/arrow_left',
+    arrowRight: 'art/lobby/ui/arrow_right',
+    modeNormal: 'art/lobby/ui/mode_normal',
+    modeElite: 'art/lobby/ui/mode_elite',
+    depart: 'art/lobby/ui/btn_depart',
+    start: 'art/lobby/ui/btn_start',
+    cardGate: 'art/lobby/ui/card_gate',
+    cardCompanion: 'art/lobby/ui/icon_companion',
+    cardRelic: 'art/lobby/ui/icon_relic'
+  }
 } as const;
 
 export function slotStyle(quality: QualityKey): PanelStyle {

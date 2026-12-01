@@ -1,0 +1,87 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>大厅布局 · 素材还原预览</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#1a1410;display:flex;justify-content:center;align-items:flex-start;padding:20px;font-family:"PingFang SC",sans-serif}
+.phone{width:600px;height:1067px;position:relative;overflow:hidden;background:#251913;border:3px solid #6b4a28;border-radius:18px;box-shadow:0 0 60px #000}
+/* 背景：用截图裁掉UI后的暗色氛围（示意），实际游戏用现有动态底图 */
+.bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,#4a2a1a 0%,#2a1a12 45%,#150e0a 100%);}
+.bg::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 20% 80%,#8a3a1088,transparent 35%),radial-gradient(circle at 80% 75%,#8a3a1066,transparent 30%);}
+.ring{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:440px;height:440px;border:14px solid #8a6238;border-radius:50%;box-shadow:inset 0 0 60px #000,0 0 30px #c98a3a55;opacity:.75}
+.hero{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);font-size:150px;filter:drop-shadow(0 12px 20px #000)}
+/* 顶部 */
+.top{position:absolute;top:18px;left:20px;right:20px;display:flex;align-items:center;gap:14px}
+.seal{width:78px;height:82px;background:#e8d5a8;border:3px solid #8a6238;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:44px;color:#9c2f1e;font-weight:bold}
+.title{color:#f3d99a;font-size:23px;font-weight:bold}
+.stat{color:#bfa878;font-size:12px;margin-top:5px}
+.capsule{margin-left:auto;color:#e8d5a8;font-size:20px;letter-spacing:6px}
+.workshop{position:absolute;top:108px;right:24px;color:#f3d99a;font-size:15px;background:#3a2818cc;border:1px solid #8a6238;padding:7px 14px;border-radius:4px}
+/* 侧栏 */
+.side{position:absolute;top:170px;display:flex;flex-direction:column;gap:26px}
+.side.left{left:20px}.side.right{right:20px}
+.sidebtn{width:76px;text-align:center;color:#e8d5a8;font-size:15px;position:relative}
+.sidebtn .ic{width:52px;height:52px;background:#8a623844;border:1px solid #8a6238;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 4px}
+.sidebtn .rd{position:absolute;right:6px;top:-4px;width:9px;height:9px;background:#d9483a;border-radius:50%;box-shadow:0 0 5px #f60}
+/* 章节 / 模式 */
+.chapter{position:absolute;top:150px;left:50%;transform:translateX(-50%);color:#f7dca0;font-size:24px;font-weight:bold;text-shadow:0 2px 6px #000;white-space:nowrap}
+.modes{position:absolute;top:205px;left:50%;transform:translateX(-50%);display:flex}
+.modes img{width:150px;height:52px;object-fit:contain}
+.arrows img{position:absolute;top:320px;width:96px;height:96px;object-fit:contain}
+.arrows .l{left:24px}.arrows .r{right:24px}
+/* 中部纸条 */
+.note{position:absolute;background:#e8d9b6;color:#4a3018;font-size:12px;padding:8px 12px;box-shadow:2px 3px 8px #0008;transform:rotate(-3deg)}
+.n1{top:255px;right:80px}.n2{top:430px;right:100px}.n3{top:430px;left:70px}
+.quote{position:absolute;bottom:305px;left:50%;transform:translateX(-50%);color:#f3d99a;font-size:15px;text-shadow:0 2px 4px #000}
+/* 三张卡片 */
+.cards{position:absolute;bottom:170px;left:0;right:0;display:flex;justify-content:center;gap:14px}
+.card{width:150px;height:160px;background:#e8d5a8;border:2px solid #a07840;border-radius:6px;text-align:center;padding:8px;box-shadow:0 4px 12px #0008}
+.card .t{font-size:16px;color:#3a2610;font-weight:bold}
+.card .d{font-size:11px;color:#6b4a20;margin-top:4px}
+.card .n{font-size:11px;color:#8a6a3a}
+.card img{width:56px;height:56px;object-fit:contain;margin-top:6px}
+/* 出发 / 消耗 */
+.depart{position:absolute;bottom:66px;left:50%;transform:translateX(-50%);width:460px;height:140px;object-fit:contain}
+.cost{position:absolute;bottom:24px;right:26px;color:#f3d99a;font-size:15px}
+/* 底栏 */
+.bottom{position:absolute;bottom:0;left:0;right:0;height:92px;background:#1a100ccc;display:flex;justify-content:space-around;align-items:center;border-top:1px solid #6b4a2866}
+.tab{color:#cbb489;font-size:13px;text-align:center;width:70px;position:relative}
+.tab .ic{width:42px;height:42px;margin:0 auto 3px;background:#6b4a2844;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:22px}
+.tab.start .ic{width:70px;height:70px;margin-top:-22px;background:none}
+.tab .rd{position:absolute;right:12px;top:-2px;width:8px;height:8px;background:#d9483a;border-radius:50%}
+</style></head><body>
+<div class="phone">
+ <div class="bg"></div><div class="ring"></div><div class="hero">🐒</div>
+ <div class="top"><div class="seal">悟</div><div><div class="title">齐天大圣 · 行者</div><div class="stat">香火 56/50　功德 3188　已盖印 0/81</div></div><div class="capsule">••• ◎</div></div>
+ <div class="workshop">天工阁 · 造化炉</div>
+ <div class="side left">
+  <div class="sidebtn"><div class="ic">⚔</div>法器<div class="rd"></div></div>
+  <div class="sidebtn"><div class="ic">👥</div>师徒<div class="rd"></div></div>
+  <div class="sidebtn"><div class="ic">📕</div>藏经<div class="rd"></div></div>
+ </div>
+ <div class="side right">
+  <div class="sidebtn"><div class="ic">📜</div>劫簿<div class="rd"></div></div>
+  <div class="sidebtn"><div class="ic">👹</div>试炼<div class="rd"></div></div>
+  <div class="sidebtn"><div class="ic">👥</div>同道<div class="rd"></div></div>
+ </div>
+ <div class="chapter">第1章 金蝉遭贬</div>
+ <div class="modes"><img src="assets/resources/art/lobby/ui/modes.png"><img src="assets/resources/art/lobby/ui/modes.png" style="transform:scaleX(-1);opacity:.6"></div>
+ <div class="arrows"><img class="l" src="assets/resources/art/lobby/ui/arrows.png"><img class="r" src="assets/resources/art/lobby/ui/arrows.png" style="transform:scaleX(-1)"></div>
+ <div class="note n1">西行<br>不止于万里<br>更在于心</div>
+ <div class="note n2">一路西行<br>皆是执念</div>
+ <div class="note n3">若见诸相非相<br>即见如来</div>
+ <div class="quote">这一路 是取经，也是修心　｜　踏破凌霄 方成正果</div>
+ <div class="cards">
+  <div class="card"><div class="t">破境 · 魔王</div><div class="d">击败魔王</div><div class="n">(0/1)</div><img src="assets/resources/art/lobby/ui/card_gate.png"></div>
+  <div class="card"><div class="t">众生 · 同行</div><div class="d">完成3次助战</div><div class="n">(1/3)</div><img src="assets/resources/art/lobby/ui/icon_companion.png"></div>
+  <div class="card"><div class="t">造化 · 收集</div><div class="d">收集50点灵气</div><div class="n">(12/50)</div><img src="assets/resources/art/lobby/ui/icon_relic.png"></div>
+ </div>
+ <img class="depart" src="assets/resources/art/lobby/ui/btn_depart.png">
+ <div class="cost">⚡ 消耗5香火</div>
+ <div class="bottom">
+  <div class="tab"><div class="ic">🎁</div>活动<div class="rd"></div></div>
+  <div class="tab"><div class="ic">🎒</div>行囊<div class="rd"></div></div>
+  <div class="tab"><div class="ic">👥</div>队伍<div class="rd"></div></div>
+  <div class="tab start"><div class="ic"><img src="assets/resources/art/lobby/ui/btn_start.png" width="70" height="70"></div>启程</div>
+  <div class="tab"><div class="ic">👹</div>渡劫</div>
+  <div class="tab"><div class="ic">🏪</div>商城<div class="rd"></div></div>
+  <div class="tab"><div class="ic">👥</div>好友<div class="rd"></div></div>
+ </div>
+</div></body></html>

@@ -1,0 +1,76 @@
+{
+  "ver": "1.0.27",
+  "importer": "image",
+  "imported": true,
+  "uuid": "5b61af1e-0621-4daa-b6cd-9c8e98c5d32e",
+  "files": [
+    ".json",
+    ".png"
+  ],
+  "subMetas": {
+    "6c48a": {
+      "importer": "texture",
+      "uuid": "5b61af1e-0621-4daa-b6cd-9c8e98c5d32e@6c48a",
+      "displayName": "ic_cangjing",
+      "id": "6c48a",
+      "name": "texture",
+      "userData": {
+        "wrapModeS": "clamp-to-edge",
+        "wrapModeT": "clamp-to-edge",
+        "imageUuidOrDatabaseUri": "5b61af1e-0621-4daa-b6cd-9c8e98c5d32e",
+        "isUuid": true,
+        "visible": false,
+        "minfilter": "linear",
+        "magfilter": "linear",
+        "mipfilter": "none",
+        "anisotropy": 0
+      },
+      "ver": "1.0.22",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "f9943": {
+      "importer": "sprite-frame",
+      "uuid": "5b61af1e-0621-4daa-b6cd-9c8e98c5d32e@f9943",
+      "displayName": "ic_cangjing",
+      "id": "f9943",
+      "name": "spriteFrame",
+      "userData": {
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "offset": {
+          "x": 0,
+          "y": 0
+        },
+        "originalSize": {
+          "width": 0,
+          "height": 0
+        },
+        " rotated": false,
+        "trimType": "auto",
+        "isUuid": true,
+        "imageUuidOrDatabaseUri": "5b61af1e-0621-4daa-b6cd-9c8e98c5d32e@6c48a",
+        "atlasUuid": ""
+      },
+      "ver": "1.0.12",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    }
+  },
+  "userData": {
+    "type": "sprite-frame",
+    "fixAlphaTransparencyArtifacts": false,
+    "hasAlpha": true,
+    "redirect": "5b61af1e-0621-4daa-b6cd-9c8e98c5d32e@f9943"
+  }
+}

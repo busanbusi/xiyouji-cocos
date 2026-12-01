@@ -1,4 +1,4 @@
-import { _decorator, Component, EventTouch, Node, UITransform, Label } from 'cc';
+import { _decorator, Component, EventTouch, Node, UITransform, Label, UIOpacity, Graphics, Color } from 'cc';
 import {
   Hex, StyleSet, Type, QualityKey, PanelStyle,
   slotStyle, LobbyHex, LobbyStyle, LobbyArt, hexColor
@@ -119,40 +119,76 @@ export class LobbyView extends Component {
     // 场景层（在 UI 之前建，才能被 UI 压住）：会转的金环 → 压暗层
     this.buildScene(root);
 
-    // 1 顶部：身份 + 三种货币（纸底印章头像 + 亮字）
+    /**
+     * v56 大厅布局：按用户给的截图 1:1 还原**按钮与文字**，背景不动。
+     * 所有交互回调保持原样，只换皮与位置。
+     */
+
+    // 1 顶部：方印「悟」+ 称号 + 三行资源（截图：齐天大圣·行者 / 香火…功德…已盖印…）
     box(root, 'Avatar', 96, 100, -286, 578, LobbyStyle.avatar);
-    this.avatarGlyph = text(root, 'AvatarGlyph', '唐', 42, LobbyHex.cinnabar, -286, 582, 88);
-    this.playerName = text(root, 'PlayerName', '取经人 · 玄奘', Type.body + 2, LobbyHex.light, -160, 604, 260);
-    this.currencyLabel = text(root, 'Currency', '', Type.caption, LobbyHex.paperD, -160, 566, 300);
+    this.avatarGlyph = text(root, 'AvatarGlyph', '悟', 42, LobbyHex.cinnabar, -286, 582, 88);
+    this.playerName = text(root, 'PlayerName', '齐天大圣 · 行者', Type.body + 3, LobbyHex.goldL, -158, 606, 270);
+    this.currencyLabel = text(root, 'Currency', '', Type.caption, LobbyHex.paperD, -158, 566, 320);
     text(root, 'Capsule', '•••　◎', Type.body, LobbyHex.paper, 296, 580, 130);
 
-    // 右上天工阁入口（造化炉 → 原有 Atelier 面板）：上移到顶栏正下方，独占一行，
-    // 避免与居中的「第 X 章 · 关卡名」标签争位（对应 HTML 的 top:9.8%）
+    // 右上天工阁入口（截图：天工阁 · 造化炉）
     const forge = box(root, 'Workshop', 240, 48, 226, 512, LobbyStyle.forge);
     text(forge, 'Label', '天工阁 · 造化炉', 14, LobbyHex.goldL, -12, 0, 210);
     tap(forge, () => this.openAtelier());
 
+    // 左侧竖排：法器 / 师徒 / 藏经（截图带红点提示）
+    const leftTabs: Array<[string, string, () => void]> = [
+      ['法器', LobbyArt.uiIcons.fabao, () => this.openArtifacts()],
+      ['师徒', LobbyArt.uiIcons.shitu, () => this.openRoster()],
+      ['藏经', LobbyArt.uiIcons.cangjing, () => this.openReliquary()]
+    ];
+    leftTabs.forEach(([name, icon, fn], i) => {
+      const n = new Node('LeftTab' + i);
+      n.setParent(root);
+      n.addComponent(UITransform).setContentSize(88, 118);
+      n.setPosition(-324, 350 - i * 118, 0);
+      sprite(n, 'Icon', icon, 58, 58, 0, 14);
+      text(n, 'Label', name, 16, LobbyHex.goldL, 0, -34, 84);
+      tap(n, fn);
+      // 截图里的红点提示
+      const dot = box(n, 'Dot', 8, 8, 30, 42, LobbyStyle.dot);
+      dot.active = true;
+    });
+
+    // 右侧竖排：劫簿 / 试炼 / 同道（截图带红点提示）
+    const rightTabs: Array<[string, string, () => void]> = [
+      ['劫簿', LobbyArt.uiIcons.jiebu, () => this.openJournal()],
+      ['试炼', LobbyArt.uiIcons.shilian, () => this.toast('试炼场即将开放')],
+      ['同道', LobbyArt.uiIcons.tongdao, () => this.toast('同道好友即将开放')]
+    ];
+    rightTabs.forEach(([name, icon, fn], i) => {
+      const n = new Node('RightTab' + i);
+      n.setParent(root);
+      n.addComponent(UITransform).setContentSize(88, 118);
+      n.setPosition(324, 350 - i * 118, 0);
+      sprite(n, 'Icon', icon, 58, 58, 0, 14);
+      text(n, 'Label', name, 16, LobbyHex.goldL, 0, -34, 84);
+      tap(n, fn);
+      box(n, 'Dot', 8, 8, 30, 42, LobbyStyle.dot).active = true;
+    });
+
     // ——— 中央主视觉 ———
     this.buildStage(root);
 
-    // 顶部「第 X 章 · 关卡名」标签：独占一行、水平居中（对应 HTML 13.9%~18.2%）
-    const chapter = box(root, 'ChapterTop', 300, 56, 0, 452, LobbyStyle.chapter);
-    this.chapterLabel = text(chapter, 'Chapter', '第 1 章', Type.plaqueTitle, '#f3d99a', -62, 1, 130);
-    this.nameLabel = text(chapter, 'Name', '', Type.plaqueTitle, '#f7dca0', 56, 1, 170);
+    // 顶部「第 1 章 金蝉遭贬」横幅（截图：金字红底木牌）
+    const chapter = box(root, 'ChapterTop', 360, 58, 0, 452, LobbyStyle.chapter);
+    this.chapterLabel = text(chapter, 'Chapter', '第 1 章', Type.plaqueTitle, '#f3d99a', -92, 1, 150);
+    this.nameLabel = text(chapter, 'Name', '', Type.plaqueTitle, '#f7dca0', 58, 1, 190);
 
-    // 模式切换：参考图深色小胶囊（对应 HTML 18.7%~21.8%）
-    this.modeNormal = box(root, 'ModeNormal', 110, 42, -60, 397, LobbyStyle.modeOn);
-    text(this.modeNormal, 'Label', '普通模式', 19, '#eaf6ee', 0, 0, 104);
-    this.modeElite = box(root, 'ModeElite', 110, 42, 60, 397, LobbyStyle.modeOff);
-    text(this.modeElite, 'Label', '精英模式', 19, '#b8a98f', 0, 0, 104);
+    // 模式切换：截图「普通模式 / 精英模式」，素材本身带字，不再叠加文字
+    this.modeNormal = sprite(root, 'ModeNormal', LobbyArt.uiBtn.modeNormal, 150, 52, -104, 392);
+    this.modeElite = sprite(root, 'ModeElite', LobbyArt.uiBtn.modeElite, 150, 52, 104, 392);
     tap(this.modeNormal, () => { this.mode = '普通模式'; this.refresh(); });
     tap(this.modeElite, () => { this.mode = '精英模式'; this.refresh(); });
 
-    // 左右翻页箭头 + 圆点分页（7 点）
-    const prev = box(root, 'Prev', 59, 59, -337, 394, LobbyStyle.tab);
-    text(prev, 'Label', '‹', 34, LobbyHex.goldL, 0, -2, 60);
-    const next = box(root, 'Next', 59, 59, 337, 394, LobbyStyle.tab);
-    text(next, 'Label', '›', 34, LobbyHex.goldL, 0, -2, 60);
+    // 左右翻页箭头：截图素材是羊皮纸方牌 + 箭头，素材本身带字
+    const prev = sprite(root, 'Prev', LobbyArt.uiBtn.arrowLeft, 96, 96, -322, 330);
+    const next = sprite(root, 'Next', LobbyArt.uiBtn.arrowRight, 96, 96, 322, 330);
     tap(prev, () => { this.current = this.current === 1 ? 81 : this.current - 1; this.refresh(); });
     tap(next, () => { this.current = this.current === 81 ? 1 : this.current + 1; this.refresh(); });
     for (let i = 0; i < 7; i++) {
@@ -162,50 +198,55 @@ export class LobbyView extends Component {
       tap(d, () => { this.current = idx + 1; this.refresh(); });
     }
 
-    // ——— 通关条件：整体缩小为 1/3，下移贴住底栏（对应 HTML action-zone 72.5%）———
+    // ——— 三张通关条件卡：截图「破境·魔王 / 众生·同行 / 造化·收集」———
+    // 底纸用素材里的羊皮纸，图标与文案按截图 1:1
     const conds = new Node('Conditions');
     conds.setParent(root);
-    conds.addComponent(UITransform).setContentSize(700, 92);
-    conds.setPosition(0, -315, 0);
-    conds.setScale(0.3333, 0.3333, 1);
-    this.makeCondition(conds, '信物', '集齐全套信物', LobbyArt.coin, -226, 0);
-    this.makeCondition(conds, '行', '完成剧情', LobbyArt.book, 0, 0);
-    this.makeCondition(conds, '撤离', `坚守 ${holdSecondsOf(this.current)}s`, LobbyArt.portal, 226, 0);
+    conds.addComponent(UITransform).setContentSize(700, 180);
+    conds.setPosition(0, -232, 0);
+    this.makeCondition(conds, '破境·魔王', '击败魔王', '(0/1)', LobbyArt.uiBtn.cardGate, -224, 0);
+    this.makeCondition(conds, '众生·同行', '完成3次助战', '(1/3)', LobbyArt.uiBtn.cardCompanion, 0, 0);
+    this.makeCondition(conds, '造化·收集', '收集50点灵气', '(12/50)', LobbyArt.uiBtn.cardRelic, 224, 0);
 
-    // ——— 朱红出发按钮：约 45% 宽 + 闪电消耗（对应 HTML 76.7%~86.8%）———
-    const start = box(root, 'StartButton', 342, 94, 0, -403, LobbyStyle.depart);
-    text(start, 'Label', '出 发', 36, '#f7e6b8', -22, 4, 280);
-    text(start, 'Chev', '›', 34, LobbyHex.goldL, 146, 4, 40);
-    text(root, 'Cost', '⚡ 5　消耗香火', 19, LobbyHex.goldL, 0, -475, 320);
+    // ——— 朱红「出发」横幅按钮 + 右下角消耗提示（截图原文）———
+    const start = sprite(root, 'StartButton', LobbyArt.uiBtn.depart, 480, 150, 0, -398);
+    // 出发按钮素材自带「出发」二字与箭头，不再叠加文字
+    text(root, 'Cost', '⚡ 消耗5香火', 18, LobbyHex.goldL, 236, -478, 200);
     tap(start, () => this.openStart());
 
-    // ——— 底部共用长条：7 个按钮共用一个长方形，无独立方框（参考图样式）———
+    // ——— 底部导航：截图 1:1「活动 / 行囊 / 队伍 / 启程 / 渡劫 / 商城 / 好友」———
+    // 中间「启程」是突出的朱红圆形按钮（素材图自带字），其余为图标 + 文字
     box(root, 'TabBar', 730, 152, 0, -572, LobbyStyle.tabBar);
     const tabs: Array<[string, string]> = [
-      ['法器', LobbyArt.sword], ['师徒', LobbyArt.pair], ['藏经', LobbyArt.book],
-      ['启程', LobbyArt.depart], ['劫簿', LobbyArt.frame], ['试炼', LobbyArt.incense],
-      ['同道', LobbyArt.pair]
+      ['活动', LobbyArt.uiIcons.huodong],
+      ['行囊', LobbyArt.uiIcons.xingnang],
+      ['队伍', LobbyArt.uiIcons.shitu],
+      ['', LobbyArt.uiBtn.start],          // 中间启程圆钮，文字在素材里
+      ['渡劫', LobbyArt.uiIcons.shilian],
+      ['商城', LobbyArt.uiIcons.shangcheng],
+      ['好友', LobbyArt.uiIcons.haoyou]
     ];
     tabs.forEach(([name, icon], i) => {
-      const locked = i >= 5;
-      const on = i === 3;
-      // 透明节点：只承载图标+文字，不画独立方框
+      const locked = i === 4;              // 渡劫未开放
+      const isStart = i === 3;
       const t = new Node('Tab' + i);
       t.setParent(root);
-      t.addComponent(UITransform).setContentSize(100, 140);
-      t.setPosition(-315 + i * 105, -572, 0);
-      sprite(t, 'Icon', icon, 54, 54, 0, 20, locked ? 120 : 255);
-      const label = text(t, 'Label', name, 17,
-        on ? '#f7dca0' : (locked ? LobbyHex.muted : LobbyHex.paperD), 0, -40, 96);
-      label.node.setPosition(0, -40, 0);
+      t.addComponent(UITransform).setContentSize(isStart ? 116 : 100, 140);
+      t.setPosition(-315 + i * 105, -572 + (isStart ? 18 : 0), 0);
+      sprite(t, 'Icon', icon, isStart ? 116 : 54, isStart ? 116 : 54, 0, isStart ? 6 : 20,
+        locked ? 130 : 255);
+      if (name) {
+        text(t, 'Label', name, 17,
+          locked ? LobbyHex.muted : LobbyHex.paperD, 0, -40, 96);
+      }
       tap(t, () => {
-        if (locked) { this.toast('该入口尚未解锁'); return; }
-        if (name === '法器') { this.openArtifacts(); return; }
-        if (name === '师徒') { this.openRoster(); return; }
-        if (name === '藏经') { this.openReliquary(); return; }
-        if (name === '启程') { this.openStart(); return; }
-        if (name === '劫簿') { this.openJournal(); return; }
-        this.toast(`切换到「${name}」`);
+        if (locked) { this.toast('渡劫玩法即将开放'); return; }
+        if (name === '活动') { this.toast('活动中心即将开放'); return; }
+        if (name === '行囊') { this.openArtifacts(); return; }
+        if (name === '队伍') { this.openRoster(); return; }
+        if (isStart) { this.openStart(); return; }
+        if (name === '商城') { this.toast('商城即将开放'); return; }
+        if (name === '好友') { this.toast('好友系统即将开放'); return; }
       });
     });
   }
@@ -349,13 +390,22 @@ export class LobbyView extends Component {
     this.toast(`出战 · ${picked.name}`);
   }
 
-  private makeCondition(parent: Node, title: string, caption: string, icon: string, x: number, y: number): void {
-    const c = box(parent, 'Cond' + title, 216, 92, x, y, LobbyStyle.cond);
-    sprite(c, 'Icon', icon, 54, 54, -70, 2);
-    const t = text(c, 'Title', title, 20, '#3a2610', 20, 16, 110);
-    t.node.setPosition(20, 16, 0);
-    const d = text(c, 'Desc', caption, 12, '#8a6a3a', 20, -18, 118);
-    d.node.setPosition(20, -18, 0);
+  /** v56：三张羊皮纸条件卡（截图文案 1:1）。图标素材在卡片下半部，文字在上半部。 */
+  private makeCondition(parent: Node, title: string, caption: string, progress: string, icon: string, x: number, y: number): void {
+    const c = new Node('Cond' + title);
+    c.setParent(parent);
+    c.addComponent(UITransform).setContentSize(200, 168);
+    c.setPosition(x, y, 0);
+    // 截图里卡片是微微倾斜的羊皮纸；这里用代码画浅色底纸，保留原图标素材
+    const g = c.addComponent(Graphics);
+    g.fillColor = new Color(238, 218, 178, 245);
+    g.rect(-96, -78, 192, 156); g.fill();
+    g.lineWidth = 2; g.strokeColor = new Color(150, 112, 58, 200);
+    g.rect(-96, -78, 192, 156); g.stroke();
+    text(c, 'Title', title, 18, '#3a2610', 0, 54, 184);
+    text(c, 'Desc', caption, 13, '#6b4a20', 0, 28, 184);
+    text(c, 'Num', progress, 13, '#8a6a3a', 0, 6, 184);
+    sprite(c, 'Icon', icon, 72, 72, 0, -40);
   }
 
   private refresh(): void {
@@ -368,15 +418,17 @@ export class LobbyView extends Component {
     // 7 点分页：按当前难在 7 点环内高亮
     const active = (this.current - 1) % this.dots.length;
     this.dots.forEach((d, i) => repaint(d, 12, 12, i === active ? LobbyStyle.dot : LobbyStyle.dotOff));
-    // 模式按钮选中态重绘（小胶囊 110×42）
-    repaint(this.modeNormal, 110, 42, this.mode === '普通模式' ? LobbyStyle.modeOn : LobbyStyle.modeOff);
-    repaint(this.modeElite, 110, 42, this.mode === '精英模式' ? LobbyStyle.modeOn : LobbyStyle.modeOff);
-    // 撤离条件秒数跟随当前关（条件卡现在挂在 Conditions 节点下）
+    // 模式按钮选中态：素材本身带字，用透明度区分（未选中压暗）
+    (this.modeNormal.getComponent(UIOpacity) ?? this.modeNormal.addComponent(UIOpacity)).opacity =
+      this.mode === '普通模式' ? 255 : 145;
+    (this.modeElite.getComponent(UIOpacity) ?? this.modeElite.addComponent(UIOpacity)).opacity =
+      this.mode === '精英模式' ? 255 : 145;
+    // 撤离秒数跟随当前关（v56 卡片标题换成「破境·魔王」，进度数字仍在 Num 上）
     const conds = this.node.getChildByName('Conditions');
-    const extractDesc = conds?.getChildByName('Cond撤离');
-    if (extractDesc) {
-      const d = extractDesc.getChildByName('Desc')?.getComponent(Label);
-      if (d) d.string = `坚守 ${holdSecondsOf(this.current)}s`;
+    const bossCard = conds?.getChildByName('Cond破境·魔王');
+    if (bossCard) {
+      const num = bossCard.getChildByName('Num')?.getComponent(Label);
+      if (num) num.string = `坚守 ${holdSecondsOf(this.current)}s`;
     }
     const p = Progression.data;
     this.currencyLabel.string = `香火 56/50　功德 ${p.coin}　已盖印 ${p.sealed.length}/81`;

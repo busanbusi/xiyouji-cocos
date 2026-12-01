@@ -32,32 +32,90 @@
       ],
       "subMetas": {}
     },
-    "f9943": {
+    "f9941": {
       "importer": "sprite-frame",
-      "uuid": "f230cf16-a6f9-4c55-b9d8-4368953d0c4f@f9943",
+      "uuid": "f230cf16-a6f9-4c55-b9d8-4368953d0c4f@f9941",
       "displayName": "ic_jiebu",
-      "id": "f9943",
+      "id": "f9941",
       "name": "spriteFrame",
       "userData": {
-        "rect": {
-          "x": 0,
-          "y": 0,
-          "width": 0,
-          "height": 0
+        "trimThreshold": 1,
+        "rotated": false,
+        "offsetX": 0,
+        "offsetY": 0,
+        "trimX": 0,
+        "trimY": 0,
+        "width": 353,
+        "height": 368,
+        "rawWidth": 353,
+        "rawHeight": 368,
+        "borderTop": 0,
+        "borderBottom": 0,
+        "borderLeft": 0,
+        "borderRight": 0,
+        "packable": true,
+        "pixelsToUnit": 100,
+        "pivotX": 0.5,
+        "pivotY": 0.5,
+        "meshType": 0,
+        "vertices": {
+          "rawPosition": [
+            -176.5,
+            -184,
+            0,
+            176.5,
+            -184,
+            0,
+            -176.5,
+            184,
+            0,
+            176.5,
+            184,
+            0
+          ],
+          "indexes": [
+            0,
+            1,
+            2,
+            2,
+            1,
+            3
+          ],
+          "uv": [
+            0,
+            368,
+            353,
+            368,
+            0,
+            0,
+            353,
+            0
+          ],
+          "nuv": [
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          "minPos": [
+            -176.5,
+            -184,
+            0
+          ],
+          "maxPos": [
+            176.5,
+            184,
+            0
+          ]
         },
-        "offset": {
-          "x": 0,
-          "y": 0
-        },
-        "originalSize": {
-          "width": 0,
-          "height": 0
-        },
-        " rotated": false,
-        "trimType": "auto",
         "isUuid": true,
         "imageUuidOrDatabaseUri": "f230cf16-a6f9-4c55-b9d8-4368953d0c4f@6c48a",
-        "atlasUuid": ""
+        "atlasUuid": "",
+        "trimType": "auto"
       },
       "ver": "1.0.12",
       "imported": true,
@@ -71,6 +129,6 @@
     "type": "sprite-frame",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": true,
-    "redirect": "f230cf16-a6f9-4c55-b9d8-4368953d0c4f@f9943"
+    "redirect": "f230cf16-a6f9-4c55-b9d8-4368953d0c4f@6c48a"
   }
 }

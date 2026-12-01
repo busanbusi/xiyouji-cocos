@@ -33,6 +33,40 @@ const HERO_HEIGHT = 390;
 const SWIPE_MIN = 60;
 
 /**
+ * v56b：大厅 UI 精确布局表（设计像素 750×1334，原点左上）。
+ * 数值由目标截图 1080×1920 等比缩放到 750×1334 后逐元素量取，
+ * 再转为 Cocos 中心坐标（x-375, 667-y）。**不要目测改这些数**。
+ */
+const L = {
+  seal:      { x: -285, y: 590, w: 92,  h: 102 },
+  title:     { x: -120, y: 614, w: 190, h: 34  },
+  stats:     { x:  -90, y: 575, w: 250, h: 25  },
+  capsule:   { x:  300, y: 620, w: 110, h: 35  },
+  workshop:  { x:  128, y: 565, w: 205, h: 36  },
+  chapter:   { x:  -60, y: 513, w: 300, h: 52  },
+  modeN:     { x: -144, y: 461, w: 123, h: 39  },
+  modeE:     { x:   24, y: 461, w: 123, h: 39  },
+  dots:      { x:  -60, y: 428, w: 230, h: 10  },
+  arrowL:    { x: -328, y: 410, w:  85, h: 85  },
+  arrowR:    { x:  208, y: 410, w:  85, h: 85  },
+  // 侧栏：截图只有文字（图标融在底图里），这里用抠好的图标 + 文字
+  leftTab:   { x: -325, y0: 355, step: 95, icon: 46, labelH: 24 },
+  rightTab:  { x:  325, y0: 355, step: 95, icon: 46, labelH: 24 },
+  noteWest:  { x:  170, y: 450, w: 110, h: 75  },
+  notePath:  { x:  130, y: 322, w:  80, h: 50  },
+  noteTruth: { x:  223, y: 310, w:  85, h: 55  },
+  noteThis:  { x:  -83, y: 222, w: 175, h: 50  },
+  noteBreak: { x:  120, y: 227, w: 150, h: 60  },
+  card0:     { x: -248, y: -73, w: 155, h: 180 },
+  card1:     { x:  -58, y: -73, w: 155, h: 180 },
+  card2:     { x:  133, y: -73, w: 155, h: 180 },
+  depart:    { x:  -60, y:-236, w: 450, h: 95  },
+  cost:      { x:  253, y:-306, w: 145, h: 35  },
+  tabBar:    { x:    0, y:-525, w: 750, h: 284 },
+  tabStep:   { x0: -315, x1: 315, n: 7 }
+};
+
+/**
  * 角色名册 —— 直接引用 `core/Characters.ts` 的注册表。
  *
  * 以前这里手写一份 `[{key:'tangseng', name:'唐僧'}]`，注释写着「加悟空/八戒只需
@@ -124,16 +158,21 @@ export class LobbyView extends Component {
      * 所有交互回调保持原样，只换皮与位置。
      */
 
-    // 1 顶部：方印「悟」+ 称号 + 三行资源（截图：齐天大圣·行者 / 香火…功德…已盖印…）
-    box(root, 'Avatar', 96, 100, -286, 578, LobbyStyle.avatar);
-    this.avatarGlyph = text(root, 'AvatarGlyph', '悟', 42, LobbyHex.cinnabar, -286, 582, 88);
-    this.playerName = text(root, 'PlayerName', '齐天大圣 · 行者', Type.body + 3, LobbyHex.goldL, -158, 606, 270);
-    this.currencyLabel = text(root, 'Currency', '', Type.caption, LobbyHex.paperD, -158, 566, 320);
-    text(root, 'Capsule', '•••　◎', Type.body, LobbyHex.paper, 296, 580, 130);
+    // 1 顶部：按 v56b 量取的精确坐标
+    box(root, 'Avatar', L.seal.w, L.seal.h, L.seal.x, L.seal.y, LobbyStyle.avatar);
+    this.avatarGlyph = text(root, 'AvatarGlyph', '悟', Type.plaqueTitle + 16,
+      LobbyHex.cinnabar, L.seal.x, L.seal.y + 2, L.seal.w - 8);
+    this.playerName = text(root, 'PlayerName', '齐天大圣 · 行者', Type.body + 4,
+      LobbyHex.goldL, L.title.x + 30, L.title.y, L.title.w);
+    this.currencyLabel = text(root, 'Currency', '', Type.caption,
+      LobbyHex.paperD, L.stats.x + 5, L.stats.y, L.stats.w);
+    text(root, 'Capsule', '•••　◎', Type.body, LobbyHex.paper,
+      L.capsule.x, L.capsule.y, L.capsule.w);
 
-    // 右上天工阁入口（截图：天工阁 · 造化炉）
-    const forge = box(root, 'Workshop', 240, 48, 226, 512, LobbyStyle.forge);
-    text(forge, 'Label', '天工阁 · 造化炉', 14, LobbyHex.goldL, -12, 0, 210);
+    // 右上天工阁入口
+    const forge = box(root, 'Workshop', L.workshop.w, L.workshop.h,
+      L.workshop.x, L.workshop.y, LobbyStyle.forge);
+    text(forge, 'Label', '天工阁 · 造化炉', 14, LobbyHex.goldL, -12, 0, L.workshop.w - 20);
     tap(forge, () => this.openAtelier());
 
     // 左侧竖排：法器 / 师徒 / 藏经（截图带红点提示）
@@ -145,14 +184,12 @@ export class LobbyView extends Component {
     leftTabs.forEach(([name, icon, fn], i) => {
       const n = new Node('LeftTab' + i);
       n.setParent(root);
-      n.addComponent(UITransform).setContentSize(88, 118);
-      n.setPosition(-324, 350 - i * 118, 0);
-      sprite(n, 'Icon', icon, 58, 58, 0, 14);
-      text(n, 'Label', name, 16, LobbyHex.goldL, 0, -34, 84);
+      n.addComponent(UITransform).setContentSize(L.leftTab.icon, L.leftTab.icon + L.leftTab.labelH);
+      n.setPosition(L.leftTab.x, L.leftTab.y0 - i * L.leftTab.step, 0);
+      sprite(n, 'Icon', icon, L.leftTab.icon, L.leftTab.icon, 0, 10);
+      text(n, 'Label', name, 15, LobbyHex.goldL, 0, -L.leftTab.icon / 2 + 2, L.leftTab.icon + 8);
       tap(n, fn);
-      // 截图里的红点提示
-      const dot = box(n, 'Dot', 8, 8, 30, 42, LobbyStyle.dot);
-      dot.active = true;
+      box(n, 'Dot', 8, 8, L.leftTab.icon / 2 - 4, L.leftTab.icon / 2 - 2, LobbyStyle.dot).active = true;
     });
 
     // 右侧竖排：劫簿 / 试炼 / 同道（截图带红点提示）
@@ -164,35 +201,49 @@ export class LobbyView extends Component {
     rightTabs.forEach(([name, icon, fn], i) => {
       const n = new Node('RightTab' + i);
       n.setParent(root);
-      n.addComponent(UITransform).setContentSize(88, 118);
-      n.setPosition(324, 350 - i * 118, 0);
-      sprite(n, 'Icon', icon, 58, 58, 0, 14);
-      text(n, 'Label', name, 16, LobbyHex.goldL, 0, -34, 84);
+      n.addComponent(UITransform).setContentSize(L.rightTab.icon, L.rightTab.icon + L.rightTab.labelH);
+      n.setPosition(L.rightTab.x, L.rightTab.y0 - i * L.rightTab.step, 0);
+      sprite(n, 'Icon', icon, L.rightTab.icon, L.rightTab.icon, 0, 10);
+      text(n, 'Label', name, 15, LobbyHex.goldL, 0, -L.rightTab.icon / 2 + 2, L.rightTab.icon + 8);
       tap(n, fn);
-      box(n, 'Dot', 8, 8, 30, 42, LobbyStyle.dot).active = true;
+      box(n, 'Dot', 8, 8, L.rightTab.icon / 2 - 4, L.rightTab.icon / 2 - 2, LobbyStyle.dot).active = true;
     });
 
     // ——— 中央主视觉 ———
     this.buildStage(root);
 
-    // 顶部「第 1 章 金蝉遭贬」横幅（截图：金字红底木牌）
-    const chapter = box(root, 'ChapterTop', 360, 58, 0, 452, LobbyStyle.chapter);
-    this.chapterLabel = text(chapter, 'Chapter', '第 1 章', Type.plaqueTitle, '#f3d99a', -92, 1, 150);
-    this.nameLabel = text(chapter, 'Name', '', Type.plaqueTitle, '#f7dca0', 58, 1, 190);
+    // 顶部「第 1 章 金蝉遭贬」横幅：精确 300×52 @(-60,513)
+    const chapter = box(root, 'ChapterTop', L.chapter.w, L.chapter.h,
+      L.chapter.x, L.chapter.y, LobbyStyle.chapter);
+    this.chapterLabel = text(chapter, 'Chapter', '第 1 章', Type.plaqueTitle - 2, '#f3d99a', -82, 1, 130);
+    this.nameLabel = text(chapter, 'Name', '', Type.plaqueTitle - 2, '#f7dca0', 52, 1, 170);
 
-    // 模式切换：截图「普通模式 / 精英模式」，素材本身带字，不再叠加文字
-    this.modeNormal = sprite(root, 'ModeNormal', LobbyArt.uiBtn.modeNormal, 150, 52, -104, 392);
-    this.modeElite = sprite(root, 'ModeElite', LobbyArt.uiBtn.modeElite, 150, 52, 104, 392);
+    // 模式切换：精确 123×39，两枚中心分别在 (-144,461) 与 (24,461)
+    this.modeNormal = sprite(root, 'ModeNormal', LobbyArt.uiBtn.modeNormal,
+      L.modeN.w, L.modeN.h, L.modeN.x, L.modeN.y);
+    this.modeElite = sprite(root, 'ModeElite', LobbyArt.uiBtn.modeElite,
+      L.modeE.w, L.modeE.h, L.modeE.x, L.modeE.y);
     tap(this.modeNormal, () => { this.mode = '普通模式'; this.refresh(); });
     tap(this.modeElite, () => { this.mode = '精英模式'; this.refresh(); });
 
-    // 左右翻页箭头：截图素材是羊皮纸方牌 + 箭头，素材本身带字
-    const prev = sprite(root, 'Prev', LobbyArt.uiBtn.arrowLeft, 96, 96, -322, 330);
-    const next = sprite(root, 'Next', LobbyArt.uiBtn.arrowRight, 96, 96, 322, 330);
+    // 左右翻页箭头：精确 85×85 @(±268,410)
+    const prev = sprite(root, 'Prev', LobbyArt.uiBtn.arrowLeft,
+      L.arrowL.w, L.arrowL.h, L.arrowL.x, L.arrowL.y);
+    const next = sprite(root, 'Next', LobbyArt.uiBtn.arrowRight,
+      L.arrowR.w, L.arrowR.h, L.arrowR.x, L.arrowR.y);
     tap(prev, () => { this.current = this.current === 1 ? 81 : this.current - 1; this.refresh(); });
     tap(next, () => { this.current = this.current === 81 ? 1 : this.current + 1; this.refresh(); });
+    // 截图里的五张手写纸条：位置/尺寸按 v56b 量表，纯文案装饰不参与交互
+    this.makeNote(root, '西行\n不止于万里\n更在于心', L.noteWest);
+    this.makeNote(root, '一路西行\n皆是执念', L.notePath);
+    this.makeNote(root, '若见诸相非相\n即见如来', L.noteTruth);
+    this.makeNote(root, '这一路\n是取经，也是修心', L.noteThis);
+    this.makeNote(root, '踏破凌霄\n方成正果', L.noteBreak);
+
+    // 7 个圆点：整行宽 230，居中 x=-60，y=428（精确测量）
     for (let i = 0; i < 7; i++) {
-      const d = box(root, 'Dot' + i, 12, 12, -60 + i * 20, 360, LobbyStyle.dotOff);
+      const d = box(root, 'Dot' + i, 10, 10,
+        L.dots.x - L.dots.w / 2 + 12 + i * 34, L.dots.y, LobbyStyle.dotOff);
       this.dots.push(d);
       const idx = i;
       tap(d, () => { this.current = idx + 1; this.refresh(); });
@@ -202,21 +253,24 @@ export class LobbyView extends Component {
     // 底纸用素材里的羊皮纸，图标与文案按截图 1:1
     const conds = new Node('Conditions');
     conds.setParent(root);
-    conds.addComponent(UITransform).setContentSize(700, 180);
-    conds.setPosition(0, -232, 0);
-    this.makeCondition(conds, '破境·魔王', '击败魔王', '(0/1)', LobbyArt.uiBtn.cardGate, -224, 0);
-    this.makeCondition(conds, '众生·同行', '完成3次助战', '(1/3)', LobbyArt.uiBtn.cardCompanion, 0, 0);
-    this.makeCondition(conds, '造化·收集', '收集50点灵气', '(12/50)', LobbyArt.uiBtn.cardRelic, 224, 0);
+    conds.addComponent(UITransform).setContentSize(750, 180);
+    conds.setPosition(0, L.card0.y, 0);
+    // 三张卡片精确 155×180，中心 x 分别 -248 / -58 / +133
+    this.makeCondition(conds, '破境·魔王', '击败魔王', '(0/1)', LobbyArt.uiBtn.cardGate, L.card0.x, 0);
+    this.makeCondition(conds, '众生·同行', '完成3次助战', '(1/3)', LobbyArt.uiBtn.cardCompanion, L.card1.x, 0);
+    this.makeCondition(conds, '造化·收集', '收集50点灵气', '(12/50)', LobbyArt.uiBtn.cardRelic, L.card2.x, 0);
 
-    // ——— 朱红「出发」横幅按钮 + 右下角消耗提示（截图原文）———
-    const start = sprite(root, 'StartButton', LobbyArt.uiBtn.depart, 480, 150, 0, -398);
+    // ——— 朱红「出发」横幅：精确 450×95 @(-60,-236) ———
+    const start = sprite(root, 'StartButton', LobbyArt.uiBtn.depart,
+      L.depart.w, L.depart.h, L.depart.x, L.depart.y);
     // 出发按钮素材自带「出发」二字与箭头，不再叠加文字
-    text(root, 'Cost', '⚡ 消耗5香火', 18, LobbyHex.goldL, 236, -478, 200);
+    text(root, 'Cost', '⚡ 消耗5香火', 18, LobbyHex.goldL,
+      L.cost.x, L.cost.y, L.cost.w);
     tap(start, () => this.openStart());
 
     // ——— 底部导航：截图 1:1「活动 / 行囊 / 队伍 / 启程 / 渡劫 / 商城 / 好友」———
     // 中间「启程」是突出的朱红圆形按钮（素材图自带字），其余为图标 + 文字
-    box(root, 'TabBar', 730, 152, 0, -572, LobbyStyle.tabBar);
+    box(root, 'TabBar', L.tabBar.w, L.tabBar.h, L.tabBar.x, L.tabBar.y, LobbyStyle.tabBar);
     const tabs: Array<[string, string]> = [
       ['活动', LobbyArt.uiIcons.huodong],
       ['行囊', LobbyArt.uiIcons.xingnang],
@@ -226,18 +280,20 @@ export class LobbyView extends Component {
       ['商城', LobbyArt.uiIcons.shangcheng],
       ['好友', LobbyArt.uiIcons.haoyou]
     ];
+    const tabStep = (L.tabStep.x1 - L.tabStep.x0) / (L.tabStep.n - 1);
     tabs.forEach(([name, icon], i) => {
       const locked = i === 4;              // 渡劫未开放
       const isStart = i === 3;
       const t = new Node('Tab' + i);
       t.setParent(root);
       t.addComponent(UITransform).setContentSize(isStart ? 116 : 100, 140);
-      t.setPosition(-315 + i * 105, -572 + (isStart ? 18 : 0), 0);
-      sprite(t, 'Icon', icon, isStart ? 116 : 54, isStart ? 116 : 54, 0, isStart ? 6 : 20,
+      // 底栏垂直范围 1050~1334（设计），中心 y=-525；图标在上、文字在下
+      t.setPosition(L.tabStep.x0 + i * tabStep, L.tabBar.y + (isStart ? 26 : 0), 0);
+      sprite(t, 'Icon', icon, isStart ? 116 : 54, isStart ? 116 : 54, 0, isStart ? 6 : 24,
         locked ? 130 : 255);
       if (name) {
         text(t, 'Label', name, 17,
-          locked ? LobbyHex.muted : LobbyHex.paperD, 0, -40, 96);
+          locked ? LobbyHex.muted : LobbyHex.paperD, 0, -34, 96);
       }
       tap(t, () => {
         if (locked) { this.toast('渡劫玩法即将开放'); return; }
@@ -390,22 +446,38 @@ export class LobbyView extends Component {
     this.toast(`出战 · ${picked.name}`);
   }
 
+  /** v56b：手写纸条（羊皮纸底 + 竖排文案），位置尺寸来自截图测量表 */
+  private makeNote(parent: Node, msg: string, box_: { x: number; y: number; w: number; h: number }): void {
+    const n = new Node('Note');
+    n.setParent(parent);
+    n.addComponent(UITransform).setContentSize(box_.w, box_.h);
+    n.setPosition(box_.x, box_.y, 0);
+    const g = n.addComponent(Graphics);
+    g.fillColor = new Color(238, 220, 182, 238);
+    g.rect(-box_.w / 2, -box_.h / 2, box_.w, box_.h); g.fill();
+    g.lineWidth = 1; g.strokeColor = new Color(160, 124, 66, 180);
+    g.rect(-box_.w / 2, -box_.h / 2, box_.w, box_.h); g.stroke();
+    const lab = text(n, 'L', msg, 13, '#4a3018', 0, 0, box_.w - 8, box_.h - 4);
+    lab.lineHeight = 17;
+  }
+
   /** v56：三张羊皮纸条件卡（截图文案 1:1）。图标素材在卡片下半部，文字在上半部。 */
   private makeCondition(parent: Node, title: string, caption: string, progress: string, icon: string, x: number, y: number): void {
     const c = new Node('Cond' + title);
     c.setParent(parent);
-    c.addComponent(UITransform).setContentSize(200, 168);
+    c.addComponent(UITransform).setContentSize(L.card0.w, L.card0.h);
     c.setPosition(x, y, 0);
-    // 截图里卡片是微微倾斜的羊皮纸；这里用代码画浅色底纸，保留原图标素材
+    // 羊皮纸卡面：精确 155×180
     const g = c.addComponent(Graphics);
-    g.fillColor = new Color(238, 218, 178, 245);
-    g.rect(-96, -78, 192, 156); g.fill();
+    g.fillColor = new Color(238, 218, 178, 250);
+    g.rect(-L.card0.w / 2, -L.card0.h / 2, L.card0.w, L.card0.h); g.fill();
     g.lineWidth = 2; g.strokeColor = new Color(150, 112, 58, 200);
-    g.rect(-96, -78, 192, 156); g.stroke();
-    text(c, 'Title', title, 18, '#3a2610', 0, 54, 184);
-    text(c, 'Desc', caption, 13, '#6b4a20', 0, 28, 184);
-    text(c, 'Num', progress, 13, '#8a6a3a', 0, 6, 184);
-    sprite(c, 'Icon', icon, 72, 72, 0, -40);
+    g.rect(-L.card0.w / 2, -L.card0.h / 2, L.card0.w, L.card0.h); g.stroke();
+    text(c, 'Title', title, 17, '#3a2610', 0, 62, L.card0.w - 12);
+    text(c, 'Desc', caption, 13, '#6b4a20', 0, 34, L.card0.w - 12);
+    text(c, 'Num', progress, 13, '#8a6a3a', 0, 12, L.card0.w - 12);
+    // 图标：抠图后按原比例放进卡片下半部（约 86×80）
+    sprite(c, 'Icon', icon, 86, 80, 0, -42);
   }
 
   private refresh(): void {

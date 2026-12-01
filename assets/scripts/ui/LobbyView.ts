@@ -47,36 +47,36 @@ const SWIPE_MIN = 60;
  */
 const L = {
   // ── 顶栏 ──
-  seal:      { x: 101.5, y:  48.8, w:  93, h:  91 },
+  seal:      { x:  99.0, y:  46.5, w:  89, h:  94 },
   title:     { x: 293.5, y:  15.5, w: 200, h:  30 },   // 19 号（参考图墨高 18/宽122）
   stats:     { x: 297,   y:  57.5, w: 240, h:  20 },   // 12 号（墨高 11/宽178）
   dotsTop:   { x: 666,   y:   8.0, w:  60, h:  22 },   // •••
   ringDot:   { x: 695,   y:   8.5, w:  22, h:  22 },   // ◎
   workshop:  { x: 509.5, y:  66.8, w: 207, h:  40, textX: -11.5 },
   // ── 章节 / 模式 ──
-  chapter:   { x: 322.5, y: 122,   w: 296, h:  54 },
-  modeN:     { x: 241.5, y: 178.7, w: 121, h:  45, angle:  2 },
-  modeE:     { x: 409,   y: 178.7, w: 116, h:  43, angle: -2 },
+  chapter:   { x: 322.5, y: 122.5, w: 298, h:  54 },
+  modeN:     { x: 241.5, y: 177.5, w: 116, h:  45, angle:  2 },
+  modeE:     { x: 404,   y: 177.5, w: 116, h:  43, angle: -2 },
   dots:      { x0: 208,  y: 207.3, step: 30.7, d: 9 },
-  // ── 左右翻页轮 + 侧栏 ──
-  arrowL:    { x:  59,   y: 231.2, w:  86, h:  86 },
-  arrowR:    { x: 602,   y: 231.2, w:  86, h:  86 },
-  leftTab:   { x:  60,   y0: 292, step: 95, icon: 40, font: 15 },
-  rightTab:  { x: 704,   y0: 292, step: 95, icon: 40, font: 15 },
+  // ── 左右翻页轮 + 侧栏（轮心/直径逐侧量，参考图两侧本就不对称：环带是斜的）──
+  arrowL:    { x:  56.5, y: 227.5, w:  82, h:  82 },
+  arrowR:    { x: 589,   y: 217.5, w:  82, h:  82 },
+  leftTab:   { x:  56.5, y0: 284, step: 88, icon: 46, font: 15 },
+  rightTab:  { x: 715,   y0: 296, step: 87, icon: 46, font: 15 },
   // ── 纸条（w/h 是目标纸片的视觉外框，纸片按原比例 contain 进框内）──
-  noteWest:  { x: 543,   y: 213,   w: 112, h: 118, angle: -7 },
-  notePath:  { x: 515,   y: 563,   w:  82, h:  76, angle:  3 },
-  noteTruth: { x: 618,   y: 565.7, w:  94, h:  71, angle:  4 },
-  noteThis:  { x: 295.5, y: 770.4, w: 145, h:  75, angle:  2 },
-  noteBreak: { x: 429,   y: 755.5, w: 118, h: 105, angle: -4 },
+  noteWest:  { x: 546,   y: 224.5, w: 108, h: 116, angle: -7 },
+  notePath:  { x: 511,   y: 558.5, w:  78, h:  76, angle:  3 },
+  noteTruth: { x: 618,   y: 564.5, w:  95, h:  88, angle:  4 },
+  noteThis:  { x: 288,   y: 772.5, w: 132, h:  77, angle:  2 },
+  noteBreak: { x: 395,   y: 740,   w: 125, h: 100, angle: -4 },
   // ── 三张条件卡 ──
-  card0:     { x: 136.5, y: 901.3, w: 129, h: 199, angle: -3 },
-  card1:     { x: 316,   y: 900,   w: 136, h: 201, angle: -1 },
-  card2:     { x: 494,   y: 900,   w: 156, h: 197, angle:  3 },
+  card0:     { x: 143.5, y: 905.5, w: 140, h: 198, angle: -3 },
+  card1:     { x: 298,   y: 878.5, w: 142, h: 180, angle: -1 },
+  card2:     { x: 509,   y: 892.5, w: 126, h: 184, angle:  3 },
   // ── 出发与底栏 ──
-  depart:    { x: 323.5, y: 1012,  w: 420, h: 169 },
-  tabBar:    { x:   0,   y: 1199.5, w: 750, h: 269 },
-  tabItem:   { x0: 69.5, step: 104.4, iconY: 1192, icon: 62, labelY: 1250, font: 18 }
+  depart:    { x: 323.5, y: 990,   w: 446, h: 150 },
+  tabBar:    { x:   0,   y: 1200.5, w: 750, h: 267 },
+  tabItem:   { x0: 72.5, step: 101.7, iconY: 1190, icon: 56, labelY: 1255, font: 18 }
 };
 
 /** 设计坐标（中心点，原点左上）→ Cocos 坐标（原点屏幕中心，y 向上） */
@@ -314,7 +314,7 @@ export class LobbyView extends Component {
       // 底栏元素用「设计 y 绝对值」定位：图标中心 1192，文字中心 1250
       const iconDy = PY(L.tabItem.iconY) - PY(L.tabBar.y);
       const labelDy = PY(L.tabItem.labelY) - PY(L.tabBar.y);
-      const [iw, ih] = fit(icon, isStart ? 108 : L.tabItem.icon, isStart ? 120 : L.tabItem.icon);
+      const [iw, ih] = fit(icon, isStart ? 96 : L.tabItem.icon, isStart ? 106 : L.tabItem.icon);
       sprite(t, 'Icon', icon, iw, ih, 0, iconDy, locked ? 170 : 255);
       if (name) {
         text(t, 'Label', name, L.tabItem.font,

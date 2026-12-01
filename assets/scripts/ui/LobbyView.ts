@@ -53,17 +53,23 @@ const L = {
   // 侧栏：截图只有文字（图标融在底图里），这里用抠好的图标 + 文字
   leftTab:   { x: -325, y0: 355, step: 95, icon: 46, labelH: 24 },
   rightTab:  { x:  325, y0: 355, step: 95, icon: 46, labelH: 24 },
-  noteWest:  { x:  170, y: 450, w: 110, h: 75  },
-  notePath:  { x:  130, y: 322, w:  80, h: 50  },
-  noteTruth: { x:  223, y: 310, w:  85, h: 55  },
-  noteThis:  { x:  -83, y: 222, w: 175, h: 50  },
-  noteBreak: { x:  120, y: 227, w: 150, h: 60  },
-  card0:     { x: -248, y: -73, w: 155, h: 180 },
-  card1:     { x:  -58, y: -73, w: 155, h: 180 },
-  card2:     { x:  133, y: -73, w: 155, h: 180 },
+  // 纸条：位置/尺寸/倾斜角按目标图逐张量取（angle 正数=逆时针，Cocos node.angle 同向）
+  noteWest:  { x:  168, y: 417, w: 112, h: 82,  angle: -4 },
+  // 这两张在角色腰侧：设计 y≈570 → Cocos y≈97
+  notePath:  { x:  132, y:  97, w:  82, h: 58,  angle:  4 },
+  noteTruth: { x:  238, y:  92, w:  92, h: 56,  angle:  8 },
+  // 「这一路 / 踏破凌霄」在角色脚下石台处（设计 y≈775/758 → Cocos y≈-108/-91）
+  noteThis:  { x:  -75, y:-108, w: 172, h: 56,  angle: -3 },
+  noteBreak: { x:   40, y: -91, w: 128, h: 74,  angle:  3 },
+  // 三张卡：目标图里第一张左倾、第二张略右倾、第三张右倾
+  // 设计 y≈900/885/890 → Cocos y≈-233/-218/-223
+  card0:     { x: -246, y:-233, w: 152, h: 186, angle: -8 },
+  card1:     { x:  -55, y:-218, w: 152, h: 186, angle: -2 },
+  card2:     { x:  136, y:-223, w: 152, h: 186, angle:  7 },
   // 出发按钮：目标截图宽约450，素材内容比例 1943:781≈2.49 → 高=450/2.49≈181
-  depart:    { x:  -60, y:-236, w: 450, h: 181 },
-  cost:      { x:  253, y:-306, w: 145, h: 35  },
+  // 设计 y≈1030 → Cocos y≈-363
+  depart:    { x:  -60, y:-363, w: 450, h: 181 },
+  cost:      { x:  253, y:-432, w: 145, h: 35  },
   tabBar:    { x:    0, y:-525, w: 750, h: 284 },
   tabStep:   { x0: -315, x1: 315, n: 7 }
 };
@@ -255,12 +261,12 @@ export class LobbyView extends Component {
     // 底纸用素材里的羊皮纸，图标与文案按截图 1:1
     const conds = new Node('Conditions');
     conds.setParent(root);
-    conds.addComponent(UITransform).setContentSize(750, 180);
-    conds.setPosition(0, L.card0.y, 0);
+    conds.addComponent(UITransform).setContentSize(750, 400);
+    conds.setPosition(0, 0, 0);   // 卡片 cfg.y 已是世界坐标，容器归零避免叠加
     // 三张卡片精确 155×180，中心 x 分别 -248 / -58 / +133
-    this.makeCondition(conds, '破境·魔王', '击败魔王', '(0/1)', LobbyArt.uiBtn.cardGate, L.card0.x, 0, 0);
-    this.makeCondition(conds, '众生·同行', '完成3次助战', '(1/3)', LobbyArt.uiBtn.cardCompanion, L.card1.x, 0, 1);
-    this.makeCondition(conds, '造化·收集', '收集50点灵气', '(12/50)', LobbyArt.uiBtn.cardRelic, L.card2.x, 0, 2);
+    this.makeCondition(conds, '破境·魔王', '击败魔王', '(0/1)', LobbyArt.uiBtn.cardGate, L.card0, 0);
+    this.makeCondition(conds, '众生·同行', '完成3次助战', '(1/3)', LobbyArt.uiBtn.cardCompanion, L.card1, 1);
+    this.makeCondition(conds, '造化·收集', '收集50点灵气', '(12/50)', LobbyArt.uiBtn.cardRelic, L.card2, 2);
 
     // ——— 朱红「出发」横幅：精确 450×95 @(-60,-236) ———
     const start = sprite(root, 'StartButton', LobbyArt.uiBtn.depart,
@@ -455,11 +461,13 @@ export class LobbyView extends Component {
    * 用 paper0/1/2 三张带缺口、卷边、污渍、投影的原图，按原图宽高比等比缩放，
    * 文字叠在纸面上。三张纸条轮换用三张纸片，避免每张长得一样。
    */
-  private makeNote(parent: Node, msg: string, box_: { x: number; y: number; w: number; h: number }, paperIdx: number): void {
+  private makeNote(parent: Node, msg: string,
+                   box_: { x: number; y: number; w: number; h: number; angle?: number }, paperIdx: number): void {
     const n = new Node('Note');
     n.setParent(parent);
     n.addComponent(UITransform).setContentSize(box_.w, box_.h);
     n.setPosition(box_.x, box_.y, 0);
+    n.angle = box_.angle ?? 0;   // 目标截图里每张纸条都带倾角
     // 原始纸片，按目标宽度等比缩放（原图约 350×510，比例 ~0.69）
     const paperW = box_.w, paperH = box_.h * 1.35;   // 纸片比纸条高，露出上下细节
     sprite(n, 'Paper', [LobbyArt.uiBtn.paper0, LobbyArt.uiBtn.paper1, LobbyArt.uiBtn.paper2][paperIdx % 3],
@@ -474,24 +482,25 @@ export class LobbyView extends Component {
    * 不用代码重绘；图标保持其素材原始宽高比。
    */
   private makeCondition(parent: Node, title: string, caption: string, progress: string, icon: string,
-                        x: number, y: number, paperIdx: number): void {
+                        cfg: { x: number; y: number; w: number; h: number; angle?: number }, paperIdx: number): void {
     const c = new Node('Cond' + title);
     c.setParent(parent);
-    c.addComponent(UITransform).setContentSize(L.card0.w, L.card0.h);
-    c.setPosition(x, y, 0);
+    c.addComponent(UITransform).setContentSize(cfg.w, cfg.h);
+    c.setPosition(cfg.x, cfg.y, 0);
+    c.angle = cfg.angle ?? 0;   // 目标图三张卡各自带不同倾角
     // 原始纸片按目标卡片尺寸等比铺满（纸片原比例 350:510 ≈ 0.686，卡片 155:180 ≈ 0.861，
     // 这里按高度对齐、宽度让纸片自然溢出一点点，保住缺口细节不变形）
-    const paperH = L.card0.h * 1.06, paperW = paperH * (350 / 510);
+    const paperH = cfg.h * 1.06, paperW = paperH * (350 / 510);
     sprite(c, 'Paper', [LobbyArt.uiBtn.paper0, LobbyArt.uiBtn.paper1, LobbyArt.uiBtn.paper2][paperIdx % 3],
       paperW, paperH, 0, 0);
-    text(c, 'Title', title, 16, '#3a2610', 0, L.card0.h / 2 - 30, L.card0.w - 16);
-    text(c, 'Desc', caption, 12, '#6b4a20', 0, L.card0.h / 2 - 56, L.card0.w - 16);
-    text(c, 'Num', progress, 12, '#8a6a3a', 0, L.card0.h / 2 - 76, L.card0.w - 16);
+    text(c, 'Title', title, 16, '#3a2610', 0, cfg.h / 2 - 30, cfg.w - 16);
+    text(c, 'Desc', caption, 12, '#6b4a20', 0, cfg.h / 2 - 56, cfg.w - 16);
+    text(c, 'Num', progress, 12, '#8a6a3a', 0, cfg.h / 2 - 76, cfg.w - 16);
     // 图标按素材原始宽高比缩放（各图标比例不同，取原图比例）
     const ir = { card_gate: 800/663, icon_relic: 880/998, icon_companion: 558/365 };
     const rh = 76;
     const rw = rh * (ir[(icon.split('/').pop() || '') as keyof typeof ir] ?? 1);
-    sprite(c, 'Icon', icon, Math.min(rw, L.card0.w - 20), rh, 0, -L.card0.h / 2 + 62);
+    sprite(c, 'Icon', icon, Math.min(rw, cfg.w - 20), rh, 0, -cfg.h / 2 + 62);
   }
 
   private refresh(): void {
@@ -505,10 +514,11 @@ export class LobbyView extends Component {
     const active = (this.current - 1) % this.dots.length;
     this.dots.forEach((d, i) => repaint(d, 12, 12, i === active ? LobbyStyle.dot : LobbyStyle.dotOff));
     // 模式按钮选中态：素材本身带字，用透明度区分（未选中压暗）
+    // 目标图里两个模式按钮都清晰可见：选中全亮、未选中略暗但不能看不见
     (this.modeNormal.getComponent(UIOpacity) ?? this.modeNormal.addComponent(UIOpacity)).opacity =
-      this.mode === '普通模式' ? 255 : 145;
+      this.mode === '普通模式' ? 255 : 205;
     (this.modeElite.getComponent(UIOpacity) ?? this.modeElite.addComponent(UIOpacity)).opacity =
-      this.mode === '精英模式' ? 255 : 145;
+      this.mode === '精英模式' ? 255 : 205;
     // 撤离秒数跟随当前关（v56 卡片标题换成「破境·魔王」，进度数字仍在 Num 上）
     const conds = this.node.getChildByName('Conditions');
     const bossCard = conds?.getChildByName('Cond破境·魔王');

@@ -27,52 +27,83 @@ const { ccclass } = _decorator;
  * 主角站位：脚底踩在底图祭坛台面中心（占屏 54%），显示高度 390（≈占屏 29.2%）。
  * 换算：y = 667 − 0.54 × 1334 ≈ −53；高度上限由圆点行 23.3% 反推，别再往上顶。
  */
-const HERO_FOOT_Y = -53;
-const HERO_HEIGHT = 390;
+const HERO_FOOT_Y = -40;
+const HERO_HEIGHT = 383;
 /** 滑动手势判定阈值（UI 像素） */
 const SWIPE_MIN = 60;
 
 /**
- * v56b：大厅 UI 精确布局表（设计像素 750×1334，原点左上）。
- * 数值由目标截图 1080×1920 等比缩放到 750×1334 后逐元素量取，
- * 再转为 Cocos 中心坐标（x-375, 667-y）。**不要目测改这些数**。
+ * v57：大厅 UI 精确布局表 —— **设计坐标（750×1334，原点左上，取元素中心点）**。
+ *
+ * 量取方法（换参考图后重做，别再用旧数）：
+ *   ① 参考图是 1050×1762，等比缩到 750 宽后画布高 1258（比本工程的 1334 矮 76）；
+ *   ② 逐元素在 10px 网格上读 x1,y1,x2,y2；
+ *   ③ y 一律按 1258→1334 的比例换算（y×1.0604），x 与宽度直接用 —— 因为参考图的
+ *      横向比例和本工程一致（同一套素材、同宽画布），纵向只是可视高度不同；
+ *   ④ 本表存设计坐标，`P()` 统一转 Cocos 中心坐标（x−375, 667−y），
+ *      免得代码里到处出现 −285 / 590 这种看不出来源的数字。
+ *
+ * angle：正数 = 逆时针（与 `node.angle` 同向）。
  */
 const L = {
-  seal:      { x: -285, y: 590, w: 92,  h: 102 },
-  title:     { x: -120, y: 614, w: 190, h: 34  },
-  stats:     { x:  -90, y: 575, w: 250, h: 25  },
-  capsule:   { x:  300, y: 620, w: 110, h: 35  },
-  workshop:  { x:  128, y: 565, w: 205, h: 36  },
-  chapter:   { x:  -60, y: 513, w: 300, h: 52  },
-  // 模式：目标宽123，素材内容比例≈2.71 → 高≈45；箭头接近1:1
-  modeN:     { x: -144, y: 461, w: 123, h: 45  },
-  modeE:     { x:   24, y: 461, w: 123, h: 47  },
-  dots:      { x:  -60, y: 428, w: 230, h: 10  },
-  arrowL:    { x: -328, y: 410, w:  85, h: 84  },
-  arrowR:    { x:  208, y: 410, w:  85, h: 84  },
-  // 侧栏：截图只有文字（图标融在底图里），这里用抠好的图标 + 文字
-  leftTab:   { x: -325, y0: 355, step: 95, icon: 46, labelH: 24 },
-  rightTab:  { x:  325, y0: 355, step: 95, icon: 46, labelH: 24 },
-  // 纸条：位置/尺寸/倾斜角按目标图逐张量取（angle 正数=逆时针，Cocos node.angle 同向）
-  noteWest:  { x:  168, y: 417, w: 112, h: 82,  angle: -4 },
-  // 这两张在角色腰侧：设计 y≈570 → Cocos y≈97
-  notePath:  { x:  132, y:  97, w:  82, h: 58,  angle:  4 },
-  noteTruth: { x:  238, y:  92, w:  92, h: 56,  angle:  8 },
-  // 「这一路 / 踏破凌霄」在角色脚下石台处（设计 y≈775/758 → Cocos y≈-108/-91）
-  noteThis:  { x:  -75, y:-108, w: 172, h: 56,  angle: -3 },
-  noteBreak: { x:   40, y: -91, w: 128, h: 74,  angle:  3 },
-  // 三张卡：目标图里第一张左倾、第二张略右倾、第三张右倾
-  // 设计 y≈900/885/890 → Cocos y≈-233/-218/-223
-  card0:     { x: -246, y:-233, w: 152, h: 186, angle: -8 },
-  card1:     { x:  -55, y:-218, w: 152, h: 186, angle: -2 },
-  card2:     { x:  136, y:-223, w: 152, h: 186, angle:  7 },
-  // 出发按钮：目标截图宽约450，素材内容比例 1943:781≈2.49 → 高=450/2.49≈181
-  // 设计 y≈1030 → Cocos y≈-363
-  depart:    { x:  -60, y:-363, w: 450, h: 181 },
-  cost:      { x:  253, y:-432, w: 145, h: 35  },
-  tabBar:    { x:    0, y:-525, w: 750, h: 284 },
-  tabStep:   { x0: -315, x1: 315, n: 7 }
+  // ── 顶栏 ──
+  seal:      { x: 101.5, y:  48.8, w:  93, h:  91 },
+  title:     { x: 293.5, y:  15.5, w: 200, h:  30 },   // 19 号（参考图墨高 18/宽122）
+  stats:     { x: 297,   y:  57.5, w: 240, h:  20 },   // 12 号（墨高 11/宽178）
+  dotsTop:   { x: 666,   y:   8.0, w:  60, h:  22 },   // •••
+  ringDot:   { x: 695,   y:   8.5, w:  22, h:  22 },   // ◎
+  workshop:  { x: 509.5, y:  66.8, w: 207, h:  40, textX: -11.5 },
+  // ── 章节 / 模式 ──
+  chapter:   { x: 322.5, y: 122,   w: 296, h:  54 },
+  modeN:     { x: 241.5, y: 178.7, w: 121, h:  45, angle:  2 },
+  modeE:     { x: 409,   y: 178.7, w: 116, h:  43, angle: -2 },
+  dots:      { x0: 208,  y: 207.3, step: 30.7, d: 9 },
+  // ── 左右翻页轮 + 侧栏 ──
+  arrowL:    { x:  59,   y: 231.2, w:  86, h:  86 },
+  arrowR:    { x: 602,   y: 231.2, w:  86, h:  86 },
+  leftTab:   { x:  60,   y0: 292, step: 95, icon: 40, font: 15 },
+  rightTab:  { x: 704,   y0: 292, step: 95, icon: 40, font: 15 },
+  // ── 纸条（w/h 是目标纸片的视觉外框，纸片按原比例 contain 进框内）──
+  noteWest:  { x: 543,   y: 213,   w: 112, h: 118, angle: -7 },
+  notePath:  { x: 515,   y: 563,   w:  82, h:  76, angle:  3 },
+  noteTruth: { x: 618,   y: 565.7, w:  94, h:  71, angle:  4 },
+  noteThis:  { x: 295.5, y: 770.4, w: 145, h:  75, angle:  2 },
+  noteBreak: { x: 429,   y: 755.5, w: 118, h: 105, angle: -4 },
+  // ── 三张条件卡 ──
+  card0:     { x: 136.5, y: 901.3, w: 129, h: 199, angle: -3 },
+  card1:     { x: 316,   y: 900,   w: 136, h: 201, angle: -1 },
+  card2:     { x: 494,   y: 900,   w: 156, h: 197, angle:  3 },
+  // ── 出发与底栏 ──
+  depart:    { x: 323.5, y: 1012,  w: 420, h: 169 },
+  tabBar:    { x:   0,   y: 1199.5, w: 750, h: 269 },
+  tabItem:   { x0: 69.5, step: 104.4, iconY: 1192, icon: 62, labelY: 1250, font: 18 }
 };
+
+/** 设计坐标（中心点，原点左上）→ Cocos 坐标（原点屏幕中心，y 向上） */
+const PX = (x: number): number => x - 375;
+const PY = (y: number): number => 667 - y;
+
+/** 素材原始像素尺寸：图标/纸片一律按原比例 contain 进目标框，绝不拉伸 */
+const NAT: Record<string, [number, number]> = {
+  paper0: [348, 510], paper1: [356, 500], paper2: [351, 516],
+  ic_fabao: [178, 154], ic_shitu: [175, 137], ic_cangjing: [182, 143],
+  ic_jiebu: [186, 140], ic_tongdao: [191, 164], ic_shilian: [199, 173],
+  ic_huodong: [150, 147], ic_xingnang: [205, 164], ic_shangcheng: [197, 145],
+  ic_haoyou: [165, 142], ic_zaohua: [252, 175],
+  card_gate: [800, 663], icon_relic: [880, 998], icon_companion: [558, 365],
+  arrow_left: [730, 720], arrow_right: [721, 718],
+  mode_normal: [1100, 406], mode_elite: [1106, 431],
+  btn_depart: [1943, 781], btn_start: [1475, 1636]
+};
+
+/** 按原比例塞进 (boxW × boxH)：返回等比后的尺寸 */
+function fit(path: string, boxW: number, boxH: number): [number, number] {
+  const key = (path.split('/').pop() || '');
+  const n = NAT[key];
+  if (!n) return [boxW, boxH];
+  const s = Math.min(boxW / n[0], boxH / n[1]);
+  return [n[0] * s, n[1] * s];
+}
 
 /**
  * 角色名册 —— 直接引用 `core/Characters.ts` 的注册表。
@@ -166,21 +197,21 @@ export class LobbyView extends Component {
      * 所有交互回调保持原样，只换皮与位置。
      */
 
-    // 1 顶部：按 v56b 量取的精确坐标
-    box(root, 'Avatar', L.seal.w, L.seal.h, L.seal.x, L.seal.y, LobbyStyle.avatar);
-    this.avatarGlyph = text(root, 'AvatarGlyph', '悟', Type.plaqueTitle + 16,
-      LobbyHex.cinnabar, L.seal.x, L.seal.y + 2, L.seal.w - 8);
-    this.playerName = text(root, 'PlayerName', '齐天大圣 · 行者', Type.body + 4,
-      LobbyHex.goldL, L.title.x + 30, L.title.y, L.title.w);
-    this.currencyLabel = text(root, 'Currency', '', Type.caption,
-      LobbyHex.paperD, L.stats.x + 5, L.stats.y, L.stats.w);
-    text(root, 'Capsule', '•••　◎', Type.body, LobbyHex.paper,
-      L.capsule.x, L.capsule.y, L.capsule.w);
+    // 1 顶部：印章 / 名号 / 香火功德 / 右上角 ··· 与 ◎ / 天工阁胶囊
+    box(root, 'Avatar', L.seal.w, L.seal.h, PX(L.seal.x), PY(L.seal.y), LobbyStyle.avatar);
+    this.avatarGlyph = text(root, 'AvatarGlyph', '悟', 42,
+      LobbyHex.cinnabar, PX(L.seal.x), PY(L.seal.y) - 2, L.seal.w - 8);
+    this.playerName = text(root, 'PlayerName', '齐天大圣 · 行者', 19,
+      LobbyHex.goldL, PX(L.title.x), PY(L.title.y), L.title.w);
+    this.currencyLabel = text(root, 'Currency', '', 12,
+      LobbyHex.paperD, PX(L.stats.x), PY(L.stats.y), L.stats.w);
+    text(root, 'Dots3', '•••', 22, LobbyHex.paper, PX(L.dotsTop.x), PY(L.dotsTop.y), L.dotsTop.w);
+    text(root, 'RingDot', '◎', 18, LobbyHex.goldL, PX(L.ringDot.x), PY(L.ringDot.y), L.ringDot.w);
 
     // 右上天工阁入口
     const forge = box(root, 'Workshop', L.workshop.w, L.workshop.h,
-      L.workshop.x, L.workshop.y, LobbyStyle.forge);
-    text(forge, 'Label', '天工阁 · 造化炉', 14, LobbyHex.goldL, -12, 0, L.workshop.w - 20);
+      PX(L.workshop.x), PY(L.workshop.y), LobbyStyle.forge);
+    text(forge, 'Label', '天工阁 · 造化炉', 14, LobbyHex.goldL, L.workshop.textX, 0, L.workshop.w - 24);
     tap(forge, () => this.openAtelier());
 
     // 左侧竖排：法器 / 师徒 / 藏经（截图带红点提示）
@@ -190,14 +221,7 @@ export class LobbyView extends Component {
       ['藏经', LobbyArt.uiIcons.cangjing, () => this.openReliquary()]
     ];
     leftTabs.forEach(([name, icon, fn], i) => {
-      const n = new Node('LeftTab' + i);
-      n.setParent(root);
-      n.addComponent(UITransform).setContentSize(L.leftTab.icon, L.leftTab.icon + L.leftTab.labelH);
-      n.setPosition(L.leftTab.x, L.leftTab.y0 - i * L.leftTab.step, 0);
-      sprite(n, 'Icon', icon, L.leftTab.icon, L.leftTab.icon, 0, 10);
-      text(n, 'Label', name, 15, LobbyHex.goldL, 0, -L.leftTab.icon / 2 + 2, L.leftTab.icon + 8);
-      tap(n, fn);
-      box(n, 'Dot', 8, 8, L.leftTab.icon / 2 - 4, L.leftTab.icon / 2 - 2, LobbyStyle.dot).active = true;
+      this.makeSideTab(root, 'LeftTab' + i, name, icon, L.leftTab, i, fn);
     });
 
     // 右侧竖排：劫簿 / 试炼 / 同道（截图带红点提示）
@@ -207,78 +231,70 @@ export class LobbyView extends Component {
       ['同道', LobbyArt.uiIcons.tongdao, () => this.toast('同道好友即将开放')]
     ];
     rightTabs.forEach(([name, icon, fn], i) => {
-      const n = new Node('RightTab' + i);
-      n.setParent(root);
-      n.addComponent(UITransform).setContentSize(L.rightTab.icon, L.rightTab.icon + L.rightTab.labelH);
-      n.setPosition(L.rightTab.x, L.rightTab.y0 - i * L.rightTab.step, 0);
-      sprite(n, 'Icon', icon, L.rightTab.icon, L.rightTab.icon, 0, 10);
-      text(n, 'Label', name, 15, LobbyHex.goldL, 0, -L.rightTab.icon / 2 + 2, L.rightTab.icon + 8);
-      tap(n, fn);
-      box(n, 'Dot', 8, 8, L.rightTab.icon / 2 - 4, L.rightTab.icon / 2 - 2, LobbyStyle.dot).active = true;
+      this.makeSideTab(root, 'RightTab' + i, name, icon, L.rightTab, i, fn);
     });
 
     // ——— 中央主视觉 ———
     this.buildStage(root);
 
-    // 顶部「第 1 章 金蝉遭贬」横幅：精确 300×52 @(-60,513)
+    // 顶部「第 1 章 金蝉遭贬」横幅：296×54，中心 (322.5, 122)
     const chapter = box(root, 'ChapterTop', L.chapter.w, L.chapter.h,
-      L.chapter.x, L.chapter.y, LobbyStyle.chapter);
-    this.chapterLabel = text(chapter, 'Chapter', '第 1 章', Type.plaqueTitle - 2, '#f3d99a', -82, 1, 130);
-    this.nameLabel = text(chapter, 'Name', '', Type.plaqueTitle - 2, '#f7dca0', 52, 1, 170);
+      PX(L.chapter.x), PY(L.chapter.y), LobbyStyle.chapter);
+    // 字号/基线按参考图墨迹定：第 1 章 72×22、金蝉遭贬 92×21（设计像素）
+    this.chapterLabel = text(chapter, 'Chapter', '第 1 章', 25, '#f3d99a', -81, 6, 130);
+    this.nameLabel = text(chapter, 'Name', '', 25, '#f7dca0', 52, 6, 170);
 
-    // 模式切换：精确 123×39，两枚中心分别在 (-144,461) 与 (24,461)
+    // 模式切换：素材 2.71:1，按目标宽等比（121→高45 / 116→高43）
     this.modeNormal = sprite(root, 'ModeNormal', LobbyArt.uiBtn.modeNormal,
-      L.modeN.w, L.modeN.h, L.modeN.x, L.modeN.y);
+      L.modeN.w, L.modeN.h, PX(L.modeN.x), PY(L.modeN.y));
     this.modeElite = sprite(root, 'ModeElite', LobbyArt.uiBtn.modeElite,
-      L.modeE.w, L.modeE.h, L.modeE.x, L.modeE.y);
+      L.modeE.w, L.modeE.h, PX(L.modeE.x), PY(L.modeE.y));
+    this.modeNormal.angle = L.modeN.angle;
+    this.modeElite.angle = L.modeE.angle;
     tap(this.modeNormal, () => { this.mode = '普通模式'; this.refresh(); });
     tap(this.modeElite, () => { this.mode = '精英模式'; this.refresh(); });
 
-    // 左右翻页箭头：精确 85×85 @(±268,410)
+    // 左右翻页轮：86×86
     const prev = sprite(root, 'Prev', LobbyArt.uiBtn.arrowLeft,
-      L.arrowL.w, L.arrowL.h, L.arrowL.x, L.arrowL.y);
+      L.arrowL.w, L.arrowL.h, PX(L.arrowL.x), PY(L.arrowL.y));
     const next = sprite(root, 'Next', LobbyArt.uiBtn.arrowRight,
-      L.arrowR.w, L.arrowR.h, L.arrowR.x, L.arrowR.y);
+      L.arrowR.w, L.arrowR.h, PX(L.arrowR.x), PY(L.arrowR.y));
     tap(prev, () => { this.current = this.current === 1 ? 81 : this.current - 1; this.refresh(); });
     tap(next, () => { this.current = this.current === 81 ? 1 : this.current + 1; this.refresh(); });
-    // 截图里的五张手写纸条：位置/尺寸按 v56b 量表，纯文案装饰不参与交互
+
+    // 五张手写纸条：位置/尺寸/倾斜角逐张量取，纯文案装饰不参与交互
     this.makeNote(root, '西行\n不止于万里\n更在于心', L.noteWest, 2);
     this.makeNote(root, '一路西行\n皆是执念', L.notePath, 1);
     this.makeNote(root, '若见诸相非相\n即见如来', L.noteTruth, 0);
     this.makeNote(root, '这一路\n是取经，也是修心', L.noteThis, 1);
     this.makeNote(root, '踏破凌霄\n方成正果', L.noteBreak, 2);
 
-    // 7 个圆点：整行宽 230，居中 x=-60，y=428（精确测量）
+    // 7 个圆点：首个 208，步距 30.7，y 207.3
     for (let i = 0; i < 7; i++) {
-      const d = box(root, 'Dot' + i, 10, 10,
-        L.dots.x - L.dots.w / 2 + 12 + i * 34, L.dots.y, LobbyStyle.dotOff);
+      const d = box(root, 'Dot' + i, L.dots.d, L.dots.d,
+        PX(L.dots.x0 + i * L.dots.step), PY(L.dots.y), LobbyStyle.dotOff);
       this.dots.push(d);
       const idx = i;
       tap(d, () => { this.current = idx + 1; this.refresh(); });
     }
 
-    // ——— 三张通关条件卡：截图「破境·魔王 / 众生·同行 / 造化·收集」———
-    // 底纸用素材里的羊皮纸，图标与文案按截图 1:1
+    // ——— 朱红「出发」横幅：先建（要压在纸条卡后面）———
+    const start = sprite(root, 'StartButton', LobbyArt.uiBtn.depart,
+      L.depart.w, L.depart.h, PX(L.depart.x), PY(L.depart.y));
+    // 素材自带「出发」二字，不再叠字
+    tap(start, () => this.openStart());
+
+    // ——— 三张通关条件卡 ———
     const conds = new Node('Conditions');
     conds.setParent(root);
     conds.addComponent(UITransform).setContentSize(750, 400);
-    conds.setPosition(0, 0, 0);   // 卡片 cfg.y 已是世界坐标，容器归零避免叠加
-    // 三张卡片精确 155×180，中心 x 分别 -248 / -58 / +133
+    conds.setPosition(0, 0, 0);
     this.makeCondition(conds, '破境·魔王', '击败魔王', '(0/1)', LobbyArt.uiBtn.cardGate, L.card0, 0);
     this.makeCondition(conds, '众生·同行', '完成3次助战', '(1/3)', LobbyArt.uiBtn.cardCompanion, L.card1, 1);
     this.makeCondition(conds, '造化·收集', '收集50点灵气', '(12/50)', LobbyArt.uiBtn.cardRelic, L.card2, 2);
 
-    // ——— 朱红「出发」横幅：精确 450×95 @(-60,-236) ———
-    const start = sprite(root, 'StartButton', LobbyArt.uiBtn.depart,
-      L.depart.w, L.depart.h, L.depart.x, L.depart.y);
-    // 出发按钮素材自带「出发」二字与箭头，不再叠加文字
-    text(root, 'Cost', '⚡ 消耗5香火', 18, LobbyHex.goldL,
-      L.cost.x, L.cost.y, L.cost.w);
-    tap(start, () => this.openStart());
-
-    // ——— 底部导航：截图 1:1「活动 / 行囊 / 队伍 / 启程 / 渡劫 / 商城 / 好友」———
-    // 中间「启程」是突出的朱红圆形按钮（素材图自带字），其余为图标 + 文字
-    box(root, 'TabBar', L.tabBar.w, L.tabBar.h, L.tabBar.x, L.tabBar.y, LobbyStyle.tabBar);
+    // ——— 底部导航：活动 / 行囊 / 队伍 / 启程 / 渡劫 / 商城 / 好友 ———
+    box(root, 'TabBar', L.tabBar.w, L.tabBar.h, PX(L.tabBar.x), PY(L.tabBar.y), LobbyStyle.tabBar);
     const tabs: Array<[string, string]> = [
       ['活动', LobbyArt.uiIcons.huodong],
       ['行囊', LobbyArt.uiIcons.xingnang],
@@ -288,21 +304,21 @@ export class LobbyView extends Component {
       ['商城', LobbyArt.uiIcons.shangcheng],
       ['好友', LobbyArt.uiIcons.haoyou]
     ];
-    const tabStep = (L.tabStep.x1 - L.tabStep.x0) / (L.tabStep.n - 1);
     tabs.forEach(([name, icon], i) => {
       const locked = i === 4;              // 渡劫未开放
       const isStart = i === 3;
       const t = new Node('Tab' + i);
       t.setParent(root);
-      t.addComponent(UITransform).setContentSize(isStart ? 116 : 100, 140);
-      // 底栏垂直范围 1050~1334（设计），中心 y=-525；图标在上、文字在下
-      t.setPosition(L.tabStep.x0 + i * tabStep, L.tabBar.y + (isStart ? 26 : 0), 0);
-      // 素材比例不破坏：普通图标统一 54×54 等比；启程圆钮按原比例 0.90 → 106×118
-      if (isStart) sprite(t, 'Icon', icon, 106, 118, 0, 6, 255);
-      else sprite(t, 'Icon', icon, 54, 54, 0, 24, locked ? 130 : 255);
+      t.addComponent(UITransform).setContentSize(100, 200);
+      t.setPosition(PX(L.tabItem.x0 + i * L.tabItem.step), PY(L.tabBar.y), 0);
+      // 底栏元素用「设计 y 绝对值」定位：图标中心 1192，文字中心 1250
+      const iconDy = PY(L.tabItem.iconY) - PY(L.tabBar.y);
+      const labelDy = PY(L.tabItem.labelY) - PY(L.tabBar.y);
+      const [iw, ih] = fit(icon, isStart ? 108 : L.tabItem.icon, isStart ? 120 : L.tabItem.icon);
+      sprite(t, 'Icon', icon, iw, ih, 0, iconDy, locked ? 170 : 255);
       if (name) {
-        text(t, 'Label', name, 17,
-          locked ? LobbyHex.muted : LobbyHex.paperD, 0, -34, 96);
+        text(t, 'Label', name, L.tabItem.font,
+          locked ? LobbyHex.muted : LobbyHex.paperD, 0, labelDy, 100);
       }
       tap(t, () => {
         if (locked) { this.toast('渡劫玩法即将开放'); return; }
@@ -314,6 +330,21 @@ export class LobbyView extends Component {
         if (name === '好友') { this.toast('好友系统即将开放'); return; }
       });
     });
+  }
+
+  /** 侧栏一档：图标（原比例）+ 文字，红点提示 */
+  private makeSideTab(root: Node, nodeName: string, name: string, icon: string,
+                      cfg: { x: number; y0: number; step: number; icon: number; font: number },
+                      i: number, fn: () => void): void {
+    const n = new Node(nodeName);
+    n.setParent(root);
+    n.addComponent(UITransform).setContentSize(cfg.icon + 4, cfg.icon + 34);
+    n.setPosition(PX(cfg.x), PY(cfg.y0 + i * cfg.step), 0);
+    const [iw, ih] = fit(icon, cfg.icon, cfg.icon);
+    sprite(n, 'Icon', icon, iw, ih, 0, 9);
+    text(n, 'Label', name, cfg.font, LobbyHex.goldL, 0, -cfg.icon / 2 - 3, cfg.icon + 16);
+    tap(n, fn);
+    box(n, 'Dot', 8, 8, cfg.icon / 2 - 6, cfg.icon / 2 - 2, LobbyStyle.dot).active = true;
   }
 
   /** 底图版背景：交给 LobbyBackdrop（静态底图 + 雾/光斑/火星/山体闪烁四层动效） */
@@ -456,51 +487,51 @@ export class LobbyView extends Component {
   }
 
   /**
-   * v56c：纸条 = **原始纸片素材** + 文案。
-   * 关键修正：不再用 Graphics 画纯色矩形替换用户的纸片素材！
-   * 用 paper0/1/2 三张带缺口、卷边、污渍、投影的原图，按原图宽高比等比缩放，
-   * 文字叠在纸面上。三张纸条轮换用三张纸片，避免每张长得一样。
+   * v57：纸条 = **原始纸片素材** + 文案，按原比例 contain 进目标框。
+   * 不再用 Graphics 画纯色矩形替换纸片；也不把纸片拉成目标框的宽高比
+   * （纸片原比例 ≈ 0.69，目标框可能是方的，硬拉就会把缺口和卷边压扁）。
    */
   private makeNote(parent: Node, msg: string,
-                   box_: { x: number; y: number; w: number; h: number; angle?: number }, paperIdx: number): void {
+                   cfg: { x: number; y: number; w: number; h: number; angle?: number }, paperIdx: number): void {
     const n = new Node('Note');
     n.setParent(parent);
-    n.addComponent(UITransform).setContentSize(box_.w, box_.h);
-    n.setPosition(box_.x, box_.y, 0);
-    n.angle = box_.angle ?? 0;   // 目标截图里每张纸条都带倾角
-    // 原始纸片，按目标宽度等比缩放（原图约 350×510，比例 ~0.69）
-    const paperW = box_.w, paperH = box_.h * 1.35;   // 纸片比纸条高，露出上下细节
-    sprite(n, 'Paper', [LobbyArt.uiBtn.paper0, LobbyArt.uiBtn.paper1, LobbyArt.uiBtn.paper2][paperIdx % 3],
-      paperW, paperH, 0, 0);
-    const lab = text(n, 'L', msg, 13, '#4a3018', 0, 0, box_.w - 12, box_.h - 6);
+    n.addComponent(UITransform).setContentSize(cfg.w, cfg.h);
+    n.setPosition(PX(cfg.x), PY(cfg.y), 0);
+    n.angle = cfg.angle ?? 0;
+    const path = [LobbyArt.uiBtn.paper0, LobbyArt.uiBtn.paper1, LobbyArt.uiBtn.paper2][paperIdx % 3];
+    // 等比缩放（不压扁纸片），但允许纵向最多溢出 45% —— 参考图的纸条比纸片素材「宽扁」，
+    // 纯 contain 会把纸片缩到很小、字也挤成一条；溢出部分被后建的卡片/横幅压住，不影响观感。
+    const key = (path.split('/').pop() || '');
+    const nat = NAT[key] ?? [cfg.w, cfg.h];
+    const sc = Math.min(cfg.w / nat[0], (cfg.h * 1.45) / nat[1]);
+    const pw = nat[0] * sc;
+    const ph = nat[1] * sc;
+    sprite(n, 'Paper', path, pw, ph, 0, 0);
+    const lab = text(n, 'L', msg, 13, '#4a3018', 0, 0, pw - 6, ph - 8);
     lab.lineHeight = 17;
   }
 
   /**
-   * v56c：三张通关条件卡 = **原始羊皮纸素材** + 文案 + 图标。
-   * 用 paper0/1/2 原图（保留缺口/卷边/污渍/投影），只做等比缩放 + 白底透明，
-   * 不用代码重绘；图标保持其素材原始宽高比。
+   * v57：三张通关条件卡 = **原始羊皮纸素材** + 文案 + 图标（图标同样保原比例）。
+   * 纸片 contain 进卡片框，文字与图标按卡片局部坐标排。
    */
   private makeCondition(parent: Node, title: string, caption: string, progress: string, icon: string,
                         cfg: { x: number; y: number; w: number; h: number; angle?: number }, paperIdx: number): void {
     const c = new Node('Cond' + title);
     c.setParent(parent);
     c.addComponent(UITransform).setContentSize(cfg.w, cfg.h);
-    c.setPosition(cfg.x, cfg.y, 0);
-    c.angle = cfg.angle ?? 0;   // 目标图三张卡各自带不同倾角
-    // 原始纸片按目标卡片尺寸等比铺满（纸片原比例 350:510 ≈ 0.686，卡片 155:180 ≈ 0.861，
-    // 这里按高度对齐、宽度让纸片自然溢出一点点，保住缺口细节不变形）
-    const paperH = cfg.h * 1.06, paperW = paperH * (350 / 510);
-    sprite(c, 'Paper', [LobbyArt.uiBtn.paper0, LobbyArt.uiBtn.paper1, LobbyArt.uiBtn.paper2][paperIdx % 3],
-      paperW, paperH, 0, 0);
-    text(c, 'Title', title, 16, '#3a2610', 0, cfg.h / 2 - 30, cfg.w - 16);
-    text(c, 'Desc', caption, 12, '#6b4a20', 0, cfg.h / 2 - 56, cfg.w - 16);
-    text(c, 'Num', progress, 12, '#8a6a3a', 0, cfg.h / 2 - 76, cfg.w - 16);
-    // 图标按素材原始宽高比缩放（各图标比例不同，取原图比例）
-    const ir = { card_gate: 800/663, icon_relic: 880/998, icon_companion: 558/365 };
-    const rh = 76;
-    const rw = rh * (ir[(icon.split('/').pop() || '') as keyof typeof ir] ?? 1);
-    sprite(c, 'Icon', icon, Math.min(rw, cfg.w - 20), rh, 0, -cfg.h / 2 + 62);
+    c.setPosition(PX(cfg.x), PY(cfg.y), 0);
+    c.angle = cfg.angle ?? 0;
+    const path = [LobbyArt.uiBtn.paper0, LobbyArt.uiBtn.paper1, LobbyArt.uiBtn.paper2][paperIdx % 3];
+    const [pw, ph] = fit(path, cfg.w, cfg.h);
+    sprite(c, 'Paper', path, pw, ph, 0, 0);
+    const tw = Math.min(cfg.w, pw) - 6;
+    text(c, 'Title', title, 19, '#3a2610', 0, cfg.h / 2 - 30, tw);
+    text(c, 'Desc', caption, 13, '#6b4a20', 0, cfg.h / 2 - 56, tw);
+    text(c, 'Num', progress, 13, '#8a6a3a', 0, cfg.h / 2 - 76, tw);
+    // 图标：底边对齐卡片下部，宽度不超过卡片可用宽
+    const [iw, ih] = fit(icon, cfg.w - 34, 74);
+    sprite(c, 'Icon', icon, iw, ih, 0, -cfg.h / 2 + 12 + ih / 2);
   }
 
   private refresh(): void {

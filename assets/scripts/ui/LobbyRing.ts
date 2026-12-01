@@ -309,10 +309,10 @@ const DES_W = 750;
 const DES_H = 1334;
 
 /** 环心（底图坐标）：沿用原画那个环的实测位置，322 列环带中线圆拟合，残差 <1px */
-const RING_CX = 233.25;
-const RING_CY = 288.43;
+const RING_CX = 228.5;
+const RING_CY = 264.8;
 /** 环纹理在底图上占的正方形边长 = 裁切框 1056 × 缩放比 0.425 */
-const RING_SIDE_BG = 1056 * 0.425;
+const RING_SIDE_BG = 1056 * 0.4073;
 
 /** 祭坛顶面远侧边缘拟合（底图坐标）：椭圆弧，见类头注释 */
 const RIM_CX = 233.0;

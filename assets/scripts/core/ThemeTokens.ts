@@ -378,6 +378,12 @@ export const LobbyArt = {
     haoyou: 'art/lobby/ui/ic_haoyou'
   },
   uiBtn: {
+    /** v56c：三张原始羊皮纸（保留缺口/卷边/污渍/投影，白底已透明，比例未改） */
+    paper0: 'art/lobby/ui/paper0',
+    paper1: 'art/lobby/ui/paper1',
+    paper2: 'art/lobby/ui/paper2',
+    roundRed: 'art/lobby/ui/round_red',
+    bannerRed: 'art/lobby/ui/banner_red',
     arrowLeft: 'art/lobby/ui/arrow_left',
     arrowRight: 'art/lobby/ui/arrow_right',
     modeNormal: 'art/lobby/ui/mode_normal',

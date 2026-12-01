@@ -44,11 +44,12 @@ const L = {
   capsule:   { x:  300, y: 620, w: 110, h: 35  },
   workshop:  { x:  128, y: 565, w: 205, h: 36  },
   chapter:   { x:  -60, y: 513, w: 300, h: 52  },
-  modeN:     { x: -144, y: 461, w: 123, h: 39  },
-  modeE:     { x:   24, y: 461, w: 123, h: 39  },
+  // 模式：目标宽123，素材内容比例≈2.71 → 高≈45；箭头接近1:1
+  modeN:     { x: -144, y: 461, w: 123, h: 45  },
+  modeE:     { x:   24, y: 461, w: 123, h: 47  },
   dots:      { x:  -60, y: 428, w: 230, h: 10  },
-  arrowL:    { x: -328, y: 410, w:  85, h: 85  },
-  arrowR:    { x:  208, y: 410, w:  85, h: 85  },
+  arrowL:    { x: -328, y: 410, w:  85, h: 84  },
+  arrowR:    { x:  208, y: 410, w:  85, h: 84  },
   // 侧栏：截图只有文字（图标融在底图里），这里用抠好的图标 + 文字
   leftTab:   { x: -325, y0: 355, step: 95, icon: 46, labelH: 24 },
   rightTab:  { x:  325, y0: 355, step: 95, icon: 46, labelH: 24 },
@@ -60,7 +61,8 @@ const L = {
   card0:     { x: -248, y: -73, w: 155, h: 180 },
   card1:     { x:  -58, y: -73, w: 155, h: 180 },
   card2:     { x:  133, y: -73, w: 155, h: 180 },
-  depart:    { x:  -60, y:-236, w: 450, h: 95  },
+  // 出发按钮：目标截图宽约450，素材内容比例 1943:781≈2.49 → 高=450/2.49≈181
+  depart:    { x:  -60, y:-236, w: 450, h: 181 },
   cost:      { x:  253, y:-306, w: 145, h: 35  },
   tabBar:    { x:    0, y:-525, w: 750, h: 284 },
   tabStep:   { x0: -315, x1: 315, n: 7 }
@@ -234,11 +236,11 @@ export class LobbyView extends Component {
     tap(prev, () => { this.current = this.current === 1 ? 81 : this.current - 1; this.refresh(); });
     tap(next, () => { this.current = this.current === 81 ? 1 : this.current + 1; this.refresh(); });
     // 截图里的五张手写纸条：位置/尺寸按 v56b 量表，纯文案装饰不参与交互
-    this.makeNote(root, '西行\n不止于万里\n更在于心', L.noteWest);
-    this.makeNote(root, '一路西行\n皆是执念', L.notePath);
-    this.makeNote(root, '若见诸相非相\n即见如来', L.noteTruth);
-    this.makeNote(root, '这一路\n是取经，也是修心', L.noteThis);
-    this.makeNote(root, '踏破凌霄\n方成正果', L.noteBreak);
+    this.makeNote(root, '西行\n不止于万里\n更在于心', L.noteWest, 2);
+    this.makeNote(root, '一路西行\n皆是执念', L.notePath, 1);
+    this.makeNote(root, '若见诸相非相\n即见如来', L.noteTruth, 0);
+    this.makeNote(root, '这一路\n是取经，也是修心', L.noteThis, 1);
+    this.makeNote(root, '踏破凌霄\n方成正果', L.noteBreak, 2);
 
     // 7 个圆点：整行宽 230，居中 x=-60，y=428（精确测量）
     for (let i = 0; i < 7; i++) {
@@ -256,9 +258,9 @@ export class LobbyView extends Component {
     conds.addComponent(UITransform).setContentSize(750, 180);
     conds.setPosition(0, L.card0.y, 0);
     // 三张卡片精确 155×180，中心 x 分别 -248 / -58 / +133
-    this.makeCondition(conds, '破境·魔王', '击败魔王', '(0/1)', LobbyArt.uiBtn.cardGate, L.card0.x, 0);
-    this.makeCondition(conds, '众生·同行', '完成3次助战', '(1/3)', LobbyArt.uiBtn.cardCompanion, L.card1.x, 0);
-    this.makeCondition(conds, '造化·收集', '收集50点灵气', '(12/50)', LobbyArt.uiBtn.cardRelic, L.card2.x, 0);
+    this.makeCondition(conds, '破境·魔王', '击败魔王', '(0/1)', LobbyArt.uiBtn.cardGate, L.card0.x, 0, 0);
+    this.makeCondition(conds, '众生·同行', '完成3次助战', '(1/3)', LobbyArt.uiBtn.cardCompanion, L.card1.x, 0, 1);
+    this.makeCondition(conds, '造化·收集', '收集50点灵气', '(12/50)', LobbyArt.uiBtn.cardRelic, L.card2.x, 0, 2);
 
     // ——— 朱红「出发」横幅：精确 450×95 @(-60,-236) ———
     const start = sprite(root, 'StartButton', LobbyArt.uiBtn.depart,
@@ -289,8 +291,9 @@ export class LobbyView extends Component {
       t.addComponent(UITransform).setContentSize(isStart ? 116 : 100, 140);
       // 底栏垂直范围 1050~1334（设计），中心 y=-525；图标在上、文字在下
       t.setPosition(L.tabStep.x0 + i * tabStep, L.tabBar.y + (isStart ? 26 : 0), 0);
-      sprite(t, 'Icon', icon, isStart ? 116 : 54, isStart ? 116 : 54, 0, isStart ? 6 : 24,
-        locked ? 130 : 255);
+      // 素材比例不破坏：普通图标统一 54×54 等比；启程圆钮按原比例 0.90 → 106×118
+      if (isStart) sprite(t, 'Icon', icon, 106, 118, 0, 6, 255);
+      else sprite(t, 'Icon', icon, 54, 54, 0, 24, locked ? 130 : 255);
       if (name) {
         text(t, 'Label', name, 17,
           locked ? LobbyHex.muted : LobbyHex.paperD, 0, -34, 96);
@@ -446,38 +449,49 @@ export class LobbyView extends Component {
     this.toast(`出战 · ${picked.name}`);
   }
 
-  /** v56b：手写纸条（羊皮纸底 + 竖排文案），位置尺寸来自截图测量表 */
-  private makeNote(parent: Node, msg: string, box_: { x: number; y: number; w: number; h: number }): void {
+  /**
+   * v56c：纸条 = **原始纸片素材** + 文案。
+   * 关键修正：不再用 Graphics 画纯色矩形替换用户的纸片素材！
+   * 用 paper0/1/2 三张带缺口、卷边、污渍、投影的原图，按原图宽高比等比缩放，
+   * 文字叠在纸面上。三张纸条轮换用三张纸片，避免每张长得一样。
+   */
+  private makeNote(parent: Node, msg: string, box_: { x: number; y: number; w: number; h: number }, paperIdx: number): void {
     const n = new Node('Note');
     n.setParent(parent);
     n.addComponent(UITransform).setContentSize(box_.w, box_.h);
     n.setPosition(box_.x, box_.y, 0);
-    const g = n.addComponent(Graphics);
-    g.fillColor = new Color(238, 220, 182, 238);
-    g.rect(-box_.w / 2, -box_.h / 2, box_.w, box_.h); g.fill();
-    g.lineWidth = 1; g.strokeColor = new Color(160, 124, 66, 180);
-    g.rect(-box_.w / 2, -box_.h / 2, box_.w, box_.h); g.stroke();
-    const lab = text(n, 'L', msg, 13, '#4a3018', 0, 0, box_.w - 8, box_.h - 4);
+    // 原始纸片，按目标宽度等比缩放（原图约 350×510，比例 ~0.69）
+    const paperW = box_.w, paperH = box_.h * 1.35;   // 纸片比纸条高，露出上下细节
+    sprite(n, 'Paper', [LobbyArt.uiBtn.paper0, LobbyArt.uiBtn.paper1, LobbyArt.uiBtn.paper2][paperIdx % 3],
+      paperW, paperH, 0, 0);
+    const lab = text(n, 'L', msg, 13, '#4a3018', 0, 0, box_.w - 12, box_.h - 6);
     lab.lineHeight = 17;
   }
 
-  /** v56：三张羊皮纸条件卡（截图文案 1:1）。图标素材在卡片下半部，文字在上半部。 */
-  private makeCondition(parent: Node, title: string, caption: string, progress: string, icon: string, x: number, y: number): void {
+  /**
+   * v56c：三张通关条件卡 = **原始羊皮纸素材** + 文案 + 图标。
+   * 用 paper0/1/2 原图（保留缺口/卷边/污渍/投影），只做等比缩放 + 白底透明，
+   * 不用代码重绘；图标保持其素材原始宽高比。
+   */
+  private makeCondition(parent: Node, title: string, caption: string, progress: string, icon: string,
+                        x: number, y: number, paperIdx: number): void {
     const c = new Node('Cond' + title);
     c.setParent(parent);
     c.addComponent(UITransform).setContentSize(L.card0.w, L.card0.h);
     c.setPosition(x, y, 0);
-    // 羊皮纸卡面：精确 155×180
-    const g = c.addComponent(Graphics);
-    g.fillColor = new Color(238, 218, 178, 250);
-    g.rect(-L.card0.w / 2, -L.card0.h / 2, L.card0.w, L.card0.h); g.fill();
-    g.lineWidth = 2; g.strokeColor = new Color(150, 112, 58, 200);
-    g.rect(-L.card0.w / 2, -L.card0.h / 2, L.card0.w, L.card0.h); g.stroke();
-    text(c, 'Title', title, 17, '#3a2610', 0, 62, L.card0.w - 12);
-    text(c, 'Desc', caption, 13, '#6b4a20', 0, 34, L.card0.w - 12);
-    text(c, 'Num', progress, 13, '#8a6a3a', 0, 12, L.card0.w - 12);
-    // 图标：抠图后按原比例放进卡片下半部（约 86×80）
-    sprite(c, 'Icon', icon, 86, 80, 0, -42);
+    // 原始纸片按目标卡片尺寸等比铺满（纸片原比例 350:510 ≈ 0.686，卡片 155:180 ≈ 0.861，
+    // 这里按高度对齐、宽度让纸片自然溢出一点点，保住缺口细节不变形）
+    const paperH = L.card0.h * 1.06, paperW = paperH * (350 / 510);
+    sprite(c, 'Paper', [LobbyArt.uiBtn.paper0, LobbyArt.uiBtn.paper1, LobbyArt.uiBtn.paper2][paperIdx % 3],
+      paperW, paperH, 0, 0);
+    text(c, 'Title', title, 16, '#3a2610', 0, L.card0.h / 2 - 30, L.card0.w - 16);
+    text(c, 'Desc', caption, 12, '#6b4a20', 0, L.card0.h / 2 - 56, L.card0.w - 16);
+    text(c, 'Num', progress, 12, '#8a6a3a', 0, L.card0.h / 2 - 76, L.card0.w - 16);
+    // 图标按素材原始宽高比缩放（各图标比例不同，取原图比例）
+    const ir = { card_gate: 800/663, icon_relic: 880/998, icon_companion: 558/365 };
+    const rh = 76;
+    const rw = rh * (ir[(icon.split('/').pop() || '') as keyof typeof ir] ?? 1);
+    sprite(c, 'Icon', icon, Math.min(rw, L.card0.w - 20), rh, 0, -L.card0.h / 2 + 62);
   }
 
   private refresh(): void {

@@ -1,0 +1,76 @@
+{
+  "ver": "1.0.27",
+  "importer": "image",
+  "imported": true,
+  "uuid": "6b3c3bc0-9cd9-4885-b7d6-00df1f366a77",
+  "files": [
+    ".json",
+    ".png"
+  ],
+  "subMetas": {
+    "6c48a": {
+      "importer": "texture",
+      "uuid": "6b3c3bc0-9cd9-4885-b7d6-00df1f366a77@6c48a",
+      "displayName": "paper2",
+      "id": "6c48a",
+      "name": "texture",
+      "userData": {
+        "wrapModeS": "clamp-to-edge",
+        "wrapModeT": "clamp-to-edge",
+        "imageUuidOrDatabaseUri": "6b3c3bc0-9cd9-4885-b7d6-00df1f366a77",
+        "isUuid": true,
+        "visible": false,
+        "minfilter": "linear",
+        "magfilter": "linear",
+        "mipfilter": "none",
+        "anisotropy": 0
+      },
+      "ver": "1.0.22",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "f9943": {
+      "importer": "sprite-frame",
+      "uuid": "6b3c3bc0-9cd9-4885-b7d6-00df1f366a77@f9943",
+      "displayName": "paper2",
+      "id": "f9943",
+      "name": "spriteFrame",
+      "userData": {
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "offset": {
+          "x": 0,
+          "y": 0
+        },
+        "originalSize": {
+          "width": 0,
+          "height": 0
+        },
+        "rotated": false,
+        "trimType": "auto",
+        "isUuid": true,
+        "imageUuidOrDatabaseUri": "6b3c3bc0-9cd9-4885-b7d6-00df1f366a77@6c48a",
+        "atlasUuid": ""
+      },
+      "ver": "1.0.12",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    }
+  },
+  "userData": {
+    "type": "sprite-frame",
+    "fixAlphaTransparencyArtifacts": false,
+    "hasAlpha": true,
+    "redirect": "6b3c3bc0-9cd9-4885-b7d6-00df1f366a77@f9943"
+  }
+}

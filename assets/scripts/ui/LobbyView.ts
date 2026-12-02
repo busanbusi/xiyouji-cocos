@@ -59,10 +59,10 @@ const L = {
   modeE:     { x: 404,   y: 177.5, w: 116, h:  43, angle: -2 },
   dots:      { x0: 208,  y: 207.3, step: 30.7, d: 9 },
   // ── 左右翻页轮 + 侧栏（轮心/直径逐侧量，参考图两侧本就不对称：环带是斜的）──
-  arrowL:    { x:  56.5, y: 252,   w:  82, h:  82 },
-  arrowR:    { x: 589,   y: 242,   w:  82, h:  82 },
-  leftTab:   { x:  56.5, y0: 310, step: 88, icon: 46, font: 15 },
-  rightTab:  { x: 715,   y0: 312, step: 87, icon: 46, font: 15 },
+  arrowL:    { x:  56.5, y: 360, w: 82, h: 82 },
+  arrowR:    { x: 589,   y: 352, w: 82, h: 82 },
+  leftTab:   { x:  56.5, y0: 450, step: 82, icon: 46, font: 15 },
+  rightTab:  { x: 715,   y0: 452, step: 82, icon: 46, font: 15 },
   // ── 纸条（w/h 是目标纸片的视觉外框，纸片按原比例 contain 进框内）──
   noteWest:  { x: 546,   y: 224.5, w: 108, h: 116, angle: -7 },
   notePath:  { x: 511,   y: 558.5, w:  78, h:  76, angle:  3 },
@@ -70,9 +70,9 @@ const L = {
   noteThis:  { x: 288,   y: 772.5, w: 132, h:  77, angle:  2 },
   noteBreak: { x: 395,   y: 740,   w: 125, h: 100, angle: -4 },
   // ── 三张条件卡 ──
-  card0:     { x: 143.5, y: 905.5, w: 140, h: 198, angle: -4 },
-  card1:     { x: 298,   y: 908,   w: 142, h: 190, angle:  1.5 },
-  card2:     { x: 509,   y: 910,   w: 126, h: 186, angle:  4.5 },
+  card0:     { x: 143.5, y: 801, w: 140, h: 198, angle: -4 },
+  card1:     { x: 298,   y: 795, w: 142, h: 190, angle:  1.5 },
+  card2:     { x: 509,   y: 805, w: 126, h: 186, angle:  4.5 },
   // ── 出发与底栏 ──
   depart:    { x: 323.5, y: 990,   w: 446, h: 150 },
   tabBar:    { x: 375,   y: 1200.5, w: 750, h: 267 },
@@ -264,12 +264,12 @@ export class LobbyView extends Component {
     tap(prev, () => { this.current = this.current === 1 ? 81 : this.current - 1; this.refresh(); });
     tap(next, () => { this.current = this.current === 81 ? 1 : this.current + 1; this.refresh(); });
 
-    // 五张手写纸条：预烘焙的扭曲立体纸片（卷边/明暗/投影/文字都在贴图里）
-    this.makeNote(root, L.noteWest, LobbyArt.uiBtn.noteWest);
-    this.makeNote(root, L.notePath, LobbyArt.uiBtn.notePath);
-    this.makeNote(root, L.noteTruth, LobbyArt.uiBtn.noteTruth);
-    this.makeNote(root, L.noteThis, LobbyArt.uiBtn.noteThis);
-    this.makeNote(root, L.noteBreak, LobbyArt.uiBtn.noteBreak);
+    // 五张手写纸条：恢复成平贴原始纸片 + 文字，不加卷边/投影/浮动效果
+    this.makeNote(root, '西行\n不止于万里\n更在于心', L.noteWest, 2);
+    this.makeNote(root, '一路西行\n皆是执念', L.notePath, 1);
+    this.makeNote(root, '若见诸相非相\n即见如来', L.noteTruth, 0);
+    this.makeNote(root, '这一路\n是取经，也是修心', L.noteThis, 1);
+    this.makeNote(root, '踏破凌霄\n方成正果', L.noteBreak, 2);
 
     // 7 个圆点：首个 208，步距 30.7，y 207.3
     for (let i = 0; i < 7; i++) {
@@ -296,7 +296,7 @@ export class LobbyView extends Component {
     this.makeCondition(conds, '造化·收集', '收集50点灵气', '(12/50)', LobbyArt.uiBtn.cardRelic, L.card2, 2);
 
     // ——— 底部导航：活动 / 行囊 / 队伍 / 启程 / 渡劫 / 商城 / 好友 ———
-    box(root, 'TabBar', L.tabBar.w, L.tabBar.h, PX(L.tabBar.x), PY(L.tabBar.y), LobbyStyle.tabBar);
+    // v60：底栏不再画深色底板 —— 整块黑框删掉，只留图标和文字，直接透出背景。
     const tabs: Array<[string, string]> = [
       ['活动', LobbyArt.uiIcons.huodong],
       ['行囊', LobbyArt.uiIcons.xingnang],
@@ -493,20 +493,23 @@ export class LobbyView extends Component {
    * 不再用 Graphics 画纯色矩形替换纸片；也不把纸片拉成目标框的宽高比
    * （纸片原比例 ≈ 0.69，目标框可能是方的，硬拉就会把缺口和卷边压扁）。
    */
-  /**
-   * v59：纸条 = 预烘焙的**扭曲纸片**（卷边、起伏明暗、投影、文字都在贴图里）。
-   * 不再运行时拿一张平面矩形纸 + 静态 Label —— 参考图里的纸是弯的、有厚度的，
-   * 平面贴片一眼假。烘焙尺寸 = 目标框 + 32（四周各 16 留给卷边和投影）。
-   */
-  private makeNote(parent: Node,
-                   cfg: { x: number; y: number; w: number; h: number; angle?: number },
-                   path: string): void {
+  /** 平贴原始纸片 + Label，不加任何卷边/投影/浮动效果。 */
+  private makeNote(parent: Node, msg: string,
+                   cfg: { x: number; y: number; w: number; h: number; angle?: number }, paperIdx: number): void {
     const n = new Node('Note');
     n.setParent(parent);
     n.addComponent(UITransform).setContentSize(cfg.w, cfg.h);
     n.setPosition(PX(cfg.x), PY(cfg.y), 0);
     n.angle = cfg.angle ?? 0;
-    sprite(n, 'Paper', path, cfg.w + 32, cfg.h + 32, 0, 0);
+    const path = [LobbyArt.uiBtn.paper0, LobbyArt.uiBtn.paper1, LobbyArt.uiBtn.paper2][paperIdx % 3];
+    const key = (path.split('/').pop() || '');
+    const nat = NAT[key] ?? [cfg.w, cfg.h];
+    const sc = Math.min(cfg.w / nat[0], (cfg.h * 1.45) / nat[1]);
+    const pw = nat[0] * sc;
+    const ph = nat[1] * sc;
+    sprite(n, 'Paper', path, pw, ph, 0, 0);
+    const lab = text(n, 'L', msg, 13, '#4a3018', 0, 0, pw - 6, ph - 8);
+    lab.lineHeight = 17;
   }
 
   /**

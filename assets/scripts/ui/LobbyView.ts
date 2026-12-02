@@ -1,4 +1,5 @@
-import { _decorator, Component, EventTouch, Node, UITransform, Label, UIOpacity, Graphics, Color } from 'cc';
+import { _decorator, Component, EventTouch, Node, UITransform, Label, UIOpacity, Graphics, Color,
+  Prefab, instantiate, resources } from 'cc';
 import {
   Hex, StyleSet, Type, QualityKey, PanelStyle,
   slotStyle, LobbyHex, LobbyStyle, LobbyArt, hexColor
@@ -161,6 +162,8 @@ export class LobbyView extends Component {
     EventBus.on(BattleEvents.RESULT, this.resultHandler);
     this.build();
     this.refresh();
+    this.applyPrefabLayout();
+
     // 把四位取经人的整段 idle 在后台排队预热。
     // 不做这一步的话，第一次划到某个还没下载过的角色，要现场拉 23 帧，
     // 就是用户说的「要等好几秒」。当前这位先热，其余按名册顺序错开 320ms 发，
@@ -331,6 +334,45 @@ export class LobbyView extends Component {
         if (name === '商城') { this.toast('商城即将开放'); return; }
         if (name === '好友') { this.toast('好友系统即将开放'); return; }
       });
+    });
+  }
+
+  /**
+   * v61：编辑器可视化布局。
+   * `assets/resources/prefab/LobbyUI.prefab` 是上面这些 UI 节点的镜像，名字与层级一一对应。
+   * 在 Cocos Creator 里打开这个 Prefab、直接拖拽节点改位置/尺寸/角度并保存，运行时这里会
+   * 把 Prefab 里的 transform 套回真实节点 —— 不用改代码、不用重新编译。
+   * 找不到 Prefab（例如还没导入）时静默跳过，继续用 L 表的兜底坐标。
+   */
+  private applyPrefabLayout(): void {
+    resources.load('prefab/LobbyUI', Prefab, (err, prefab) => {
+      if (err || !prefab || !this.node?.isValid) return;
+      const mirror = instantiate(prefab);
+      const copy = (src: Node, dst: Node): void => {
+        const s = src.getComponent(UITransform);
+        const d = dst.getComponent(UITransform);
+        if (s && d) {
+          dst.setPosition(src.position);
+          dst.angle = src.angle;
+          d.setContentSize(s.contentSize);
+        }
+        const used: Record<string, number> = {};
+        for (const sc of src.children) {
+          const nth = used[sc.name] ?? 0;
+          used[sc.name] = nth + 1;
+          let seen = 0;
+          for (const dc of dst.children) {
+            if (dc.name !== sc.name) continue;
+            if (seen++ === nth) { copy(sc, dc); break; }
+          }
+        }
+      };
+      for (const sc of mirror.children) {
+        const dst = this.node.getChildByName(sc.name);
+        if (dst) copy(sc, dst);
+      }
+      mirror.destroy();
+      this.refresh();
     });
   }
 

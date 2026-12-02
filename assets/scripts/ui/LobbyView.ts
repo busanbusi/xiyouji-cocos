@@ -54,15 +54,15 @@ const L = {
   ringDot:   { x: 695,   y:   8.5, w:  22, h:  22 },   // ◎
   workshop:  { x: 509.5, y:  66.8, w: 207, h:  40, textX: -11.5 },
   // ── 章节 / 模式 ──
-  chapter:   { x: 322.5, y: 122.5, w: 298, h:  54 },
+  chapter:   { x: 322.5, y: 122.5, w: 300, h:  88 },
   modeN:     { x: 241.5, y: 177.5, w: 116, h:  45, angle:  2 },
   modeE:     { x: 404,   y: 177.5, w: 116, h:  43, angle: -2 },
   dots:      { x0: 208,  y: 207.3, step: 30.7, d: 9 },
   // ── 左右翻页轮 + 侧栏（轮心/直径逐侧量，参考图两侧本就不对称：环带是斜的）──
-  arrowL:    { x:  56.5, y: 227.5, w:  82, h:  82 },
-  arrowR:    { x: 589,   y: 217.5, w:  82, h:  82 },
-  leftTab:   { x:  56.5, y0: 284, step: 88, icon: 46, font: 15 },
-  rightTab:  { x: 715,   y0: 296, step: 87, icon: 46, font: 15 },
+  arrowL:    { x:  56.5, y: 252,   w:  82, h:  82 },
+  arrowR:    { x: 589,   y: 242,   w:  82, h:  82 },
+  leftTab:   { x:  56.5, y0: 310, step: 88, icon: 46, font: 15 },
+  rightTab:  { x: 715,   y0: 312, step: 87, icon: 46, font: 15 },
   // ── 纸条（w/h 是目标纸片的视觉外框，纸片按原比例 contain 进框内）──
   noteWest:  { x: 546,   y: 224.5, w: 108, h: 116, angle: -7 },
   notePath:  { x: 511,   y: 558.5, w:  78, h:  76, angle:  3 },
@@ -70,12 +70,12 @@ const L = {
   noteThis:  { x: 288,   y: 772.5, w: 132, h:  77, angle:  2 },
   noteBreak: { x: 395,   y: 740,   w: 125, h: 100, angle: -4 },
   // ── 三张条件卡 ──
-  card0:     { x: 143.5, y: 905.5, w: 140, h: 198, angle: -3 },
-  card1:     { x: 298,   y: 878.5, w: 142, h: 180, angle: -1 },
-  card2:     { x: 509,   y: 892.5, w: 126, h: 184, angle:  3 },
+  card0:     { x: 143.5, y: 905.5, w: 140, h: 198, angle: -4 },
+  card1:     { x: 298,   y: 908,   w: 142, h: 190, angle:  1.5 },
+  card2:     { x: 509,   y: 910,   w: 126, h: 186, angle:  4.5 },
   // ── 出发与底栏 ──
   depart:    { x: 323.5, y: 990,   w: 446, h: 150 },
-  tabBar:    { x:   0,   y: 1200.5, w: 750, h: 267 },
+  tabBar:    { x: 375,   y: 1200.5, w: 750, h: 267 },
   tabItem:   { x0: 72.5, step: 101.7, iconY: 1190, icon: 56, labelY: 1255, font: 18 }
 };
 
@@ -237,12 +237,14 @@ export class LobbyView extends Component {
     // ——— 中央主视觉 ———
     this.buildStage(root);
 
-    // 顶部「第 1 章 金蝉遭贬」横幅：296×54，中心 (322.5, 122)
-    const chapter = box(root, 'ChapterTop', L.chapter.w, L.chapter.h,
-      PX(L.chapter.x), PY(L.chapter.y), LobbyStyle.chapter);
-    // 字号/基线按参考图墨迹定：第 1 章 72×22、金蝉遭贬 92×21（设计像素）
-    this.chapterLabel = text(chapter, 'Chapter', '第 1 章', 25, '#f3d99a', -81, 6, 130);
-    this.nameLabel = text(chapter, 'Name', '', 25, '#f7dca0', 52, 6, 170);
+    // 顶部「第 1 章 金蝉遭贬」：使用原始卷轴素材（已去白底），不再用 Graphics 画红框。
+    // 素材 2.53:1，参考横幅约 3.3:1 —— 压到 300×88，卷边保留，文字压在卷面中心。
+    const chapter = sprite(root, 'ChapterTop', LobbyArt.uiBtn.chapterBanner,
+      L.chapter.w, L.chapter.h, PX(L.chapter.x), PY(L.chapter.y));
+    this.chapterLabel = text(root, 'ChapterText', '第 1 章', 25, '#f3d99a',
+      PX(L.chapter.x - 81), PY(L.chapter.y), 130);
+    this.nameLabel = text(root, 'Name', '', 25, '#f7dca0',
+      PX(L.chapter.x + 52), PY(L.chapter.y), 170);
 
     // 模式切换：素材 2.71:1，按目标宽等比（121→高45 / 116→高43）
     this.modeNormal = sprite(root, 'ModeNormal', LobbyArt.uiBtn.modeNormal,
@@ -262,12 +264,12 @@ export class LobbyView extends Component {
     tap(prev, () => { this.current = this.current === 1 ? 81 : this.current - 1; this.refresh(); });
     tap(next, () => { this.current = this.current === 81 ? 1 : this.current + 1; this.refresh(); });
 
-    // 五张手写纸条：位置/尺寸/倾斜角逐张量取，纯文案装饰不参与交互
-    this.makeNote(root, '西行\n不止于万里\n更在于心', L.noteWest, 2);
-    this.makeNote(root, '一路西行\n皆是执念', L.notePath, 1);
-    this.makeNote(root, '若见诸相非相\n即见如来', L.noteTruth, 0);
-    this.makeNote(root, '这一路\n是取经，也是修心', L.noteThis, 1);
-    this.makeNote(root, '踏破凌霄\n方成正果', L.noteBreak, 2);
+    // 五张手写纸条：预烘焙的扭曲立体纸片（卷边/明暗/投影/文字都在贴图里）
+    this.makeNote(root, L.noteWest, LobbyArt.uiBtn.noteWest);
+    this.makeNote(root, L.notePath, LobbyArt.uiBtn.notePath);
+    this.makeNote(root, L.noteTruth, LobbyArt.uiBtn.noteTruth);
+    this.makeNote(root, L.noteThis, LobbyArt.uiBtn.noteThis);
+    this.makeNote(root, L.noteBreak, LobbyArt.uiBtn.noteBreak);
 
     // 7 个圆点：首个 208，步距 30.7，y 207.3
     for (let i = 0; i < 7; i++) {
@@ -491,24 +493,20 @@ export class LobbyView extends Component {
    * 不再用 Graphics 画纯色矩形替换纸片；也不把纸片拉成目标框的宽高比
    * （纸片原比例 ≈ 0.69，目标框可能是方的，硬拉就会把缺口和卷边压扁）。
    */
-  private makeNote(parent: Node, msg: string,
-                   cfg: { x: number; y: number; w: number; h: number; angle?: number }, paperIdx: number): void {
+  /**
+   * v59：纸条 = 预烘焙的**扭曲纸片**（卷边、起伏明暗、投影、文字都在贴图里）。
+   * 不再运行时拿一张平面矩形纸 + 静态 Label —— 参考图里的纸是弯的、有厚度的，
+   * 平面贴片一眼假。烘焙尺寸 = 目标框 + 32（四周各 16 留给卷边和投影）。
+   */
+  private makeNote(parent: Node,
+                   cfg: { x: number; y: number; w: number; h: number; angle?: number },
+                   path: string): void {
     const n = new Node('Note');
     n.setParent(parent);
     n.addComponent(UITransform).setContentSize(cfg.w, cfg.h);
     n.setPosition(PX(cfg.x), PY(cfg.y), 0);
     n.angle = cfg.angle ?? 0;
-    const path = [LobbyArt.uiBtn.paper0, LobbyArt.uiBtn.paper1, LobbyArt.uiBtn.paper2][paperIdx % 3];
-    // 等比缩放（不压扁纸片），但允许纵向最多溢出 45% —— 参考图的纸条比纸片素材「宽扁」，
-    // 纯 contain 会把纸片缩到很小、字也挤成一条；溢出部分被后建的卡片/横幅压住，不影响观感。
-    const key = (path.split('/').pop() || '');
-    const nat = NAT[key] ?? [cfg.w, cfg.h];
-    const sc = Math.min(cfg.w / nat[0], (cfg.h * 1.45) / nat[1]);
-    const pw = nat[0] * sc;
-    const ph = nat[1] * sc;
-    sprite(n, 'Paper', path, pw, ph, 0, 0);
-    const lab = text(n, 'L', msg, 13, '#4a3018', 0, 0, pw - 6, ph - 8);
-    lab.lineHeight = 17;
+    sprite(n, 'Paper', path, cfg.w + 32, cfg.h + 32, 0, 0);
   }
 
   /**

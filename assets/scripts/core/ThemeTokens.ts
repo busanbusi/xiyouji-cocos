@@ -382,8 +382,16 @@ export const LobbyArt = {
     paper0: 'art/lobby/ui/paper0',
     paper1: 'art/lobby/ui/paper1',
     paper2: 'art/lobby/ui/paper2',
+    /** v59：五张纸条已按参考图预烘焙成扭曲/卷边/带投影的立体纸片（文字在贴图里） */
+    noteWest: 'art/lobby/ui/note_west',
+    notePath: 'art/lobby/ui/note_path',
+    noteTruth: 'art/lobby/ui/note_truth',
+    noteThis: 'art/lobby/ui/note_this',
+    noteBreak: 'art/lobby/ui/note_break',
     roundRed: 'art/lobby/ui/round_red',
     bannerRed: 'art/lobby/ui/banner_red',
+    /** 章节卷轴：用户给定素材，已去白底与水印 */
+    chapterBanner: 'art/lobby/ui/chapter_banner',
     arrowLeft: 'art/lobby/ui/arrow_left',
     arrowRight: 'art/lobby/ui/arrow_right',
     modeNormal: 'art/lobby/ui/mode_normal',

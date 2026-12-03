@@ -348,29 +348,48 @@ export class LobbyView extends Component {
     resources.load('prefab/LobbyUI', Prefab, (err, prefab) => {
       if (err || !prefab || !this.node?.isValid) return;
       const mirror = instantiate(prefab);
-      const copy = (src: Node, dst: Node): void => {
-        const s = src.getComponent(UITransform);
-        const d = dst.getComponent(UITransform);
-        if (s && d) {
-          dst.setPosition(src.position);
-          dst.angle = src.angle;
-          d.setContentSize(s.contentSize);
-        }
-        const used: Record<string, number> = {};
-        for (const sc of src.children) {
-          const nth = used[sc.name] ?? 0;
-          used[sc.name] = nth + 1;
-          let seen = 0;
-          for (const dc of dst.children) {
-            if (dc.name !== sc.name) continue;
-            if (seen++ === nth) { copy(sc, dc); break; }
+
+      /** 真实节点按完整路径建索引：如 "Note/Paper"、"Cond破境·魔王/Title" */
+      const realByPath: Record<string, Node[]> = {};
+      const indexReal = (n: Node, path: string): void => {
+        const p = path ? path + '/' + n.name : n.name;
+        (realByPath[p] ??= []).push(n);
+        n.children.forEach(c => indexReal(c, p));
+      };
+      this.node.children.forEach(c => indexReal(c, ''));
+
+      /**
+       * 递归遍历 Prefab。Group_* 是编辑器分组容器，真实场景不存在：
+       * 它不写回节点，只把位移/旋转/缩放累加给子节点 —— 整组拖动/缩放/旋转都能生效。
+       * Prefab 节点名带路径前缀（含组名），去掉组名后按路径配对真实节点。
+       * __ 开头为参考层（底图/金环），跳过。
+       */
+      const apply = (src: Node, ox: number, oy: number, sx: number, sy: number, oa: number,
+                     path: string): void => {
+        if (src.name.startsWith('__')) return;
+        const isGroup = src.name.startsWith('Group_');
+        const nsx = sx * src.scale.x;
+        const nsy = sy * src.scale.y;
+        const nx = ox + src.position.x * sx;
+        const ny = oy + src.position.y * sy;
+        const na = oa + src.angle;
+        // 组名不进路径；UI 节点按「父路径/自己名字」配对
+        const childPath = isGroup ? path : (path ? path + '/' + src.name : src.name);
+        if (!isGroup) {
+          const candidates = realByPath[childPath] ?? [];
+          const dst = candidates[0];
+          if (dst) {
+            dst.setPosition(nx, ny, 0);
+            dst.angle = na;
+            dst.setScale(nsx, nsy, 1);
+            const s = src.getComponent(UITransform);
+            const d = dst.getComponent(UITransform);
+            if (s && d) d.setContentSize(s.contentSize);
           }
         }
+        src.children.forEach(c => apply(c, nx, ny, nsx, nsy, na, childPath));
       };
-      for (const sc of mirror.children) {
-        const dst = this.node.getChildByName(sc.name);
-        if (dst) copy(sc, dst);
-      }
+      mirror.children.forEach(c => apply(c, 0, 0, 1, 1, 0, ''));
       mirror.destroy();
       this.refresh();
     });

@@ -66,23 +66,27 @@ const L = {
   leftTab:   { x:  56.5, y0: 450, step: 82, icon: 46, font: 15 },
   rightTab:  { x: 715,   y0: 452, step: 82, icon: 46, font: 15 },
   // ── 纸条（w/h 是目标纸片的视觉外框，纸片按原比例 contain 进框内）──
+  // 「这一路」「踏破凌霄」原来落在 y740~810，正好被放大的条件卡整块盖住（一点都看不见）。
+  // 上提到卡片顶边（698）之上，回到参考图里卡片正上方的位置。
   noteWest:  { x: 546,   y: 224.5, w: 108, h: 116, angle: -7 },
   notePath:  { x: 511,   y: 558.5, w:  78, h:  76, angle:  3 },
   noteTruth: { x: 618,   y: 564.5, w:  95, h:  88, angle:  4 },
-  noteThis:  { x: 288,   y: 772.5, w: 132, h:  77, angle:  2 },
-  noteBreak: { x: 395,   y: 740,   w: 125, h: 100, angle: -4 },
+  noteThis:  { x: 288,   y: 655,   w: 132, h:  77, angle:  2 },
+  noteBreak: { x: 395,   y: 640,   w: 125, h: 100, angle: -4 },
   // ── 三张条件卡 ──
   // v62：三片纸改成**一张合成素材**（cardsTriple），整组只是一个 Sprite；
   // 下面三条不是卡片框，而是**每张卡上的文字块中心**，用来把标题/说明/进度贴到对应的纸面上。
   // 数值来源：在合成原图（1064×532）里量出每片纸的中心，减去画布中心后乘显示缩放
   // （438/1064=0.41165），y 取反 —— 所以纸动一下，这三条也得跟着改；
   // 真要频繁调，就在编辑器里拖 Group_Cards（卡片是整组一起动的，不会散）。
-  cards:     { x: 326,   y: 820,   w: 450, h: 225 },
-  card0:     { x: 178.0, y: 809.4, w: 144, h: 199, angle:  4.8 },
-  card1:     { x: 324.7, y: 812.8, w: 144, h: 199, angle: -3.2 },
-  card2:     { x: 471.5, y: 813.2, w: 144, h: 197, angle: -6.6 },
+  // v62.1：整组与横幅一起右移 50 —— 原先压在屏幕中线左边（横幅中心 323.5，中线 375），
+  // 参考图里横幅正对底部「启程」圆钮。这 50 是从参考图用同一套颜色阈值量出来的。
+  cards:     { x: 376,   y: 820,   w: 450, h: 225 },
+  card0:     { x: 228.0, y: 809.4, w: 144, h: 199, angle:  4.8 },
+  card1:     { x: 374.7, y: 812.8, w: 144, h: 199, angle: -3.2 },
+  card2:     { x: 521.5, y: 813.2, w: 144, h: 197, angle: -6.6 },
   // ── 出发与底栏 ──
-  depart:    { x: 323.5, y: 960,   w: 446, h: 150 },
+  depart:    { x: 373.5, y: 1000,  w: 446, h: 150 },
   tabBar:    { x: 375,   y: 1200.5, w: 750, h: 267 },
   tabItem:   { x0: 72.5, step: 101.7, iconY: 1190, icon: 56, labelY: 1255, font: 18 }
 };
@@ -307,12 +311,13 @@ export class LobbyView extends Component {
     const start = sprite(root, 'StartButton', LobbyArt.uiBtn.depart,
       L.depart.w, L.depart.h, PX(L.depart.x), PY(L.depart.y));
     // 素材自带「出发」二字，不再叠字
+    this.makeDepartChevron(start);
     tap(start, () => this.openStart());
 
     // ——— 横幅上浮动的火光（粒子）———
     // 放在横幅之后建，火星才飘在横幅前面；区域比横幅左右各宽一点，火光才会"溢出"轮廓
     EmberField.create(root, {
-      rect: { x: PX(375), y: PY(950), w: 620, h: 300 },
+      rect: { x: PX(375), y: PY(990), w: 620, h: 300 },
       count: 34,
       blooms: 3,
       opacity: 235
@@ -382,58 +387,65 @@ export class LobbyView extends Component {
       const hit: Record<string, number> = {};
 
       /**
-       * 递归遍历 Prefab。Group_* 是编辑器分组容器，真实场景不存在：
-       * 它不写回节点，只把位移/旋转/缩放累加给子节点 —— 整组拖动/缩放/旋转都能生效。
-       * __ 开头为参考层（底图/金环），跳过。
+       * 递归遍历 Prefab。`__` 开头是参考层（底图/金环），整枝跳过。
        *
-       * ⚠️ 两个坑，都是 v61d 埋的，v62 才修好：
+       * 坐标系的关键：`Group_*` 是编辑器的分组容器，**真实场景里不存在**，
+       * 所以它必须被"烘焙"进它下面那层节点的局部变换里；而普通节点在 Prefab 和真实场景里
+       * 是**同一套父子关系**，它的局部值原样写回去就行（父级的旋转/缩放交给引擎算）。
        *
+       * 于是这里只维护一个「组累计变换」`gx/gy/gsx/gsy/ga`：
+       *   · 遇到组：把组的变换乘进累计量，继续往下传；
+       *   · 遇到普通节点：把累计量烘焙到它自己的局部值上写回，然后**把累计量清零**再往下 ——
+       *     因为子节点的真实父级就是它，而它已经带上了组的变换，再烘一次就会重复。
+       *
+       * ⚠️ 三个坑，逐个踩过：
        * ① 节点名带路径前缀（"Group_Notes/Note/Paper"），**只取最后一段**当自己的名字。
-       *    以前直接拿整串去拼路径，拼出来是 "Group_Notes/Note/Paper"，而真实场景里
-       *    那条路径叫 "Note/Paper"，一个都配不上 —— 整张覆盖表静默失效。
-       *    同理，判「是不是组」「是不是参考层」也必须用最后一段：组下面所有节点的名字
-       *    都以 "Group_xxx/" 开头，用整串判会把每一个都当成组。
-       *
-       * ② `ox/oy/sx/sy/oa` 是**累计到父级**的变换（含分组），写回节点时要的是**局部**值，
-       *    得减掉真实父节点的累计量（px/py/psx/psy/pa）。以前直接写 `nx, ny`，
-       *    凡是层级 ≥ 2 的节点（卡片上的 Title/Desc/Num、纸片、页签图标）都会被写成
-       *    绝对坐标 —— 表现为「字跑到卡片外面去了」。分组不产生真实父节点，所以
-       *    遍历组时 px.. 原样往下传。
+       *    拿整串去拼路径永远是 "Group_Notes/Note/Paper"，而真实路径叫 "Note/Paper"，
+       *    一个都配不上 —— 整张覆盖表静默失效（v62 修）。判「是不是组」同理。
+       * ② 只减位置、不算父级旋转/缩放（v62.1 修）。以前写 `nx - px`，父级一旦有缩放，
+       *    卡片上的 Title/Desc/Num 就会整片飞出去 —— 因为局部坐标得再除以父级缩放。
+       * ③ 累计值直接当局部值写（v61d–v62）：层级 ≥ 2 的节点会被写成绝对坐标，字跑出卡片。
        */
       const apply = (src: Node, path: string,
-                     ox: number, oy: number, sx: number, sy: number, oa: number,
-                     px: number, py: number, psx: number, psy: number, pa: number): void => {
+                     gx: number, gy: number, gsx: number, gsy: number, ga: number): void => {
         const self = src.name.slice(src.name.lastIndexOf('/') + 1);
         if (self.startsWith('__')) return;
-        const isGroup = self.startsWith('Group_');
-        const nsx = sx * src.scale.x;
-        const nsy = sy * src.scale.y;
-        const nx = ox + src.position.x * sx;
-        const ny = oy + src.position.y * sy;
-        const na = oa + src.angle;
-        // 组名不进路径；UI 节点按「父路径/自己名字」配对
-        const childPath = isGroup ? path : (path ? path + '/' + self : self);
-        // 子节点的「真实父」：组不改变它；普通节点就是自己（累计值刚写到自己身上）
-        let cpx = px, cpy = py, cpsx = psx, cpsy = psy, cpa = pa;
-        if (!isGroup) {
-          const candidates = realByPath[childPath];
-          const k = hit[childPath] ?? 0;
-          hit[childPath] = k + 1;
-          const dst = candidates ? candidates[k] : undefined;
-          if (dst) {
-            dst.setPosition(nx - px, ny - py, 0);
-            dst.angle = na - pa;
-            dst.setScale(psx ? nsx / psx : nsx, psy ? nsy / psy : nsy, 1);
-            // **不覆盖 contentSize**：图标的九宫/等比尺寸是代码里 fit() 按原图比例算的，
-            // Prefab 里那串数字只够"在编辑器里看着差不多"，写回去就会把立绘/图标拉变形
-            // （启程圆钮、纸条、卡片图标首当其冲）。要改大小请在编辑器里改 Scale。
-          }
-          cpx = nx; cpy = ny; cpsx = nsx; cpsy = nsy; cpa = na;
+        const rad = ga * Math.PI / 180;
+        const cs = Math.cos(rad);
+        const sn = Math.sin(rad);
+        // 把当前节点自己的局部位置按「组累计量」烘焙一次
+        const lx = src.position.x * gsx;
+        const ly = src.position.y * gsy;
+        const wx = gx + lx * cs - ly * sn;
+        const wy = gy + lx * sn + ly * cs;
+        const wsx = gsx * src.scale.x;
+        const wsy = gsy * src.scale.y;
+        const wa = ga + src.angle;
+
+        if (self.startsWith('Group_')) {
+          // 组不进路径，变换只往下传
+          src.children.forEach(c => apply(c, path, wx, wy, wsx, wsy, wa));
+          return;
         }
-        src.children.forEach(c =>
-          apply(c, childPath, nx, ny, nsx, nsy, na, cpx, cpy, cpsx, cpsy, cpa));
+
+        const childPath = path ? path + '/' + self : self;
+        const candidates = realByPath[childPath];
+        const k = hit[childPath] ?? 0;
+        hit[childPath] = k + 1;
+        const dst = candidates ? candidates[k] : undefined;
+        if (dst) {
+          dst.setPosition(wx, wy, 0);
+          dst.angle = wa;
+          dst.setScale(wsx, wsy, 1);
+          // **不覆盖 contentSize**：图标的九宫/等比尺寸是代码里 fit() 按原图比例算的，
+          // Prefab 里那串数字只够"在编辑器里看着差不多"，写回去就会把立绘/图标拉变形
+          // （启程圆钮、纸条、卡片图标首当其冲）。要改大小请在编辑器里改 Scale。
+        }
+        // 子节点的真实父级就是自己 —— 组的变换已经烘进自己身上了，往下清零
+        src.children.forEach(c => apply(c, childPath, 0, 0, 1, 1, 0));
       };
-      mirror.children.forEach(c => apply(c, '', 0, 0, 1, 1, 0, 0, 0, 1, 1, 0));
+      // 从「零组变换」开始：顶层就是各组，组会把变换往下传
+      mirror.children.forEach(c => apply(c, '', 0, 0, 1, 1, 0));
       mirror.destroy();
       this.refresh();
     });
@@ -625,7 +637,8 @@ export class LobbyView extends Component {
    * 补出来的永远差一点。这里只贴一次图，字按图里纸面的位置摆上去。
    *
    * 三段文字各自是一个 `Cond*` 节点（Title / Desc / Num / Icon 四个子节点），
-   * 名字和 v61 一致 —— `refresh()` 靠 `Cond破境·魔王/Num` 改「坚守 Ns」，别改名。
+   * 名字和 v61 一致 —— Prefab 里按 `Cond破境·魔王/Title` 这种路径配对，别改名。
+   * Num 就是参考图里的进度数字 `(0/1)`，`refresh()` 不再往里写字。
    */
   private makeCards(parent: Node): void {
     const c = L.cards;
@@ -658,6 +671,32 @@ export class LobbyView extends Component {
     sprite(c, 'Icon', icon, iw, ih, 0, -cfg.h / 2 + 12 + ih / 2);
   }
 
+  /**
+   * 横幅右端的金色 › 箭头。
+   *
+   * `btn_depart.png` 上只画了「出发」两个字，参考图里二字右边还有一个金色箭头 ——
+   * 与其再切一张图（多一份导入 + 多一次缩放误差），不如用 Graphics 画两笔：
+   * 圆头圆角描边，位置/粗细都跟横幅尺寸成比例，换尺寸也不用重做素材。
+   * 位置按参考图量的：箭头中心在横幅宽度的 +35.7% 处、竖直略高于中线，
+   * 高度约横幅的 31%（≈46），笔画粗细约横幅宽的 2.2%。
+   */
+  private makeDepartChevron(parent: Node): void {
+    const w = L.depart.w;
+    const n = new Node('Chevron');
+    n.setParent(parent);
+    n.addComponent(UITransform).setContentSize(46, 52);
+    n.setPosition(w * 0.357, 2, 0);
+    const g = n.addComponent(Graphics);
+    g.lineWidth = 11;
+    g.strokeColor = new Color(245, 212, 144, 255);
+    g.lineCap = Graphics.LineCap.ROUND;
+    g.lineJoin = Graphics.LineJoin.ROUND;
+    g.moveTo(-11, 20);
+    g.lineTo(11, 0);
+    g.lineTo(-11, -20);
+    g.stroke();
+  }
+
   private refresh(): void {
     this.chapterLabel.string = `第 ${Math.floor((this.current - 1) / 9) + 1} 章`;
     this.nameLabel.string = trialName(this.current, this.spec);
@@ -674,13 +713,11 @@ export class LobbyView extends Component {
       this.mode === '普通模式' ? 255 : 205;
     (this.modeElite.getComponent(UIOpacity) ?? this.modeElite.addComponent(UIOpacity)).opacity =
       this.mode === '精英模式' ? 255 : 205;
-    // 撤离秒数跟随当前关（v56 卡片标题换成「破境·魔王」，进度数字仍在 Num 上）
-    const conds = this.node.getChildByName('Conditions');
-    const bossCard = conds?.getChildByName('Cond破境·魔王');
-    if (bossCard) {
-      const num = bossCard.getChildByName('Num')?.getComponent(Label);
-      if (num) num.string = `坚守 ${holdSecondsOf(this.current)}s`;
-    }
+    // ⚠️ 别往 `Cond破境·魔王/Num` 里写东西。
+    // v56 这行曾经把 Num 改成「坚守 Ns」（那时卡片还没进度数字），v62 换成合成素材后
+    // Num 的语义已经变成「进度 (0/1)」——继续写就把参考图上的 (0/1) 顶掉了，
+    // 实机看到第一张卡多出一行「坚守 20s」、进度数字消失。
+    // 坚守秒数在开始面板里本来就有（openStart → 827 行），卡片上不需要再报一遍。
     const p = Progression.data;
     this.currencyLabel.string = `香火 56/50　功德 ${p.coin}　已盖印 ${p.sealed.length}/81`;
   }

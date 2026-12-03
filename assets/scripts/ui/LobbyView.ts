@@ -7,6 +7,7 @@ import {
 import { box, text, tap, button, sprite, repaint, makePanel as makePanelUI } from './UIKit';
 import { LobbyHero } from './LobbyHero';
 import { LobbyBackdrop } from './LobbyBackdrop';
+import { EmberField } from './EmberField';
 import { LobbyRing } from './LobbyRing';
 import { EventBus } from '../core/EventBus';
 import {
@@ -71,11 +72,17 @@ const L = {
   noteThis:  { x: 288,   y: 772.5, w: 132, h:  77, angle:  2 },
   noteBreak: { x: 395,   y: 740,   w: 125, h: 100, angle: -4 },
   // ── 三张条件卡 ──
-  card0:     { x: 143.5, y: 801, w: 140, h: 198, angle: -4 },
-  card1:     { x: 298,   y: 795, w: 142, h: 190, angle:  1.5 },
-  card2:     { x: 509,   y: 805, w: 126, h: 186, angle:  4.5 },
+  // v62：三片纸改成**一张合成素材**（cardsTriple），整组只是一个 Sprite；
+  // 下面三条不是卡片框，而是**每张卡上的文字块中心**，用来把标题/说明/进度贴到对应的纸面上。
+  // 数值来源：在合成原图（1064×532）里量出每片纸的中心，减去画布中心后乘显示缩放
+  // （438/1064=0.41165），y 取反 —— 所以纸动一下，这三条也得跟着改；
+  // 真要频繁调，就在编辑器里拖 Group_Cards（卡片是整组一起动的，不会散）。
+  cards:     { x: 326,   y: 820,   w: 450, h: 225 },
+  card0:     { x: 178.0, y: 809.4, w: 144, h: 199, angle:  4.8 },
+  card1:     { x: 324.7, y: 812.8, w: 144, h: 199, angle: -3.2 },
+  card2:     { x: 471.5, y: 813.2, w: 144, h: 197, angle: -6.6 },
   // ── 出发与底栏 ──
-  depart:    { x: 323.5, y: 990,   w: 446, h: 150 },
+  depart:    { x: 323.5, y: 960,   w: 446, h: 150 },
   tabBar:    { x: 375,   y: 1200.5, w: 750, h: 267 },
   tabItem:   { x0: 72.5, step: 101.7, iconY: 1190, icon: 56, labelY: 1255, font: 18 }
 };
@@ -94,7 +101,9 @@ const NAT: Record<string, [number, number]> = {
   card_gate: [800, 663], icon_relic: [880, 998], icon_companion: [558, 365],
   arrow_left: [730, 720], arrow_right: [721, 718],
   mode_normal: [1100, 406], mode_elite: [1106, 431],
-  btn_depart: [1943, 781], btn_start: [1475, 1636]
+  btn_depart: [1943, 781], btn_start: [1475, 1636],
+  /** v62：三张卡合成图 / 火星光点 */
+  cards_triple: [1064, 532], ember_dot: [64, 64]
 };
 
 /** 按原比例塞进 (boxW × boxH)：返回等比后的尺寸 */
@@ -283,20 +292,31 @@ export class LobbyView extends Component {
       tap(d, () => { this.current = idx + 1; this.refresh(); });
     }
 
-    // ——— 朱红「出发」横幅：先建（要压在纸条卡后面）———
+    // ——— 三张通关条件卡（v62：一整片合成素材）———
+    // 建在纸条之后：卡片压住纸条下沿（和 v61 一致）。
+    // 试过反过来让纸条压在卡片上（参考图是那样），但这一版卡片窄、纸条又正好落在
+    // 「众生·同行」「造化·收集」两行标题上，字会被压掉一半 —— 宁可纸条被裁，不压字。
+    const conds = new Node('Conditions');
+    conds.setParent(root);
+    conds.addComponent(UITransform).setContentSize(750, 400);
+    conds.setPosition(0, 0, 0);
+    this.makeCards(conds);
+
+    // ——— 朱红「出发」横幅 ———
+    // v62：建在条件卡**之后** —— 横幅要盖住三张卡的下沿（参考图里卡底是被横幅切掉的）
     const start = sprite(root, 'StartButton', LobbyArt.uiBtn.depart,
       L.depart.w, L.depart.h, PX(L.depart.x), PY(L.depart.y));
     // 素材自带「出发」二字，不再叠字
     tap(start, () => this.openStart());
 
-    // ——— 三张通关条件卡 ———
-    const conds = new Node('Conditions');
-    conds.setParent(root);
-    conds.addComponent(UITransform).setContentSize(750, 400);
-    conds.setPosition(0, 0, 0);
-    this.makeCondition(conds, '破境·魔王', '击败魔王', '(0/1)', LobbyArt.uiBtn.cardGate, L.card0, 0);
-    this.makeCondition(conds, '众生·同行', '完成3次助战', '(1/3)', LobbyArt.uiBtn.cardCompanion, L.card1, 1);
-    this.makeCondition(conds, '造化·收集', '收集50点灵气', '(12/50)', LobbyArt.uiBtn.cardRelic, L.card2, 2);
+    // ——— 横幅上浮动的火光（粒子）———
+    // 放在横幅之后建，火星才飘在横幅前面；区域比横幅左右各宽一点，火光才会"溢出"轮廓
+    EmberField.create(root, {
+      rect: { x: PX(375), y: PY(950), w: 620, h: 300 },
+      count: 34,
+      blooms: 3,
+      opacity: 235
+    });
 
     // ——— 底部导航：活动 / 行囊 / 队伍 / 启程 / 渡劫 / 商城 / 好友 ———
     // v60：底栏不再画深色底板 —— 整块黑框删掉，只留图标和文字，直接透出背景。
@@ -358,38 +378,62 @@ export class LobbyView extends Component {
       };
       this.node.children.forEach(c => indexReal(c, ''));
 
+      /** 同一路径下可能有好几个同名兄弟（五张纸条都叫 Note），按遍历顺序依次配对 */
+      const hit: Record<string, number> = {};
+
       /**
        * 递归遍历 Prefab。Group_* 是编辑器分组容器，真实场景不存在：
        * 它不写回节点，只把位移/旋转/缩放累加给子节点 —— 整组拖动/缩放/旋转都能生效。
-       * Prefab 节点名带路径前缀（含组名），去掉组名后按路径配对真实节点。
        * __ 开头为参考层（底图/金环），跳过。
+       *
+       * ⚠️ 两个坑，都是 v61d 埋的，v62 才修好：
+       *
+       * ① 节点名带路径前缀（"Group_Notes/Note/Paper"），**只取最后一段**当自己的名字。
+       *    以前直接拿整串去拼路径，拼出来是 "Group_Notes/Note/Paper"，而真实场景里
+       *    那条路径叫 "Note/Paper"，一个都配不上 —— 整张覆盖表静默失效。
+       *    同理，判「是不是组」「是不是参考层」也必须用最后一段：组下面所有节点的名字
+       *    都以 "Group_xxx/" 开头，用整串判会把每一个都当成组。
+       *
+       * ② `ox/oy/sx/sy/oa` 是**累计到父级**的变换（含分组），写回节点时要的是**局部**值，
+       *    得减掉真实父节点的累计量（px/py/psx/psy/pa）。以前直接写 `nx, ny`，
+       *    凡是层级 ≥ 2 的节点（卡片上的 Title/Desc/Num、纸片、页签图标）都会被写成
+       *    绝对坐标 —— 表现为「字跑到卡片外面去了」。分组不产生真实父节点，所以
+       *    遍历组时 px.. 原样往下传。
        */
-      const apply = (src: Node, ox: number, oy: number, sx: number, sy: number, oa: number,
-                     path: string): void => {
-        if (src.name.startsWith('__')) return;
-        const isGroup = src.name.startsWith('Group_');
+      const apply = (src: Node, path: string,
+                     ox: number, oy: number, sx: number, sy: number, oa: number,
+                     px: number, py: number, psx: number, psy: number, pa: number): void => {
+        const self = src.name.slice(src.name.lastIndexOf('/') + 1);
+        if (self.startsWith('__')) return;
+        const isGroup = self.startsWith('Group_');
         const nsx = sx * src.scale.x;
         const nsy = sy * src.scale.y;
         const nx = ox + src.position.x * sx;
         const ny = oy + src.position.y * sy;
         const na = oa + src.angle;
         // 组名不进路径；UI 节点按「父路径/自己名字」配对
-        const childPath = isGroup ? path : (path ? path + '/' + src.name : src.name);
+        const childPath = isGroup ? path : (path ? path + '/' + self : self);
+        // 子节点的「真实父」：组不改变它；普通节点就是自己（累计值刚写到自己身上）
+        let cpx = px, cpy = py, cpsx = psx, cpsy = psy, cpa = pa;
         if (!isGroup) {
-          const candidates = realByPath[childPath] ?? [];
-          const dst = candidates[0];
+          const candidates = realByPath[childPath];
+          const k = hit[childPath] ?? 0;
+          hit[childPath] = k + 1;
+          const dst = candidates ? candidates[k] : undefined;
           if (dst) {
-            dst.setPosition(nx, ny, 0);
-            dst.angle = na;
-            dst.setScale(nsx, nsy, 1);
-            const s = src.getComponent(UITransform);
-            const d = dst.getComponent(UITransform);
-            if (s && d) d.setContentSize(s.contentSize);
+            dst.setPosition(nx - px, ny - py, 0);
+            dst.angle = na - pa;
+            dst.setScale(psx ? nsx / psx : nsx, psy ? nsy / psy : nsy, 1);
+            // **不覆盖 contentSize**：图标的九宫/等比尺寸是代码里 fit() 按原图比例算的，
+            // Prefab 里那串数字只够"在编辑器里看着差不多"，写回去就会把立绘/图标拉变形
+            // （启程圆钮、纸条、卡片图标首当其冲）。要改大小请在编辑器里改 Scale。
           }
+          cpx = nx; cpy = ny; cpsx = nsx; cpsy = nsy; cpa = na;
         }
-        src.children.forEach(c => apply(c, nx, ny, nsx, nsy, na, childPath));
+        src.children.forEach(c =>
+          apply(c, childPath, nx, ny, nsx, nsy, na, cpx, cpy, cpsx, cpsy, cpa));
       };
-      mirror.children.forEach(c => apply(c, 0, 0, 1, 1, 0, ''));
+      mirror.children.forEach(c => apply(c, '', 0, 0, 1, 1, 0, 0, 0, 1, 1, 0));
       mirror.destroy();
       this.refresh();
     });
@@ -574,24 +618,42 @@ export class LobbyView extends Component {
   }
 
   /**
-   * v57：三张通关条件卡 = **原始羊皮纸素材** + 文案 + 图标（图标同样保原比例）。
-   * 纸片 contain 进卡片框，文字与图标按卡片局部坐标排。
+   * v62：三张通关条件卡 = **一整片合成素材**（`cardsTriple`）+ 三组文字。
+   *
+   * 为什么不拆成三个 Sprite：用户给的图里三片纸的倾斜（+4.8° / −3.2° / −6.6°）、
+   * 缺口、互相叠压的手指印都是**画进图里的**，拆开就得给每片单独补角度和错位，
+   * 补出来的永远差一点。这里只贴一次图，字按图里纸面的位置摆上去。
+   *
+   * 三段文字各自是一个 `Cond*` 节点（Title / Desc / Num / Icon 四个子节点），
+   * 名字和 v61 一致 —— `refresh()` 靠 `Cond破境·魔王/Num` 改「坚守 Ns」，别改名。
    */
-  private makeCondition(parent: Node, title: string, caption: string, progress: string, icon: string,
-                        cfg: { x: number; y: number; w: number; h: number; angle?: number }, paperIdx: number): void {
+  private makeCards(parent: Node): void {
+    const c = L.cards;
+    sprite(parent, 'Cards', LobbyArt.uiBtn.cardsTriple, c.w, c.h, PX(c.x), PY(c.y));
+
+    const rows: Array<[string, string, string, string, typeof L.card0]> = [
+      ['破境·魔王', '击败魔王', '(0/1)', LobbyArt.uiBtn.cardGate, L.card0],
+      ['众生·同行', '完成3次助战', '(1/3)', LobbyArt.uiBtn.cardCompanion, L.card1],
+      ['造化·收集', '收集50点灵气', '(12/50)', LobbyArt.uiBtn.cardRelic, L.card2]
+    ];
+    for (const [title, caption, progress, icon, cfg] of rows) {
+      this.makeCardText(parent, title, caption, progress, icon, cfg);
+    }
+  }
+
+  /** 一张卡上的文字层：标题 / 说明 / 进度 / 图标，坐标相对纸面中心 */
+  private makeCardText(parent: Node, title: string, caption: string, progress: string,
+                       icon: string, cfg: { x: number; y: number; w: number; h: number; angle?: number }): void {
     const c = new Node('Cond' + title);
     c.setParent(parent);
     c.addComponent(UITransform).setContentSize(cfg.w, cfg.h);
     c.setPosition(PX(cfg.x), PY(cfg.y), 0);
     c.angle = cfg.angle ?? 0;
-    const path = [LobbyArt.uiBtn.paper0, LobbyArt.uiBtn.paper1, LobbyArt.uiBtn.paper2][paperIdx % 3];
-    const [pw, ph] = fit(path, cfg.w, cfg.h);
-    sprite(c, 'Paper', path, pw, ph, 0, 0);
-    const tw = Math.min(cfg.w, pw) - 6;
+    const tw = cfg.w - 6;
     text(c, 'Title', title, 19, '#3a2610', 0, cfg.h / 2 - 30, tw);
     text(c, 'Desc', caption, 13, '#6b4a20', 0, cfg.h / 2 - 56, tw);
-    text(c, 'Num', progress, 13, '#8a6a3a', 0, cfg.h / 2 - 76, tw);
-    // 图标：底边对齐卡片下部，宽度不超过卡片可用宽
+    text(c, 'Num', progress, 13, '#8a6a3a', 0, cfg.h / 2 - 78, tw);
+    // 图标：底边对齐纸面下部，宽度不超过纸面可用宽
     const [iw, ih] = fit(icon, cfg.w - 34, 74);
     sprite(c, 'Icon', icon, iw, ih, 0, -cfg.h / 2 + 12 + ih / 2);
   }

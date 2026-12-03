@@ -400,7 +400,15 @@ export const LobbyArt = {
     start: 'art/lobby/ui/btn_start',
     cardGate: 'art/lobby/ui/card_gate',
     cardCompanion: 'art/lobby/ui/icon_companion',
-    cardRelic: 'art/lobby/ui/icon_relic'
+    cardRelic: 'art/lobby/ui/icon_relic',
+    /**
+     * v62：三张条件卡**合成一张**素材（用户给定图，已去白底、去水印）。
+     * 三片纸各自的倾斜、缺口、叠压关系都烘焙在图里，运行时只贴一次图、不再拼三块 ——
+     * 拆开反而要逐个调角度，还调不回原图那张"手摆"的味道。
+     */
+    cardsTriple: 'art/lobby/ui/cards_triple',
+    /** 火星光点（64×64 径向暖光），粒子用；程序生成，无版权顾虑 */
+    emberDot: 'art/lobby/ui/ember_dot'
   }
 } as const;
 

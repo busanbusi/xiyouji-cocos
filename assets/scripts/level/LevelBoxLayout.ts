@@ -394,8 +394,11 @@ export function buildGeometry(data: LevelData): LevelGeometry {
        * 偏 (zBase − zTop)·d ≈ 8px，整架梯子在屏幕上就是斜的。用户要求「直上直下」，
        * 所以两端取同一个纵深 —— 画出来是一条竖直的梯子，洞口仍然框住它穿过楼板那一段。
        */
-      zTop = 0.44;   // 顶端落在楼板中间，正对头顶的开口
-      zBase = 0.44;  // 底端同一纵深：投影后梯身竖直，不斜
+      // 梯身两端都压在**人物站立线**上：投影 y 与 floorLines 同一个 z 口径，
+      // 否则脚底会相对梯身整体抬高/下沉 (STAND_Z−z)·d（0.44 → 差 2.64px，人陷进梯子里）。
+      // 两端同 z 保证直梯仍竖直。
+      zTop = STAND_Z;
+      zBase = STAND_Z;
       const ladLo = gL.off + x0 + WT / 2 + 4 + zBase * d;
       const ladHi = gL.off + x0 + wRoom + WT / 2 - 4 - d + zTop * d;
       const run0 = Math.round(Math.max(34, Math.min(56, wRoom * 0.22)));
@@ -485,7 +488,11 @@ export function buildGeometry(data: LevelData): LevelGeometry {
       du = posUse === 'left' ? -1 : 1;                  // 朝墙那侧爬，背面贴墙
       ux0 = (top - gL.off) - du * run;
       uz0 = 0.04;
-      wid = Math.min(0.45, STAIR_W / d);
+      // 踏面前沿必须落在人物站立线 z=STAND_Z 上：脚底 y 才和踏面投影 y 同口径。
+      // 原来 wid 上限写死 0.45 → zBase=0.49，与 STAND_Z=0.5 差 0.01·d=0.44px（小），
+      // 真正的大偏差在屋顶：屋顶地板线当年用 z=0.35，和梯顶前沿差 (0.49−0.35)·d≈6px，
+      // 看起来就是「爬到梯顶人悬在踏面上方」。两处统一到 STAND_Z 后偏差归零。
+      wid = Math.min(STAND_Z - uz0, STAIR_W / d);
       zTop = uz0;
       zBase = uz0 + wid;
       holeA = (posUse === 'left' ? top : top - L1) - gL.off;

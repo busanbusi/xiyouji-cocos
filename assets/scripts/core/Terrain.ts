@@ -261,14 +261,23 @@ export function groundYOf(t: TerrainDef, layer: number): number {
   return t.floorLines[i];
 }
 
-/** 找从 fromLayer 朝 dir 方向、离 x 最近的梯子；同层多条梯子时优先近的 */
+/**
+ * 找从 fromLayer 朝 dir 方向、离 x 最近的梯子；同层多条梯子时优先近的。
+ *
+ * 关键：必须比「玩家所在那一层的入口端」，不能比梯段中点 l.x。
+ * 斜梯的 xBottom/xTop 相差一整段梯长（几十像素），中点可能离玩家很远，
+ * 反而比隔壁房间另一条梯的中点更近 —— 于是下梯时选中了错误的梯子，
+ * 人直接瞬移到别的房间（实测 81 关 696 个同层多梯场景里错选 151 个）。
+ */
 export function ladderFor(t: TerrainDef, from: number, dir: number, x: number): TerrainLadder | null {
   const dest = from + dir;
   let best: TerrainLadder | null = null;
   let bestD = Number.POSITIVE_INFINITY;
   t.ladders.forEach(l => {
     if (!((l.from === from && l.to === dest) || (l.to === from && l.from === dest))) return;
-    const d = Math.abs(l.x - x);
+    // 地形层号小 = 高处：l.from 是下层（xBottom），l.to 是上层（xTop）
+    const entryX = l.from === from ? (l.xBottom ?? l.x) : (l.xTop ?? l.x);
+    const d = Math.abs(entryX - x);
     if (d < bestD) { bestD = d; best = l; }
   });
   return best;

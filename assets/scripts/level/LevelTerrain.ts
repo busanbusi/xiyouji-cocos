@@ -54,7 +54,10 @@ export function terrainFromLevel(data: LevelData): LevelTerrainResult {
   const floorOf = (t: number): number => {
     if (t === 0) {
       const top = geo.top;
-      return top.baseY + top.bh + geo.oy - 0.35 * d;
+      // 屋顶地板线必须和普通层用同一个纵深口径：屋顶梯的踏面前沿也在 z=STAND_Z。
+      // 旧版这里写死 0.35，比梯顶前沿(zBase=0.49)靠后 → 玩家爬到屋顶梯顶端时
+      // 脚底比踏面高 (0.49−0.35)·d ≈ 6px，实机看着就是「悬在楼梯上空」。
+      return top.baseY + top.bh + geo.oy - STAND_Z * d;
     }
     const g = geo.layers[terrainToLayer[t]];
     return g.baseY + geo.oy - STAND_Z * d;

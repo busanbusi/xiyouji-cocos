@@ -2325,8 +2325,10 @@ function renderSVG(scene, opts){
 
     const layoutMid = () => {
       posUse = 'mid';
-      zTop = 0.44;   // 顶端落在楼板中间，正对头顶的开口（与游戏 LevelBoxLayout 同步）
-      zBase = 0.44;  // 底端同一纵深：投影后梯身竖直，不斜（用户要求直上直下）
+      // 两端都压在人物站立线 WALK_STAND=0.5 上：梯身竖直，且脚底 y 与踏面投影 y 同口径
+      // （与游戏 LevelBoxLayout 的 STAND_Z 同步）
+      zTop = WALK_STAND;
+      zBase = WALK_STAND;
       /* 梯子不能被左右墙的"可见脸"挡住：左墙正面右缘在 x+WT/2，
          右墙正面左缘在 x+wRoom+WT/2-d（墙的正面沿 z 方向往左下方展开）。 */
       const ladLo = gL.off + x0 + WT / 2 + 4 + zBase * d;
@@ -2420,7 +2422,9 @@ function renderSVG(scene, opts){
       du = (posUse === 'left') ? -1 : 1;                         // 朝墙那侧爬，背面贴墙
       ux0 = (top - gL.off) - du * run;                           // u=run → top（top 是绝对 x，ux0 要房间相对）
       uz0 = 0.04;                                                // 紧贴后墙，只留一条缝
-      wid = Math.min(0.45, STAIR_W / d);   // 纵深最多占房间一半，别像一块斜板塞满整间
+      // 踏面前沿落在人物站立线 z=WALK_STAND 上（与游戏 LevelBoxLayout 的 STAND_Z 同步），
+      // 否则脚底与踏面差一截
+      wid = Math.min(WALK_STAND - uz0, STAIR_W / d);
       zTop = uz0; zBase = uz0 + wid;
       // 洞口＝平台段（顶部那截），左墙梯段落在 top 的右侧、右墙梯段落在 top 的左侧
       const HA = (posUse === 'left') ? top : top - L1;

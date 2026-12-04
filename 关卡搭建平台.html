@@ -390,7 +390,30 @@
             <label>类型</label>
             <select id="entType" style="flex:1;font:inherit;font-size:12px;padding:4px 6px;border:1px solid #cbd2d9;border-radius:5px"></select>
           </div>
-          <div class="row"><label></label><button id="btnAddEnt" class="primary" style="flex:1">＋ 放一个事件点</button></div>
+          <!-- 新建事件：先把落点定好，点一下直接生成，不用生成完再去下面卡片里改 -->
+          <div class="row" style="gap:6px">
+            <label>落点</label>
+            <select id="entNewLayer" style="flex:1;font:inherit;font-size:12px;padding:4px 6px;border:1px solid #cbd2d9;border-radius:5px"></select>
+            <select id="entNewRoom" style="flex:1;font:inherit;font-size:12px;padding:4px 6px;border:1px solid #cbd2d9;border-radius:5px"></select>
+          </div>
+          <div class="row" style="gap:6px">
+            <label>u / v</label>
+            <input id="entNewU" type="number" min="0" max="1" step="0.05" value="0.5" style="flex:1">
+            <input id="entNewV" type="number" min="0" max="1" step="0.05" value="0.5" style="flex:1">
+          </div>
+          <div id="entNewNpc" class="row" style="gap:6px;display:none">
+            <label>NPC</label>
+            <select id="entNewRole" style="flex:1;font:inherit;font-size:12px;padding:4px 6px;border:1px solid #cbd2d9;border-radius:5px"></select>
+          </div>
+          <div id="entNewNpcName" class="row" style="gap:6px;display:none">
+            <label>名字</label>
+            <input id="entNewName" placeholder="如 失物人" style="flex:1">
+          </div>
+          <div id="entNewNpcLine" class="row" style="gap:6px;display:none">
+            <label>台词</label>
+            <input id="entNewLine" placeholder="走近时才显示，可留空" style="flex:1">
+          </div>
+          <div class="row"><label></label><button id="btnAddEnt" class="primary" style="flex:1">＋ 按上面的落点放一个</button></div>
           <div class="row" style="gap:6px">
             <label>搜索点</label>
             <button id="btnSpotPick" style="flex:1">◎ 点房间落点</button>
@@ -404,7 +427,7 @@
              想只看场景（背景墙 / 装饰 / 门 / 楼梯）时，按 <b>S</b> 或点画布右下角<b>「◎ 搜索点」</b>把它藏起来 ——
              只是不画，<b>数据一条不动、导出也不受影响</b>。
           </div>
-          <div class="hint" style="margin:2px 0 10px">加进来默认落在<b>第 1 层第 1 间</b>的正中，随后在下面那张卡里改层、改间、拖 u/v 微调。</div>
+          <div class="hint" style="margin:2px 0 10px">上面<b>「＋ 按上面的落点放一个」</b>按你选好的楼层 / 房间 / u、v 直接建，不用建完再进卡片改；建完这三个值会留着，连着摆下一个时只清名字和台词。</div>
           <div class="hd" style="margin:2px 0 6px"><b>每个房间的搜索点</b><span class="sp"></span>
             <span class="mini">数字 = 这间房现在有几个搜索点</span></div>
           <div id="spotGrid"></div>
@@ -3604,6 +3627,11 @@ const el = {
   archDoor: $('#archDoor'), archRange: $('#archRange'), archVal: $('#archVal'),
   colorList: $('#colorList'), matList: $('#matList'), thPreset: $('#thPreset'),
   entList: $('#entList'), entType: $('#entType'), spotGrid: $('#spotGrid'),
+  // 新事件落点表单（先选参数再创建）
+  entNewLayer: $('#entNewLayer'), entNewRoom: $('#entNewRoom'),
+  entNewU: $('#entNewU'), entNewV: $('#entNewV'),
+  entNewRole: $('#entNewRole'), entNewName: $('#entNewName'), entNewLine: $('#entNewLine'),
+  entNewNpc: $('#entNewNpc'), entNewNpcName: $('#entNewNpcName'), entNewNpcLine: $('#entNewNpcLine'),
   dlg: $('#dlg'), dlgTitle: $('#dlgTitle'), dlgText: $('#dlgText'), fileIn: $('#fileIn')
 };
 
@@ -4108,8 +4136,44 @@ function entOrder(){
   return arr;
 }
 
+/**
+ * 新建事件表单：楼层 / 房间下拉随关卡层数刷新，npc 专属字段只在类型 = npc 时出现。
+ *
+ * 这样「＋ 按上面的落点放一个」直接按表单参数生成，不用先随便丢一个再去卡片里改。
+ * · followSelection=true：把楼层/房间重置成画布当前选中的那间；
+ * · 只在选项数量变化时重建 innerHTML —— 否则每次 refresh 都会把正在操作的下拉框焦点踢掉。
+ */
+function syncEntNewForm(followSelection){
+  if (!scene || !el.entNewLayer) return;
+  const isNpc = el.entType.value === 'npc';
+  el.entNewNpc.style.display = isNpc ? '' : 'none';
+  el.entNewNpcName.style.display = isNpc ? '' : 'none';
+  el.entNewNpcLine.style.display = isNpc ? '' : 'none';
+
+  const wantLayer = followSelection ? selectedRoom.layer : +el.entNewLayer.value;
+  const L = Math.max(0, Math.min(scene.layerCount - 1, Number.isFinite(wantLayer) ? wantLayer : 0));
+  if (el.entNewLayer.options.length !== scene.layerCount || +el.entNewLayer.value !== L){
+    el.entNewLayer.innerHTML = Array.from({ length: scene.layerCount }, (_, r) =>
+      '<option value="' + r + '"' + (r === L ? ' selected' : '') + '>第 ' + (r + 1) + ' 层</option>').join('');
+  }
+
+  const n = roomCount(L);
+  const wantRoom = followSelection ? selectedRoom.room : +el.entNewRoom.value;
+  const R = Math.max(0, Math.min(Math.max(0, n - 1), Number.isFinite(wantRoom) ? wantRoom : 0));
+  if (n > 0){
+    if (el.entNewRoom.options.length !== n || +el.entNewRoom.value !== R){
+      el.entNewRoom.innerHTML = Array.from({ length: n }, (_, i) =>
+        '<option value="' + i + '"' + (i === R ? ' selected' : '') + '>' + (i + 1) + ' 间</option>').join('');
+    }
+  } else if (el.entNewRoom.innerHTML.indexOf('没房间') < 0){
+    el.entNewRoom.innerHTML = '<option value="0">（本层没房间）</option>';
+  }
+  el.entNewRoom.disabled = n <= 0;
+}
+
 function renderEnts(){
   renderSpotGrid();
+  syncEntNewForm(false);   // 换关 / 加层后，新建表单的下拉跟着关卡层数走
   el.entList.innerHTML = '';
   if (!scene.entities.length){
     el.entList.innerHTML = '<div class="hint" style="padding:8px 0">还没有事件点。</div>';
@@ -5843,6 +5907,10 @@ function bindTopbar(){
   });
 
   el.entType.innerHTML = ENTITY_TYPES.map(t => '<option value="' + t.k + '">' + t.n + '</option>').join('');
+  el.entNewRole.innerHTML = NPC_ROLES.map(r => '<option value="' + r.k + '">' + r.n + '</option>').join('');
+  el.entType.addEventListener('change', () => syncEntNewForm(true));
+  el.entNewLayer.addEventListener('change', () => syncEntNewForm(false));
+  syncEntNewForm(false);
 
   // ◎ 点房间落点：开启后点画布上的房间就放一个搜索点（落在点击的 u、头顶高度 v=0.5）
   $('#btnSpotPick').addEventListener('click', () => {
@@ -6191,15 +6259,24 @@ function bindTopbar(){
   });
   syncMarkUI();
   $('#btnAddEnt').addEventListener('click', () => {
-    const r = selectedRoom.layer, rm = selectedRoom.room;
-    if (roomCount(r) <= 0){ toast('先给这一层加房间'); return; }
+    // 直接用表单里的落点创建；不再「先丢一个再改」
     const et = el.entType.value;
-    scene.entities.push({
-      id: uid('en'), type: et,
-      layer: Math.min(r, scene.layerCount - 1), room: Math.min(rm, roomCount(r) - 1),
-      u: 0.5, v: 0.5, label: '',
-      ...(et === 'npc' ? { role: 'bystander', name: '路人', line: '' } : {})
-    });
+    const r = Math.max(0, Math.min(scene.layerCount - 1, +el.entNewLayer.value || 0));
+    if (roomCount(r) <= 0){ toast('第 ' + (r + 1) + ' 层还没房间，先在「楼层」里加'); return; }
+    const rm = Math.max(0, Math.min(roomCount(r) - 1, +el.entNewRoom.value || 0));
+    const u = clampNum(el.entNewU.value, 0, 1, 0.5);
+    const v = clampNum(el.entNewV.value, 0, 1, 0.5);
+    const ent = {
+      id: uid('en'), type: et, layer: r, room: rm, u, v, label: ''
+    };
+    if (et === 'npc') {
+      ent.role = el.entNewRole.value || 'bystander';
+      ent.name = el.entNewName.value || npcRoleOf(ent.role).n;
+      ent.line = el.entNewLine.value || '';
+    }
+    scene.entities.push(ent);
+    // 建完把表单里的名字/台词清掉，方便接着摆下一个；层/房/u/v 保留
+    if (et === 'npc') { el.entNewName.value = ''; el.entNewLine.value = ''; }
     renderEnts(); renderAll(false); markDirty();
   });
 

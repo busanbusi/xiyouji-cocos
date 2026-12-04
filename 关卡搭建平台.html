@@ -2325,8 +2325,8 @@ function renderSVG(scene, opts){
 
     const layoutMid = () => {
       posUse = 'mid';
-      zTop = 0.05;   // 顶端贴住里墙
-      zBase = 0.30;  // 底端往房间里岔开，看着像架上去的
+      zTop = 0.44;   // 顶端落在楼板中间，正对头顶的开口（与游戏 LevelBoxLayout 同步）
+      zBase = 0.44;  // 底端同一纵深：投影后梯身竖直，不斜（用户要求直上直下）
       /* 梯子不能被左右墙的"可见脸"挡住：左墙正面右缘在 x+WT/2，
          右墙正面左缘在 x+wRoom+WT/2-d（墙的正面沿 z 方向往左下方展开）。 */
       const ladLo = gL.off + x0 + WT / 2 + 4 + zBase * d;
@@ -2629,8 +2629,8 @@ function renderSVG(scene, opts){
   };
 
   /*
-   * 梯子：顶端贴后墙（z=zTop）、底端往房间岔开（z=zBase），
-   * 立杆是斜的四边形，横撑按高度插值取 z —— 从正面看就是一部靠墙的梯子。
+   * 梯子：两端同一纵深（zTop === zBase），投影后立杆竖直、横撑水平 —— 直上直下。
+   * 立杆仍按 zAt(y) 取 z，将来若再让两端纵深不同，这里就是斜梯。
    */
   const drawLadder = (sg) => {
     const { N, sh, bh, run, P3, zTop, zBase } = sg;

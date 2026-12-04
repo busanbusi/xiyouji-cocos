@@ -1,12 +1,16 @@
 import { Node, Graphics, UITransform } from 'cc';
 import { circle, text } from '../ui/UIKit';
 import { Hex, StyleSet, BattleLayout, hexColor } from '../core/ThemeTokens';
-import { groundYOf, ladderFor, clampWalkX } from '../core/Terrain';
+import { groundYOf, ladderFor, ladderXAt, clampWalkX } from '../core/Terrain';
+import type { TerrainLadder } from '../core/Terrain';
 import { BattleState, Enemy, TrialRuntime, isBattleFrozen } from '../core/BattleTypes';
 import { bossOf, minionForTheme } from '../core/Bestiary';
 import { SkillProgress } from '../core/SkillProgress';
 import { MinionAvatar } from './MinionAvatar';
 import type { LevelArtDoorHandle } from './LevelArt';
+
+/** 小怪贴梯子走一步的结果：到位（done）/ 这一帧有没有动 / 朝哪边横向移动 */
+interface WalkResult { done: boolean; moving: boolean; vx: number }
 
 export interface CombatHooks {
   damage: (x: number, y: number, v: number) => void;
@@ -206,6 +210,28 @@ export class AutoCombat {
     if (isBattleFrozen(s)) return;     // 时停期间已生成的怪物也不移动 / 不攻击
     const t = this.trial.terrain;
     let hurt = 0;
+    /** 玩家脚底高度（玩家根节点带 playerRadius 的碰撞中心，脚底要减掉） */
+    const footY = s.player.y - BattleLayout.playerRadius;
+    /**
+     * v62.2：小怪贴着梯子走 —— 先横向走到梯子在自己当前高度处的投影 x，
+     * 再纵向朝目标高度爬。斜梯（left/right）两端 x 不同，只改 y 会让怪横着飘上去。
+     */
+    const walkLadder = (e: Enemy, ladder: TerrainLadder, targetY: number): WalkResult => {
+      const tx = ladderXAt(ladder, e.y);
+      const dx = tx - e.x;
+      if (Math.abs(dx) > 5) {
+        e.x += Math.sign(dx) * Math.min(Math.abs(dx), e.speed * dt);
+        return { done: false, moving: true, vx: Math.sign(dx) };
+      }
+      const dy = targetY - e.y;
+      if (Math.abs(dy) > 4) {
+        e.y += Math.sign(dy) * Math.min(Math.abs(dy), BattleLayout.climbSpeed * dt);
+        e.x = ladderXAt(ladder, e.y);
+        return { done: false, moving: true, vx: 0 };
+      }
+      e.x = tx;
+      return { done: true, moving: false, vx: 0 };
+    };
     s.enemies.forEach(e => {
       const avatar = this.avatars.get(e.id);
       let moving = false;
@@ -219,24 +245,54 @@ export class AutoCombat {
           e.ladderFrom = e.layer;
         }
         const ladder = t.ladders[e.ladderId];
-        const dx = ladder.x - e.x;
-        if (Math.abs(dx) > 4) {
-          const step = Math.min(Math.abs(dx), e.speed * dt);
-          e.x += Math.sign(dx) * step;
-          moving = true; vx = Math.sign(dx);
-        } else {
-          const dest = e.layer + dir;
-          const destY = groundYOf(t, dest);
-          const dy = destY - e.y;
-          if (Math.abs(dy) > 3) {
-            const step = Math.min(Math.abs(dy), BattleLayout.climbSpeed * dt);
-            e.y += Math.sign(dy) * step;
-            moving = true;
+        if (!ladder) { e.ladderId = null; return; }
+        const dest = e.layer + dir;
+        const r = walkLadder(e, ladder, groundYOf(t, dest));
+        moving = r.moving; vx = r.vx;
+        if (r.done) {
+          e.layer = dest;
+          e.ladderId = null;
+        }
+      } else if (s.ladderId !== null && (Math.abs(footY - e.y) > 10 || e.ladderId !== null)) {
+        /**
+         * v62.2：玩家挂在梯子上 —— 同层不代表够得着。
+         * 旧版只看 layer，玩家爬到半空时地面上的小怪照样贴上来近战，
+         * 表现就是「隔着半层楼在打」。现在怪必须自己走到梯子、爬到玩家同高，
+         * 高度对上了才进入攻击判定。
+         *
+         * 条件里那个 `e.ladderId !== null` 不能省：怪已经爬上梯子、刚好和玩家同高时，
+         * 高度差已经 < 10px，若因此落回普通分支就会被当成「还在梯子上的怪」爬回地板 ——
+         * 正好在能打到人的那一刻掉头走开。
+         */
+        const ladder = t.ladders[s.ladderId];
+        if (ladder) {
+          e.ladderId = ladder.id;
+          e.ladderFrom = e.layer;
+          const r = walkLadder(e, ladder, footY);
+          moving = r.moving; vx = r.vx;
+          if (!r.done) {
+            // 还在上梯 / 爬梯的路上，这帧什么都打不了
           } else {
-            e.y = destY;
-            e.layer = dest;
-            e.ladderId = null;
+            // 已经爬到玩家同高：按普通近战走位，别让一群怪全叠在梯子同一个点上
+            const dx = s.player.x - e.x;
+            if (Math.abs(dx) > BattleLayout.enemyAttackRange) {
+              const step = Math.min(Math.abs(dx) - BattleLayout.enemyAttackRange, e.speed * dt);
+              e.x += Math.sign(dx) * step;
+              moving = true; vx = Math.sign(dx);
+            } else {
+              hurt += e.damage * dt;
+              if (avatar) avatar.attack();
+            }
           }
+        }
+      } else if (e.ladderId !== null && Math.abs(e.y - groundYOf(t, e.layer)) > 3) {
+        // 玩家已经离开梯子：还在梯子上的怪自己爬回本层地板
+        const ladder = t.ladders[e.ladderId];
+        if (!ladder) { e.ladderId = null; }
+        else {
+          const r = walkLadder(e, ladder, groundYOf(t, e.layer));
+          moving = r.moving; vx = r.vx;
+          if (r.done) e.ladderId = null;
         }
       } else {
         e.ladderId = null;

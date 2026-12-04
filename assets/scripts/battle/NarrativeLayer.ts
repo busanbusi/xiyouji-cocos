@@ -1,5 +1,5 @@
 import { Color, Graphics, JsonAsset, Label, Node, UITransform, resources } from 'cc';
-import { TerrainDef } from '../core/Terrain';
+import { TerrainDef, clampWalkX } from '../core/Terrain';
 import { BattleState } from '../core/BattleTypes';
 import { Hex, hexColor } from '../core/ThemeTokens';
 import { text } from '../ui/UIKit';
@@ -7,7 +7,10 @@ import { text } from '../ui/UIKit';
 /**
  * 叙事层（v55）—— **只讲故事，不碰玩法**。
  *
- * 数据来自 resources/config/storyNarrative.json（81 关的情节主线 / NPC 台词 / 结语）。
+ * 数据来自 resources/config/storyNarrative.json（81 关的情节主线 / NPC 台词 / 结语），
+ * **站位**则优先取 resources/config/npcSlots.json —— 后者是「游戏配置管理平台」
+ * 里那张「NPC 站位」表，策划改完即时生效，不用动叙事文本。
+ *
  * 每层楼放几个「有身份的人」：求助者、知情人、目标者、旁观者。
  * 玩家走近 90px 才显示头顶气泡，走开就收起；他们不参战、不挡路、不可攻击、
  * 不进入任何判定数组（state.enemies / spots / doors 一律不碰）。
@@ -16,10 +19,12 @@ import { text } from '../ui/UIKit';
  *   · 进关横幅显示本关「情节主线」（一句话说清这关在演什么）；
  *   · 撤离成功时显示结语 + 通关文牒盖印（纯 UI）。
  *
- * 所有节点挂在 World 下、主角之前创建，因此人物不会被 NPC 盖住。
+ * v62.2：整层容器插到主角节点**之前** —— 以前是建完主角才建这一层，
+ * 结果 NPC 画在主角上面，用户反馈「人和 NPC 重叠时人被挡住」。现在主角永远压着 NPC。
  */
 
 const NARRATIVE_PATH = 'config/storyNarrative';
+const NPC_SLOTS_PATH = 'config/npcSlots';
 
 interface NarrativeNpcDef {
   layer: number;      // 搭建平台行号（0=底层 … 2=顶层）
@@ -28,6 +33,20 @@ interface NarrativeNpcDef {
   name: string;
   line: string;
 }
+
+/** 管理台「NPC 站位」表的一行 */
+interface NpcSlotDef {
+  trial: number;
+  role: string;
+  name?: string;
+  line?: string;
+  layer: number;
+  /** 该层第几间房（从 0 数）；留空 / null = 不指定房间，按 u 在整层里落 */
+  room?: number | string | null;
+  u: number;
+}
+
+interface NpcSlotDoc { version: number; slots: NpcSlotDef[] }
 
 interface NarrativeRule {
   id: number;
@@ -89,24 +108,15 @@ export class NarrativeLayer {
   constructor(world: Node, viewport: Node, terrain: TerrainDef, trialId: number, viewH: number) {
     this.trialId = trialId;
 
-    // 数据异步加载：到了再布置 NPC，没到就只缺叙事，不影响战斗
-    resources.load(NARRATIVE_PATH, JsonAsset, (err, asset) => {
-      if (err || !asset) {
-        console.warn('[Narrative] 叙事配置未载入，本关只跑玩法：', err && (err as Error).message);
-        return;
-      }
-      this.doc = asset.json as NarrativeDoc;
-      this.rule = this.doc.rules[String(trialId)] || null;
-      if (!this.rule || !this.root || !this.root.isValid) return;
-      this.buildNpcs(terrain);
-      this.showBanner(this.rule.plot, 6);
-      console.log(`[Narrative] 第 ${trialId} 难 · ${this.rule.archetypeName} · NPC ${this.rule.npcs.length} 位 · ${this.rule.title}`);
-    });
-
-    // 世界层容器（主角之前 → 人物不会盖住主角）
+    // 世界层容器：必须排在主角**之前**，否则 NPC 会盖住主角
     this.root = new Node('NarrativeLayer');
     this.root.setParent(world);
     this.root.addComponent(UITransform).setContentSize(terrain.worldW, terrain.worldH);
+    const hero = world.children.find(c => c.name === 'Player');
+    if (hero) {
+      // 容器是后建的，默认排最后；把它挪到主角那一位，主角及其后的层自然顺延到它上面
+      this.root.setSiblingIndex(hero.getSiblingIndex());
+    }
 
     // 顶部横幅（视口固定，叠在 World 之上、HUD 之下）
     this.banner = new Node('StoryBanner');
@@ -115,28 +125,108 @@ export class NarrativeLayer {
     this.banner.setPosition(0, viewH / 2 - 168, 0);
     this.bannerLabel = text(this.banner, 'L', '', 15, Hex.paper2, 0, 0, 700, 54);
     this.banner.active = false;
+
+    // 数据异步加载：到了再布置 NPC，没到就只缺叙事，不影响战斗
+    resources.load(NPC_SLOTS_PATH, JsonAsset, (err, slotAsset) => {
+      const slots = err || !slotAsset ? null : (slotAsset.json as NpcSlotDoc);
+      if (!slots) {
+        console.warn('[Narrative] npcSlots.json 未载入，NPC 站位退回 storyNarrative 的默认值');
+      }
+      resources.load(NARRATIVE_PATH, JsonAsset, (err2, asset) => {
+        if (err2 || !asset) {
+          console.warn('[Narrative] 叙事配置未载入，本关只跑玩法：', err2 && (err2 as Error).message);
+          return;
+        }
+        this.doc = asset.json as NarrativeDoc;
+        this.rule = this.doc.rules[String(trialId)] || null;
+        if (!this.rule || !this.root || !this.root.isValid) return;
+        this.buildNpcs(terrain, slots);
+        this.showBanner(this.rule.plot, 6);
+        console.log(`[Narrative] 第 ${trialId} 难 · ${this.rule.archetypeName} · NPC ${this.npcs.length} 位 · ${this.rule.title}`);
+      });
+    });
   }
 
-  /** 把搭建平台行号 → 地形层，再用该层某个房间的 u 比例算出世界 x */
-  private placeNpc(def: NarrativeNpcDef, t: TerrainDef): { x: number; y: number } {
+  /**
+   * 布置一位 NPC：管理台行号 → 地形层，再算出世界 x。
+   *
+   * 两种落法：
+   *   · 站位表里填了 room → 就在那一间房里按 u 定位（最直观，策划要的就是这个）；
+   *   · 没填 room → 先按 u 在整层总宽上找到落在哪间房，再在房内按比例定位。
+   *     旧版直接用 `lo + (hi−lo)·u`，整层两端是房间**中心**外扩半个房宽，
+   *     u 偏大偏小就会站到墙柱上、或者半个身子在楼外 —— 用户截图里「守物人」
+   *     挂在右上角墙外、「失物人」压在左柱子上，就是这么来的。
+   * 两种落法最后都按本层可走区间夹一次，保证不会站到墙里。
+   */
+  private placeNpc(def: NarrativeNpcDef, room: number | null, t: TerrainDef): { x: number; y: number; layer: number } {
     // 运行时地形层 = 行数 - 用户行号（见 LevelTerrain 的 layerToTerrain）
     const maxLayer = Math.max(...t.floorLines.map((_, i) => i));
     const layer = Math.max(0, Math.min(maxLayer, maxLayer - def.layer));
-    const rooms = t.rooms.filter(r => r.layer === layer);
-    // 同一行号可能有多个房间：按 u 在整层总宽度上取一个位置，天然分散
-    if (!rooms.length) return { x: 0, y: t.floorLines[layer] };
-    const sorted = rooms.slice().sort((a, b) => a.x - b.x);
-    const lo = sorted[0].x - sorted[0].w / 2;
-    const hi = sorted[sorted.length - 1].x + sorted[sorted.length - 1].w / 2;
-    return { x: lo + (hi - lo) * def.u, y: t.floorLines[layer] };
+    const y = t.floorLines[layer];
+    const rooms = t.rooms.filter(r => r.layer === layer).sort((a, b) => a.x - b.x);
+    if (!rooms.length) return { x: 0, y, layer };
+
+    let target: { r: typeof rooms[number]; local: number };
+    if (room !== null && room >= 0 && room < rooms.length) {
+      target = { r: rooms[room], local: def.u };
+    } else {
+      const total = rooms.reduce((a, r) => a + r.w, 0);
+      let acc = 0;
+      const want = def.u * total;
+      let hit = rooms[rooms.length - 1];
+      let local = 1;
+      for (const r of rooms) {
+        if (want <= acc + r.w) { hit = r; local = (want - acc) / r.w; break; }
+        acc += r.w;
+      }
+      target = { r: hit, local };
+    }
+    // 房间中心已是「站立线」口径（LevelTerrain 里减过 STAND_Z·d），这里不要再减
+    const x = target.r.x + (Math.max(0, Math.min(1, target.local)) - 0.5) * target.r.w;
+    return { x: clampWalkX(t, layer, x), y, layer };
   }
 
-  private buildNpcs(t: TerrainDef): void {
+  private buildNpcs(t: TerrainDef, slotDoc: NpcSlotDoc | null): void {
     if (!this.rule || !this.root) return;
-    for (const def of this.rule.npcs) {
-      const p = this.placeNpc(def, t);
-      const maxLayer = Math.max(...t.floorLines.map((_, i) => i));
-      const npcLayer = Math.max(0, Math.min(maxLayer, maxLayer - def.layer));
+    /** 本关在站位表里的行，按 role 索引（校验器已保证同关同 role 只有一条） */
+    const slotOf = new Map<string, NpcSlotDef>();
+    for (const s of slotDoc?.slots || []) {
+      if (Number(s.trial) === this.trialId) slotOf.set(s.role, s);
+    }
+
+    /** 叙事文本里的 NPC + 站位表里多出来的 NPC（后者自带 name/line） */
+    const defs: Array<{ def: NarrativeNpcDef; room: number | null }> = [];
+    const used = new Set<string>();
+    for (const n of this.rule.npcs) {
+      const s = slotOf.get(n.role);
+      used.add(n.role);
+      if (!s) { defs.push({ def: n, room: null }); continue; }
+      const room = s.room === '' || s.room == null ? null : Number(s.room);
+      defs.push({
+        def: {
+          layer: Number(s.layer ?? n.layer),
+          u: Number(s.u ?? n.u),
+          role: n.role,
+          name: s.name || n.name,
+          line: s.line || n.line
+        },
+        room: Number.isFinite(room as number) ? (room as number) : null
+      });
+    }
+    for (const [role, s] of slotOf) {
+      if (used.has(role)) continue;
+      const room = s.room === '' || s.room == null ? null : Number(s.room);
+      defs.push({
+        def: {
+          layer: Number(s.layer ?? 0), u: Number(s.u ?? 0.5), role,
+          name: s.name || role, line: s.line || ''
+        },
+        room: Number.isFinite(room as number) ? (room as number) : null
+      });
+    }
+
+    for (const { def, room } of defs) {
+      const p = this.placeNpc(def, room, t);
       const c = colorOf(ROLE_COLOR[def.role] || ROLE_COLOR.bystander);
 
       const n = new Node('Npc_' + def.role);
@@ -172,7 +262,7 @@ export class NarrativeLayer {
       const label = text(bubble, 'Line', def.line, 12, Hex.paper2, 0, 0, 344, 38);
       bubble.active = false;
 
-      this.npcs.push({ def, node: n, bubble, label, x: p.x, y: p.y, layer: npcLayer, shown: false });
+      this.npcs.push({ def, node: n, bubble, label, x: p.x, y: p.y, layer: p.layer, shown: false });
     }
   }
 

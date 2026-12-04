@@ -388,9 +388,14 @@ export function buildGeometry(data: LevelData): LevelGeometry {
        * 以前是 zTop=0.05 / zBase=0.30：梯子贴死里墙，洞口又开成贯穿整个深度的槽
        * （hz0=0 → hz1=1）。投影后槽的屏幕宽度 = 洞口 x 宽 + 整个纵深 d ≈ 100 单位，
        * 在 170 宽的房间里占掉六成，看着像地板上被犁了一道沟，而不是一个出口。
+       *
+       * v62.2：zBase 从 0.62 改回和 zTop 相同。
+       * 投影 P = (off + x − z·d, baseY + y − z·d)：两端 z 不一样，梯脚就比梯顶多往左下
+       * 偏 (zBase − zTop)·d ≈ 8px，整架梯子在屏幕上就是斜的。用户要求「直上直下」，
+       * 所以两端取同一个纵深 —— 画出来是一条竖直的梯子，洞口仍然框住它穿过楼板那一段。
        */
       zTop = 0.44;   // 顶端落在楼板中间，正对头顶的开口
-      zBase = 0.62;  // 底端往房间里岔开一点，看着像架上去的
+      zBase = 0.44;  // 底端同一纵深：投影后梯身竖直，不斜
       const ladLo = gL.off + x0 + WT / 2 + 4 + zBase * d;
       const ladHi = gL.off + x0 + wRoom + WT / 2 - 4 - d + zTop * d;
       const run0 = Math.round(Math.max(34, Math.min(56, wRoom * 0.22)));

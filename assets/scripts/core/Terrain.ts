@@ -274,6 +274,24 @@ export function ladderFor(t: TerrainDef, from: number, dir: number, x: number): 
   return best;
 }
 
+/**
+ * 梯子（楼梯）在高度 y 处的投影 x。
+ *
+ * 斜梯（pos=left/right）两端 x 不同，按高度线性插值；直梯（pos=mid）两端相同，
+ * 插值结果就是常数。y 用**脚底口径**（floorLines），不要传带 playerRadius 的碰撞中心。
+ *
+ * 用途：玩家 / 小兵停在梯子中途时，按自己当前高度取 x，
+ * 否则斜梯上的人会被拉回梯段中点，看着像贴在半空。
+ */
+export function ladderXAt(l: TerrainLadder, y: number): number {
+  const xb = l.xBottom ?? l.x;
+  const xt = l.xTop ?? l.x;
+  const span = l.yTop - l.yBottom;
+  if (!Number.isFinite(span) || Math.abs(span) < 1e-3) return xb;
+  const f = Math.max(0, Math.min(1, (y - l.yBottom) / span));
+  return xb + (xt - xb) * f;
+}
+
 export function clampWorldX(t: TerrainDef, x: number): number {
   return Math.max(-t.worldW / 2 + 24, Math.min(t.worldW / 2 - 24, x));
 }

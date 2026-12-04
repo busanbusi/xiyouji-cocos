@@ -1,0 +1,2922 @@
+{
+  "version": 1,
+  "note": "NPC 站位真源。layer=楼层行号（0=底层，与关卡搭建平台同口径）；room=该层第几间房（从 0 数，留空 = 按 u 在整层里落）；u=房内横向 0~1。改动即时生效，无需重新构建。同一关同一 role 只能有一条。",
+  "slots": [
+    {
+      "trial": 1,
+      "role": "seeker",
+      "name": "失物人",
+      "line": "别被相似的物件骗了。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 1,
+      "role": "witness",
+      "name": "寺僧",
+      "line": "左边那间摆的是真的，右边是仿的。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 1,
+      "role": "target",
+      "name": "守物人",
+      "line": "拿去吧，别问我是谁。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 1,
+      "role": "bystander",
+      "name": "香客",
+      "line": "有人花钱买通了看守。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 2,
+      "role": "seeker",
+      "name": "受托者",
+      "line": "天亮前必须送到渡口。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 2,
+      "role": "witness",
+      "name": "渡口船夫",
+      "line": "追兵从后门来，快走。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 2,
+      "role": "target",
+      "name": "被护者",
+      "line": "谢谢你没有丢下我。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 2,
+      "role": "bystander",
+      "name": "路人",
+      "line": "有人被追着跑，你听见了吗？",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 3,
+      "role": "seeker",
+      "name": "失物人",
+      "line": "真假混在一起，我只信自己的眼睛。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 3,
+      "role": "witness",
+      "name": "寺僧",
+      "line": "灯芯还剩一小截，说明有人刚来过。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 3,
+      "role": "target",
+      "name": "守物人",
+      "line": "你找的是这个吗？我等了很久。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 3,
+      "role": "bystander",
+      "name": "香客",
+      "line": "有东西被藏在暗格里。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 4,
+      "role": "seeker",
+      "name": "苦主",
+      "line": "别急着杀，先找到能定罪的证据。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 4,
+      "role": "witness",
+      "name": "老衙役",
+      "line": "官印在东边那间，婚帖压在箱子底下。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 4,
+      "role": "target",
+      "name": "冒名者",
+      "line": "我等这一天等了太久。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 4,
+      "role": "bystander",
+      "name": "街坊",
+      "line": "冤屈的人，连哭都不敢出声。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 5,
+      "role": "seeker",
+      "name": "受难家仆",
+      "line": "我在这楼里转了三圈，只听见铁链响。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 5,
+      "role": "witness",
+      "name": "牢头",
+      "line": "钥匙不在看守身上，在第三个房间。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 5,
+      "role": "target",
+      "name": "被囚之人",
+      "line": "别怕，我还能走。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 5,
+      "role": "bystander",
+      "name": "邻人",
+      "line": "妖怪把人当牲口使。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 6,
+      "role": "seeker",
+      "name": "受难家仆",
+      "line": "他们把人锁在里头，我只能在外头等……你听得见求救声吗？",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 6,
+      "role": "witness",
+      "name": "牢头",
+      "line": "别走正门，他们换岗时有半刻空。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 6,
+      "role": "target",
+      "name": "被囚之人",
+      "line": "慢些，我腿被困麻了。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 6,
+      "role": "bystander",
+      "name": "邻人",
+      "line": "这楼里近来常传来哭声。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 7,
+      "role": "seeker",
+      "name": "受难家仆",
+      "line": "求你，先别惊动看守。人还活着。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 7,
+      "role": "witness",
+      "name": "牢头",
+      "line": "我看见了——被绑的人还在动。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 7,
+      "role": "target",
+      "name": "被囚之人",
+      "line": "我以为再也见不到天亮了。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 7,
+      "role": "bystander",
+      "name": "邻人",
+      "line": "造孽啊，好端端的人。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 8,
+      "role": "seeker",
+      "name": "求援者",
+      "line": "别杀他，打到他服气就行。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 8,
+      "role": "witness",
+      "name": "知情童子",
+      "line": "血线降到一半，他才会听。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 8,
+      "role": "target",
+      "name": "守山者",
+      "line": "早如此，何必动手。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 8,
+      "role": "bystander",
+      "name": "山民",
+      "line": "这位爷脾气大，但心不坏。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 9,
+      "role": "seeker",
+      "name": "求援者",
+      "line": "他要的是个能说服他的人。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 9,
+      "role": "witness",
+      "name": "知情童子",
+      "line": "他等的是一句承诺，不是一刀。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 9,
+      "role": "target",
+      "name": "守山者",
+      "line": "你是来杀我的？",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 9,
+      "role": "bystander",
+      "name": "山民",
+      "line": "他守在这儿好多年了。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 10,
+      "role": "seeker",
+      "name": "受灾百姓",
+      "line": "水在涨，得往高处走。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 10,
+      "role": "witness",
+      "name": "幸存者",
+      "line": "我看见水位又涨了一寸。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 10,
+      "role": "target",
+      "name": "受困者",
+      "line": "再撑一会儿，就快过去了。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 10,
+      "role": "bystander",
+      "name": "老人",
+      "line": "夜里不要靠近水边。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 11,
+      "role": "seeker",
+      "name": "挑战者",
+      "line": "他有一样你破不了的东西，先去弄明白。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 11,
+      "role": "witness",
+      "name": "旁观小妖",
+      "line": "别贪刀，贪刀的人都没能走出去。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 11,
+      "role": "target",
+      "name": "守关者",
+      "line": "再来。这次我不会让你。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 11,
+      "role": "bystander",
+      "name": "樵夫",
+      "line": "楼里火光不断，他从不睡觉。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 12,
+      "role": "seeker",
+      "name": "求援者",
+      "line": "他要的是个能说服他的人。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 12,
+      "role": "witness",
+      "name": "知情童子",
+      "line": "他等的是一句承诺，不是一刀。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 12,
+      "role": "target",
+      "name": "守山者",
+      "line": "你是来杀我的？",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 12,
+      "role": "bystander",
+      "name": "山民",
+      "line": "他守在这儿好多年了。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 13,
+      "role": "seeker",
+      "name": "挑战者",
+      "line": "这楼里的规矩，得先按他的来。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 13,
+      "role": "witness",
+      "name": "旁观小妖",
+      "line": "他每隔一阵就会露出破绽，就在那时动手。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 13,
+      "role": "target",
+      "name": "守关者",
+      "line": "你以为这就是我的真身？",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 13,
+      "role": "bystander",
+      "name": "樵夫",
+      "line": "听说他有九条命。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 14,
+      "role": "seeker",
+      "name": "受托者",
+      "line": "天亮前必须送到渡口。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 14,
+      "role": "witness",
+      "name": "渡口船夫",
+      "line": "追兵从后门来，快走。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 14,
+      "role": "target",
+      "name": "被护者",
+      "line": "谢谢你没有丢下我。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 14,
+      "role": "bystander",
+      "name": "路人",
+      "line": "有人被追着跑，你听见了吗？",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 15,
+      "role": "seeker",
+      "name": "挑战者",
+      "line": "硬拼没用，得找他的破绽。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 15,
+      "role": "witness",
+      "name": "旁观小妖",
+      "line": "那些假身，打中了也不算。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 15,
+      "role": "target",
+      "name": "守关者",
+      "line": "有点意思，你居然找到这儿了。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 15,
+      "role": "bystander",
+      "name": "樵夫",
+      "line": "看他打架，我腿都软了。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 16,
+      "role": "seeker",
+      "name": "求援者",
+      "line": "收服比击败更难。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 16,
+      "role": "witness",
+      "name": "知情童子",
+      "line": "他身上有盾，先破盾再说话。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 16,
+      "role": "target",
+      "name": "守山者",
+      "line": "我服了。往后跟你走。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 16,
+      "role": "bystander",
+      "name": "山民",
+      "line": "有人来过，都没能劝动他。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 17,
+      "role": "seeker",
+      "name": "引路人",
+      "line": "别急着答，先看清楚。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 17,
+      "role": "witness",
+      "name": "犹豫的侍从",
+      "line": "三家看着都一样，只有一家灯火是暖的。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 17,
+      "role": "target",
+      "name": "待辨之人",
+      "line": "答错了，可没有第二次。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 17,
+      "role": "bystander",
+      "name": "看客",
+      "line": "有人来验证过，没一个留下的。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 18,
+      "role": "seeker",
+      "name": "受托者",
+      "line": "跟紧我，别让他们发现。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 18,
+      "role": "witness",
+      "name": "渡口船夫",
+      "line": "前面有灯的地方才安全。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 18,
+      "role": "target",
+      "name": "被护者",
+      "line": "到了，就到这里吧。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 18,
+      "role": "bystander",
+      "name": "路人",
+      "line": "这条路人迹罕至，反倒安全。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 19,
+      "role": "seeker",
+      "name": "受灾百姓",
+      "line": "水在涨，得往高处走。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 19,
+      "role": "witness",
+      "name": "幸存者",
+      "line": "我看见水位又涨了一寸。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 19,
+      "role": "target",
+      "name": "受困者",
+      "line": "再撑一会儿，就快过去了。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 19,
+      "role": "bystander",
+      "name": "老人",
+      "line": "夜里不要靠近水边。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 20,
+      "role": "seeker",
+      "name": "引路人",
+      "line": "别急着答，先看清楚。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 20,
+      "role": "witness",
+      "name": "犹豫的侍从",
+      "line": "三家看着都一样，只有一家灯火是暖的。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 20,
+      "role": "target",
+      "name": "待辨之人",
+      "line": "答错了，可没有第二次。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 20,
+      "role": "bystander",
+      "name": "看客",
+      "line": "有人来验证过，没一个留下的。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 21,
+      "role": "seeker",
+      "name": "挑战者",
+      "line": "硬拼没用，得找他的破绽。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 21,
+      "role": "witness",
+      "name": "旁观小妖",
+      "line": "那些假身，打中了也不算。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 21,
+      "role": "target",
+      "name": "守关者",
+      "line": "有点意思，你居然找到这儿了。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 21,
+      "role": "bystander",
+      "name": "樵夫",
+      "line": "看他打架，我腿都软了。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 22,
+      "role": "seeker",
+      "name": "受托者",
+      "line": "路我熟，但你得替我挡一挡。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 22,
+      "role": "witness",
+      "name": "渡口船夫",
+      "line": "他们看不见你，只要你不弄出声响。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 22,
+      "role": "target",
+      "name": "被护者",
+      "line": "我能跟上，别为我担心。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 22,
+      "role": "bystander",
+      "name": "路人",
+      "line": "夜里过江，冷得很。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 23,
+      "role": "seeker",
+      "name": "引路人",
+      "line": "别急着答，先看清楚。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 23,
+      "role": "witness",
+      "name": "犹豫的侍从",
+      "line": "三家看着都一样，只有一家灯火是暖的。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 23,
+      "role": "target",
+      "name": "待辨之人",
+      "line": "答错了，可没有第二次。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 23,
+      "role": "bystander",
+      "name": "看客",
+      "line": "有人来验证过，没一个留下的。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 24,
+      "role": "seeker",
+      "name": "挑战者",
+      "line": "硬拼没用，得找他的破绽。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 24,
+      "role": "witness",
+      "name": "旁观小妖",
+      "line": "那些假身，打中了也不算。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 24,
+      "role": "target",
+      "name": "守关者",
+      "line": "有点意思，你居然找到这儿了。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 24,
+      "role": "bystander",
+      "name": "樵夫",
+      "line": "看他打架，我腿都软了。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 25,
+      "role": "seeker",
+      "name": "受难家仆",
+      "line": "求你，先别惊动看守。人还活着。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 25,
+      "role": "witness",
+      "name": "牢头",
+      "line": "我看见了——被绑的人还在动。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 25,
+      "role": "target",
+      "name": "被囚之人",
+      "line": "我以为再也见不到天亮了。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 25,
+      "role": "bystander",
+      "name": "邻人",
+      "line": "造孽啊，好端端的人。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 26,
+      "role": "seeker",
+      "name": "引路人",
+      "line": "别急着答，先看清楚。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 26,
+      "role": "witness",
+      "name": "犹豫的侍从",
+      "line": "三家看着都一样，只有一家灯火是暖的。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 26,
+      "role": "target",
+      "name": "待辨之人",
+      "line": "答错了，可没有第二次。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 26,
+      "role": "bystander",
+      "name": "看客",
+      "line": "有人来验证过，没一个留下的。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 27,
+      "role": "seeker",
+      "name": "引路人",
+      "line": "这里不选边，选错了要重来。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 27,
+      "role": "witness",
+      "name": "犹豫的侍从",
+      "line": "他们问话的方式不一样，仔细听。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 27,
+      "role": "target",
+      "name": "待辨之人",
+      "line": "为什么是你来选？",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 27,
+      "role": "bystander",
+      "name": "看客",
+      "line": "这楼里的人，都戴着面具。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 28,
+      "role": "seeker",
+      "name": "挑战者",
+      "line": "这楼里的规矩，得先按他的来。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 28,
+      "role": "witness",
+      "name": "旁观小妖",
+      "line": "他每隔一阵就会露出破绽，就在那时动手。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 28,
+      "role": "target",
+      "name": "守关者",
+      "line": "你以为这就是我的真身？",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 28,
+      "role": "bystander",
+      "name": "樵夫",
+      "line": "听说他有九条命。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 29,
+      "role": "seeker",
+      "name": "受灾百姓",
+      "line": "撑过去就好，别硬来。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 29,
+      "role": "witness",
+      "name": "幸存者",
+      "line": "火墙挡路，先想办法弄开。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 29,
+      "role": "target",
+      "name": "受困者",
+      "line": "这楼在考验人，不是在杀人。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 29,
+      "role": "bystander",
+      "name": "老人",
+      "line": "老人们说，这是劫。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 30,
+      "role": "seeker",
+      "name": "受灾百姓",
+      "line": "这里热得反常，别在空地上久站。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 30,
+      "role": "witness",
+      "name": "幸存者",
+      "line": "水下有东西在拽人。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 30,
+      "role": "target",
+      "name": "受困者",
+      "line": "你还能走吗？",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 30,
+      "role": "bystander",
+      "name": "老人",
+      "line": "今年怪事特别多。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 31,
+      "role": "seeker",
+      "name": "受托者",
+      "line": "路我熟，但你得替我挡一挡。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 31,
+      "role": "witness",
+      "name": "渡口船夫",
+      "line": "他们看不见你，只要你不弄出声响。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 31,
+      "role": "target",
+      "name": "被护者",
+      "line": "我能跟上，别为我担心。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 31,
+      "role": "bystander",
+      "name": "路人",
+      "line": "夜里过江，冷得很。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 32,
+      "role": "seeker",
+      "name": "挑战者",
+      "line": "他有一样你破不了的东西，先去弄明白。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 32,
+      "role": "witness",
+      "name": "旁观小妖",
+      "line": "别贪刀，贪刀的人都没能走出去。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 32,
+      "role": "target",
+      "name": "守关者",
+      "line": "再来。这次我不会让你。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 32,
+      "role": "bystander",
+      "name": "樵夫",
+      "line": "楼里火光不断，他从不睡觉。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 33,
+      "role": "seeker",
+      "name": "受灾百姓",
+      "line": "这里热得反常，别在空地上久站。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 33,
+      "role": "witness",
+      "name": "幸存者",
+      "line": "水下有东西在拽人。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 33,
+      "role": "target",
+      "name": "受困者",
+      "line": "你还能走吗？",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 33,
+      "role": "bystander",
+      "name": "老人",
+      "line": "今年怪事特别多。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 34,
+      "role": "seeker",
+      "name": "引路人",
+      "line": "你要的是真，还是看起来像真的？",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 34,
+      "role": "witness",
+      "name": "犹豫的侍从",
+      "line": "我曾选错一次，代价很大。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 34,
+      "role": "target",
+      "name": "待辨之人",
+      "line": "你确定吗？想清楚再答。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 34,
+      "role": "bystander",
+      "name": "看客",
+      "line": "真假难辨，连我自己都分不清。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 35,
+      "role": "seeker",
+      "name": "挑战者",
+      "line": "他有一样你破不了的东西，先去弄明白。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 35,
+      "role": "witness",
+      "name": "旁观小妖",
+      "line": "别贪刀，贪刀的人都没能走出去。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 35,
+      "role": "target",
+      "name": "守关者",
+      "line": "再来。这次我不会让你。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 35,
+      "role": "bystander",
+      "name": "樵夫",
+      "line": "楼里火光不断，他从不睡觉。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 36,
+      "role": "seeker",
+      "name": "受灾百姓",
+      "line": "这里热得反常，别在空地上久站。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 36,
+      "role": "witness",
+      "name": "幸存者",
+      "line": "水下有东西在拽人。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 36,
+      "role": "target",
+      "name": "受困者",
+      "line": "你还能走吗？",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 36,
+      "role": "bystander",
+      "name": "老人",
+      "line": "今年怪事特别多。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 37,
+      "role": "seeker",
+      "name": "受灾百姓",
+      "line": "水在涨，得往高处走。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 37,
+      "role": "witness",
+      "name": "幸存者",
+      "line": "我看见水位又涨了一寸。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 37,
+      "role": "target",
+      "name": "受困者",
+      "line": "再撑一会儿，就快过去了。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 37,
+      "role": "bystander",
+      "name": "老人",
+      "line": "夜里不要靠近水边。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 38,
+      "role": "seeker",
+      "name": "受托者",
+      "line": "天亮前必须送到渡口。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 38,
+      "role": "witness",
+      "name": "渡口船夫",
+      "line": "追兵从后门来，快走。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 38,
+      "role": "target",
+      "name": "被护者",
+      "line": "谢谢你没有丢下我。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 38,
+      "role": "bystander",
+      "name": "路人",
+      "line": "有人被追着跑，你听见了吗？",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 39,
+      "role": "seeker",
+      "name": "挑战者",
+      "line": "硬拼没用，得找他的破绽。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 39,
+      "role": "witness",
+      "name": "旁观小妖",
+      "line": "那些假身，打中了也不算。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 39,
+      "role": "target",
+      "name": "守关者",
+      "line": "有点意思，你居然找到这儿了。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 39,
+      "role": "bystander",
+      "name": "樵夫",
+      "line": "看他打架，我腿都软了。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 40,
+      "role": "seeker",
+      "name": "受灾百姓",
+      "line": "水在涨，得往高处走。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 40,
+      "role": "witness",
+      "name": "幸存者",
+      "line": "我看见水位又涨了一寸。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 40,
+      "role": "target",
+      "name": "受困者",
+      "line": "再撑一会儿，就快过去了。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 40,
+      "role": "bystander",
+      "name": "老人",
+      "line": "夜里不要靠近水边。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 41,
+      "role": "seeker",
+      "name": "受托者",
+      "line": "天亮前必须送到渡口。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 41,
+      "role": "witness",
+      "name": "渡口船夫",
+      "line": "追兵从后门来，快走。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 41,
+      "role": "target",
+      "name": "被护者",
+      "line": "谢谢你没有丢下我。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 41,
+      "role": "bystander",
+      "name": "路人",
+      "line": "有人被追着跑，你听见了吗？",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 42,
+      "role": "seeker",
+      "name": "受灾百姓",
+      "line": "这里热得反常，别在空地上久站。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 42,
+      "role": "witness",
+      "name": "幸存者",
+      "line": "水下有东西在拽人。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 42,
+      "role": "target",
+      "name": "受困者",
+      "line": "你还能走吗？",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 42,
+      "role": "bystander",
+      "name": "老人",
+      "line": "今年怪事特别多。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 43,
+      "role": "seeker",
+      "name": "引路人",
+      "line": "你要的是真，还是看起来像真的？",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 43,
+      "role": "witness",
+      "name": "犹豫的侍从",
+      "line": "我曾选错一次，代价很大。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 43,
+      "role": "target",
+      "name": "待辨之人",
+      "line": "你确定吗？想清楚再答。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 43,
+      "role": "bystander",
+      "name": "看客",
+      "line": "真假难辨，连我自己都分不清。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 44,
+      "role": "seeker",
+      "name": "挑战者",
+      "line": "他有一样你破不了的东西，先去弄明白。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 44,
+      "role": "witness",
+      "name": "旁观小妖",
+      "line": "别贪刀，贪刀的人都没能走出去。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 44,
+      "role": "target",
+      "name": "守关者",
+      "line": "再来。这次我不会让你。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 44,
+      "role": "bystander",
+      "name": "樵夫",
+      "line": "楼里火光不断，他从不睡觉。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 45,
+      "role": "seeker",
+      "name": "引路人",
+      "line": "这里不选边，选错了要重来。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 45,
+      "role": "witness",
+      "name": "犹豫的侍从",
+      "line": "他们问话的方式不一样，仔细听。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 45,
+      "role": "target",
+      "name": "待辨之人",
+      "line": "为什么是你来选？",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 45,
+      "role": "bystander",
+      "name": "看客",
+      "line": "这楼里的人，都戴着面具。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 46,
+      "role": "seeker",
+      "name": "引路人",
+      "line": "你要的是真，还是看起来像真的？",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 46,
+      "role": "witness",
+      "name": "犹豫的侍从",
+      "line": "我曾选错一次，代价很大。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 46,
+      "role": "target",
+      "name": "待辨之人",
+      "line": "你确定吗？想清楚再答。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 46,
+      "role": "bystander",
+      "name": "看客",
+      "line": "真假难辨，连我自己都分不清。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 47,
+      "role": "seeker",
+      "name": "受灾百姓",
+      "line": "撑过去就好，别硬来。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 47,
+      "role": "witness",
+      "name": "幸存者",
+      "line": "火墙挡路，先想办法弄开。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 47,
+      "role": "target",
+      "name": "受困者",
+      "line": "这楼在考验人，不是在杀人。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 47,
+      "role": "bystander",
+      "name": "老人",
+      "line": "老人们说，这是劫。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 48,
+      "role": "seeker",
+      "name": "受灾百姓",
+      "line": "这里热得反常，别在空地上久站。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 48,
+      "role": "witness",
+      "name": "幸存者",
+      "line": "水下有东西在拽人。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 48,
+      "role": "target",
+      "name": "受困者",
+      "line": "你还能走吗？",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 48,
+      "role": "bystander",
+      "name": "老人",
+      "line": "今年怪事特别多。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 49,
+      "role": "seeker",
+      "name": "挑战者",
+      "line": "这楼里的规矩，得先按他的来。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 49,
+      "role": "witness",
+      "name": "旁观小妖",
+      "line": "他每隔一阵就会露出破绽，就在那时动手。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 49,
+      "role": "target",
+      "name": "守关者",
+      "line": "你以为这就是我的真身？",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 49,
+      "role": "bystander",
+      "name": "樵夫",
+      "line": "听说他有九条命。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 50,
+      "role": "seeker",
+      "name": "受难家仆",
+      "line": "我在这楼里转了三圈，只听见铁链响。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 50,
+      "role": "witness",
+      "name": "牢头",
+      "line": "钥匙不在看守身上，在第三个房间。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 50,
+      "role": "target",
+      "name": "被囚之人",
+      "line": "别怕，我还能走。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 50,
+      "role": "bystander",
+      "name": "邻人",
+      "line": "妖怪把人当牲口使。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 51,
+      "role": "seeker",
+      "name": "受托者",
+      "line": "跟紧我，别让他们发现。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 51,
+      "role": "witness",
+      "name": "渡口船夫",
+      "line": "前面有灯的地方才安全。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 51,
+      "role": "target",
+      "name": "被护者",
+      "line": "到了，就到这里吧。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 51,
+      "role": "bystander",
+      "name": "路人",
+      "line": "这条路人迹罕至，反倒安全。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 52,
+      "role": "seeker",
+      "name": "受灾百姓",
+      "line": "水在涨，得往高处走。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 52,
+      "role": "witness",
+      "name": "幸存者",
+      "line": "我看见水位又涨了一寸。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 52,
+      "role": "target",
+      "name": "受困者",
+      "line": "再撑一会儿，就快过去了。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 52,
+      "role": "bystander",
+      "name": "老人",
+      "line": "夜里不要靠近水边。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 53,
+      "role": "seeker",
+      "name": "受灾百姓",
+      "line": "撑过去就好，别硬来。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 53,
+      "role": "witness",
+      "name": "幸存者",
+      "line": "火墙挡路，先想办法弄开。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 53,
+      "role": "target",
+      "name": "受困者",
+      "line": "这楼在考验人，不是在杀人。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 53,
+      "role": "bystander",
+      "name": "老人",
+      "line": "老人们说，这是劫。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 54,
+      "role": "seeker",
+      "name": "受灾百姓",
+      "line": "这里热得反常，别在空地上久站。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 54,
+      "role": "witness",
+      "name": "幸存者",
+      "line": "水下有东西在拽人。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 54,
+      "role": "target",
+      "name": "受困者",
+      "line": "你还能走吗？",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 54,
+      "role": "bystander",
+      "name": "老人",
+      "line": "今年怪事特别多。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 55,
+      "role": "seeker",
+      "name": "受灾百姓",
+      "line": "水在涨，得往高处走。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 55,
+      "role": "witness",
+      "name": "幸存者",
+      "line": "我看见水位又涨了一寸。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 55,
+      "role": "target",
+      "name": "受困者",
+      "line": "再撑一会儿，就快过去了。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 55,
+      "role": "bystander",
+      "name": "老人",
+      "line": "夜里不要靠近水边。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 56,
+      "role": "seeker",
+      "name": "受灾百姓",
+      "line": "撑过去就好，别硬来。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 56,
+      "role": "witness",
+      "name": "幸存者",
+      "line": "火墙挡路，先想办法弄开。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 56,
+      "role": "target",
+      "name": "受困者",
+      "line": "这楼在考验人，不是在杀人。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 56,
+      "role": "bystander",
+      "name": "老人",
+      "line": "老人们说，这是劫。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 57,
+      "role": "seeker",
+      "name": "挑战者",
+      "line": "硬拼没用，得找他的破绽。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 57,
+      "role": "witness",
+      "name": "旁观小妖",
+      "line": "那些假身，打中了也不算。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 57,
+      "role": "target",
+      "name": "守关者",
+      "line": "有点意思，你居然找到这儿了。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 57,
+      "role": "bystander",
+      "name": "樵夫",
+      "line": "看他打架，我腿都软了。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 58,
+      "role": "seeker",
+      "name": "受难家仆",
+      "line": "求你，先别惊动看守。人还活着。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 58,
+      "role": "witness",
+      "name": "牢头",
+      "line": "我看见了——被绑的人还在动。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 58,
+      "role": "target",
+      "name": "被囚之人",
+      "line": "我以为再也见不到天亮了。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 58,
+      "role": "bystander",
+      "name": "邻人",
+      "line": "造孽啊，好端端的人。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 59,
+      "role": "seeker",
+      "name": "挑战者",
+      "line": "他有一样你破不了的东西，先去弄明白。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 59,
+      "role": "witness",
+      "name": "旁观小妖",
+      "line": "别贪刀，贪刀的人都没能走出去。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 59,
+      "role": "target",
+      "name": "守关者",
+      "line": "再来。这次我不会让你。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 59,
+      "role": "bystander",
+      "name": "樵夫",
+      "line": "楼里火光不断，他从不睡觉。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 60,
+      "role": "seeker",
+      "name": "引路人",
+      "line": "这里不选边，选错了要重来。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 60,
+      "role": "witness",
+      "name": "犹豫的侍从",
+      "line": "他们问话的方式不一样，仔细听。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 60,
+      "role": "target",
+      "name": "待辨之人",
+      "line": "为什么是你来选？",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 60,
+      "role": "bystander",
+      "name": "看客",
+      "line": "这楼里的人，都戴着面具。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 61,
+      "role": "seeker",
+      "name": "挑战者",
+      "line": "这楼里的规矩，得先按他的来。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 61,
+      "role": "witness",
+      "name": "旁观小妖",
+      "line": "他每隔一阵就会露出破绽，就在那时动手。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 61,
+      "role": "target",
+      "name": "守关者",
+      "line": "你以为这就是我的真身？",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 61,
+      "role": "bystander",
+      "name": "樵夫",
+      "line": "听说他有九条命。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 62,
+      "role": "seeker",
+      "name": "挑战者",
+      "line": "他有一样你破不了的东西，先去弄明白。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 62,
+      "role": "witness",
+      "name": "旁观小妖",
+      "line": "别贪刀，贪刀的人都没能走出去。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 62,
+      "role": "target",
+      "name": "守关者",
+      "line": "再来。这次我不会让你。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 62,
+      "role": "bystander",
+      "name": "樵夫",
+      "line": "楼里火光不断，他从不睡觉。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 63,
+      "role": "seeker",
+      "name": "受难家仆",
+      "line": "他们把人锁在里头，我只能在外头等……你听得见求救声吗？",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 63,
+      "role": "witness",
+      "name": "牢头",
+      "line": "别走正门，他们换岗时有半刻空。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 63,
+      "role": "target",
+      "name": "被囚之人",
+      "line": "慢些，我腿被困麻了。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 63,
+      "role": "bystander",
+      "name": "邻人",
+      "line": "这楼里近来常传来哭声。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 64,
+      "role": "seeker",
+      "name": "受托者",
+      "line": "路我熟，但你得替我挡一挡。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 64,
+      "role": "witness",
+      "name": "渡口船夫",
+      "line": "他们看不见你，只要你不弄出声响。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 64,
+      "role": "target",
+      "name": "被护者",
+      "line": "我能跟上，别为我担心。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 64,
+      "role": "bystander",
+      "name": "路人",
+      "line": "夜里过江，冷得很。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 65,
+      "role": "seeker",
+      "name": "受难家仆",
+      "line": "我在这楼里转了三圈，只听见铁链响。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 65,
+      "role": "witness",
+      "name": "牢头",
+      "line": "钥匙不在看守身上，在第三个房间。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 65,
+      "role": "target",
+      "name": "被囚之人",
+      "line": "别怕，我还能走。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 65,
+      "role": "bystander",
+      "name": "邻人",
+      "line": "妖怪把人当牲口使。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 66,
+      "role": "seeker",
+      "name": "引路人",
+      "line": "这里不选边，选错了要重来。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 66,
+      "role": "witness",
+      "name": "犹豫的侍从",
+      "line": "他们问话的方式不一样，仔细听。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 66,
+      "role": "target",
+      "name": "待辨之人",
+      "line": "为什么是你来选？",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 66,
+      "role": "bystander",
+      "name": "看客",
+      "line": "这楼里的人，都戴着面具。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 67,
+      "role": "seeker",
+      "name": "受难家仆",
+      "line": "求你，先别惊动看守。人还活着。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 67,
+      "role": "witness",
+      "name": "牢头",
+      "line": "我看见了——被绑的人还在动。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 67,
+      "role": "target",
+      "name": "被囚之人",
+      "line": "我以为再也见不到天亮了。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 67,
+      "role": "bystander",
+      "name": "邻人",
+      "line": "造孽啊，好端端的人。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 68,
+      "role": "seeker",
+      "name": "受灾百姓",
+      "line": "撑过去就好，别硬来。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 68,
+      "role": "witness",
+      "name": "幸存者",
+      "line": "火墙挡路，先想办法弄开。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 68,
+      "role": "target",
+      "name": "受困者",
+      "line": "这楼在考验人，不是在杀人。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 68,
+      "role": "bystander",
+      "name": "老人",
+      "line": "老人们说，这是劫。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 69,
+      "role": "seeker",
+      "name": "受难家仆",
+      "line": "他们把人锁在里头，我只能在外头等……你听得见求救声吗？",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 69,
+      "role": "witness",
+      "name": "牢头",
+      "line": "别走正门，他们换岗时有半刻空。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 69,
+      "role": "target",
+      "name": "被囚之人",
+      "line": "慢些，我腿被困麻了。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 69,
+      "role": "bystander",
+      "name": "邻人",
+      "line": "这楼里近来常传来哭声。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 70,
+      "role": "seeker",
+      "name": "受托者",
+      "line": "路我熟，但你得替我挡一挡。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 70,
+      "role": "witness",
+      "name": "渡口船夫",
+      "line": "他们看不见你，只要你不弄出声响。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 70,
+      "role": "target",
+      "name": "被护者",
+      "line": "我能跟上，别为我担心。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 70,
+      "role": "bystander",
+      "name": "路人",
+      "line": "夜里过江，冷得很。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 71,
+      "role": "seeker",
+      "name": "引路人",
+      "line": "别急着答，先看清楚。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 71,
+      "role": "witness",
+      "name": "犹豫的侍从",
+      "line": "三家看着都一样，只有一家灯火是暖的。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 71,
+      "role": "target",
+      "name": "待辨之人",
+      "line": "答错了，可没有第二次。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 71,
+      "role": "bystander",
+      "name": "看客",
+      "line": "有人来验证过，没一个留下的。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 72,
+      "role": "seeker",
+      "name": "受灾百姓",
+      "line": "这里热得反常，别在空地上久站。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 72,
+      "role": "witness",
+      "name": "幸存者",
+      "line": "水下有东西在拽人。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 72,
+      "role": "target",
+      "name": "受困者",
+      "line": "你还能走吗？",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 72,
+      "role": "bystander",
+      "name": "老人",
+      "line": "今年怪事特别多。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 73,
+      "role": "seeker",
+      "name": "受难家仆",
+      "line": "求你，先别惊动看守。人还活着。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 73,
+      "role": "witness",
+      "name": "牢头",
+      "line": "我看见了——被绑的人还在动。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 73,
+      "role": "target",
+      "name": "被囚之人",
+      "line": "我以为再也见不到天亮了。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 73,
+      "role": "bystander",
+      "name": "邻人",
+      "line": "造孽啊，好端端的人。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 74,
+      "role": "seeker",
+      "name": "受难家仆",
+      "line": "我在这楼里转了三圈，只听见铁链响。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 74,
+      "role": "witness",
+      "name": "牢头",
+      "line": "钥匙不在看守身上，在第三个房间。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 74,
+      "role": "target",
+      "name": "被囚之人",
+      "line": "别怕，我还能走。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 74,
+      "role": "bystander",
+      "name": "邻人",
+      "line": "妖怪把人当牲口使。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 75,
+      "role": "seeker",
+      "name": "挑战者",
+      "line": "硬拼没用，得找他的破绽。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 75,
+      "role": "witness",
+      "name": "旁观小妖",
+      "line": "那些假身，打中了也不算。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 75,
+      "role": "target",
+      "name": "守关者",
+      "line": "有点意思，你居然找到这儿了。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 75,
+      "role": "bystander",
+      "name": "樵夫",
+      "line": "看他打架，我腿都软了。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 76,
+      "role": "seeker",
+      "name": "挑战者",
+      "line": "这楼里的规矩，得先按他的来。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 76,
+      "role": "witness",
+      "name": "旁观小妖",
+      "line": "他每隔一阵就会露出破绽，就在那时动手。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 76,
+      "role": "target",
+      "name": "守关者",
+      "line": "你以为这就是我的真身？",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 76,
+      "role": "bystander",
+      "name": "樵夫",
+      "line": "听说他有九条命。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 77,
+      "role": "seeker",
+      "name": "受托者",
+      "line": "天亮前必须送到渡口。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 77,
+      "role": "witness",
+      "name": "渡口船夫",
+      "line": "追兵从后门来，快走。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 77,
+      "role": "target",
+      "name": "被护者",
+      "line": "谢谢你没有丢下我。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 77,
+      "role": "bystander",
+      "name": "路人",
+      "line": "有人被追着跑，你听见了吗？",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 78,
+      "role": "seeker",
+      "name": "引路人",
+      "line": "这里不选边，选错了要重来。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 78,
+      "role": "witness",
+      "name": "犹豫的侍从",
+      "line": "他们问话的方式不一样，仔细听。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 78,
+      "role": "target",
+      "name": "待辨之人",
+      "line": "为什么是你来选？",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 78,
+      "role": "bystander",
+      "name": "看客",
+      "line": "这楼里的人，都戴着面具。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 79,
+      "role": "seeker",
+      "name": "受托者",
+      "line": "路我熟，但你得替我挡一挡。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 79,
+      "role": "witness",
+      "name": "渡口船夫",
+      "line": "他们看不见你，只要你不弄出声响。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 79,
+      "role": "target",
+      "name": "被护者",
+      "line": "我能跟上，别为我担心。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 79,
+      "role": "bystander",
+      "name": "路人",
+      "line": "夜里过江，冷得很。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 80,
+      "role": "seeker",
+      "name": "渡口老人",
+      "line": "把经书收好，别让它沾水。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 80,
+      "role": "witness",
+      "name": "摆渡童子",
+      "line": "有人会来讨经书，小心。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 80,
+      "role": "target",
+      "name": "接引者",
+      "line": "我等你很久了。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 80,
+      "role": "bystander",
+      "name": "行脚僧",
+      "line": "过河的人，回来时都变了。",
+      "layer": 1,
+      "room": "",
+      "u": 0.62
+    },
+    {
+      "trial": 81,
+      "role": "seeker",
+      "name": "渡口老人",
+      "line": "这一程，你走得比谁都远。",
+      "layer": 0,
+      "room": "",
+      "u": 0.22
+    },
+    {
+      "trial": 81,
+      "role": "witness",
+      "name": "摆渡童子",
+      "line": "船在下面等，别犹豫。",
+      "layer": 1,
+      "room": "",
+      "u": 0.72
+    },
+    {
+      "trial": 81,
+      "role": "target",
+      "name": "接引者",
+      "line": "经书给我，你该回去了。",
+      "layer": 2,
+      "room": "",
+      "u": 0.34
+    },
+    {
+      "trial": 81,
+      "role": "bystander",
+      "name": "行脚僧",
+      "line": "有人空手来，满载而归。",
+      "layer": 0,
+      "room": "",
+      "u": 0.62
+    }
+  ]
+}

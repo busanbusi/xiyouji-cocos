@@ -126,6 +126,25 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
 .lvthumb{display:flex;gap:2px;height:16px;align-items:flex-end}
 .lvthumb i{flex:1;background:var(--brand);opacity:.75;border-radius:1px 1px 0 0;display:block}
 
+/* ── NPC 站位 ── */
+.npcTbl{border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:12px;background:#fff}
+.npcRow{display:grid;grid-template-columns:78px 104px 1fr 60px 64px 78px 32px;gap:7px;align-items:center;
+  padding:6px 9px;border-bottom:1px solid var(--line)}
+.npcRow:last-child{border-bottom:none}
+.npcRow.head{background:#f4f7f9;font-size:11px;color:var(--dim);font-weight:700}
+.npcRow input{padding:3px 6px;font-size:12px}
+.npcRow .role{font-family:Menlo,monospace;font-size:11px;color:var(--brand);font-weight:700;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.npcRow .del{border:1px solid #e6b8b8;color:#b03030;border-radius:5px;padding:2px 0;cursor:pointer;
+  background:#fff;width:100%}
+.npcRow .del:hover{background:#fdecec}
+.npcLayer{margin-bottom:9px}
+.npcLayer .cap{font-size:11px;color:var(--dim);margin-bottom:3px;display:flex;gap:8px;align-items:center}
+.npcLayer .cap b{color:var(--ink)}
+.npcLayer .warn{color:#b03030;font-weight:700}
+.npcLayer svg{display:block;width:100%;height:auto;border-radius:6px;border:1px solid var(--stageLine);
+  background:linear-gradient(180deg,#13232a,#0c1418)}
+
 /* 抽屉 / 弹层 */
 .drawer{position:fixed;top:0;right:0;width:500px;height:100vh;background:var(--panel);border-left:2px solid var(--gold);
   box-shadow:-8px 0 30px #0004;z-index:20;display:none;flex-direction:column}
@@ -192,6 +211,8 @@ pre.dump{white-space:pre-wrap;font:11px/1.5 Menlo,monospace;background:#f7f9fb;
 /* ============================================================ 状态 */
 let catalog=null, cfgKey=null, cfgItem=null, doc=null, baseHash='';
 let selectedIndex=0, animators=[];
+/** NPC 站位视图：当前选中的「难」+ 关卡布局（预览房间用） */
+let npcTrial=1, npcTrials=[], levelDoc=null;
 let token=localStorage.getItem('cfg_token')||'';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -242,6 +263,11 @@ async function select(key){
   try{
     doc=await api('/api/config/'+key);
     baseHash=hash(doc);
+    // NPC 站位要拿关卡布局画房间预览；读不到也照样能改数值
+    levelDoc=null;npcTrial=1;npcTrials=[];
+    if(key==='npcSlots'){
+      try{levelDoc=await api('/api/config/level');}catch(e){levelDoc=null;}
+    }
     setStat('✓ 已加载','');
     $('bValidate').disabled=$('bBackup').disabled=$('bDownload').disabled=false;
     $('bGenerate').style.display=cfgItem.generated?'':'none';
@@ -255,6 +281,7 @@ function objOf(){const v=doc&&doc[cfgItem.root];return (v&&typeof v==='object'&&
 function itemName(x,i){return x&&(x.name||x.title||x.label||x.id)||('#'+(i+1));}
 
 function renderItems(){
+  if(cfgKey==='npcSlots'){renderNpcTrials();return;}
   const arr=cfgItem.editor==='raw'?[]:arrOf();
   const obj=cfgItem.editor==='record'?objOf():{};
   const keys=arr.length?arr.map((x,i)=>itemName(x,i)):Object.keys(obj);
@@ -265,6 +292,172 @@ function renderItems(){
     </div>`).join(''):'<div class="empty">（整份配置）</div>';
 }
 function pickItem(i){selectedIndex=i;animators=[];renderItems();renderView();}
+
+/* ---------- NPC 站位：左侧按「难」列，右侧画楼层 + 表格 ---------- */
+function levelOfTrial(t){
+  const ls=(levelDoc&&levelDoc.levels)||[];
+  if(!ls.length)return null;
+  return ls.find(l=>Number(l.chapter)===Number(t))||ls[(Math.max(1,Number(t))-1)%ls.length];
+}
+function renderNpcTrials(){
+  const slots=arrOf(), cnt=new Map();
+  slots.forEach(s=>cnt.set(Number(s.trial),(cnt.get(Number(s.trial))||0)+1));
+  npcTrials=[...new Set(slots.map(s=>Number(s.trial)))].sort((a,b)=>a-b);
+  if(!npcTrials.includes(npcTrial))npcTrial=npcTrials[0]||1;
+  $('itemCap').textContent='难 · '+npcTrials.length;
+  $('itemList').innerHTML=npcTrials.map((t,i)=>{
+    const lv=levelOfTrial(t);
+    return `<div class="it ${t===npcTrial?'on':''}" data-i="${i}" onclick="pickNpcTrial(${i})">
+      <span class="ix">${t}</span><span class="tx">${esc(lv?lv.name:('第 '+t+' 难'))}</span>
+      <span style="font-size:10.5px;color:#94a1ab;flex:0 0 auto">${cnt.get(t)||0}</span></div>`;
+  }).join('')||'<div class="empty">没有数据</div>';
+}
+function pickNpcTrial(i){npcTrial=npcTrials[i];renderNpcTrials();renderView();}
+
+const NPC_ROLE_COLOR={seeker:'#E8C96A',witness:'#7AC4D0',target:'#C9A227',bystander:'#9CA69F'};
+const npcColor=r=>NPC_ROLE_COLOR[r]||'#b79ad6';
+const clamp01=v=>Math.max(0,Math.min(1,Number.isFinite(Number(v))?Number(v):0));
+
+/**
+ * 与游戏 NarrativeLayer.placeNpc() 同一套换算：
+ *   room 填了 → 该层第 room 间房内按 u；留空 → 按 u 在整层总宽里落。
+ * 返回房序号 + 房内比例 + 在整层里的像素 x（单位 = 关卡宽度）。
+ */
+function npcLocate(lv,row){
+  const ws=(lv&&lv.widths)||[],n=ws.length;
+  if(!n)return null;
+  const total=ws.reduce((a,b)=>a+b,0)||1;
+  const raw=row.room;
+  const room=(raw===''||raw===null||raw===undefined)?null:Number(raw);
+  let idx,local;
+  if(room!==null&&Number.isFinite(room)&&room>=0&&room<n){idx=room;local=clamp01(row.u);}
+  else{
+    const want=clamp01(row.u)*total;let acc=0;idx=n-1;local=1;
+    for(let i=0;i<n;i++){if(want<=acc+ws[i]){idx=i;local=(want-acc)/ws[i];break;}acc+=ws[i];}
+  }
+  let acc=0;for(let i=0;i<idx;i++)acc+=ws[i];
+  return {idx,local,x:acc+clamp01(local)*ws[idx],roomUsed:room!==null&&Number.isFinite(room)&&room>=0&&room<n};
+}
+
+function npcStrip(lv,L,rows){
+  const layers=(lv&&lv.layers)||[];
+  if(L>=layers.length){
+    return `<div class="npcLayer"><div class="cap"><b>楼层 ${L}</b>
+      <span class="warn">屋顶层没有房间 —— NPC 会落在 x=0，请改到 0~${layers.length-1} 层</span></div></div>`;
+  }
+  const g=layers[L],ws=g.widths||[],total=ws.reduce((a,b)=>a+b,0)||1;
+  const W=1000,H=74,pad=10,sc=(W-pad*2)/total;
+  let ax=0,rects='',labels='';
+  ws.forEach((w,i)=>{
+    const x=pad+ax*sc,ww=w*sc;
+    rects+=`<rect x="${x.toFixed(1)}" y="26" width="${ww.toFixed(1)}" height="34" rx="3"
+      fill="#1d3039" stroke="#3b6ea8" stroke-width="1.2"/>`;
+    labels+=`<text x="${(x+ww/2).toFixed(1)}" y="72" fill="#7d8b98" font-size="10" text-anchor="middle">房${i} · ${w}</text>`;
+    ax+=w;
+  });
+  // 门：doors[i] 是第 i 间房左侧那道墙上的门
+  let doors='',acc=0;
+  (g.doors||[]).forEach((has,i)=>{
+    if(has&&i>0&&i<ws.length){
+      const x=pad+acc*sc;
+      doors+=`<rect x="${(x-6).toFixed(1)}" y="40" width="12" height="20" fill="#c9a23c" rx="2"/>`;
+    }
+    if(i<ws.length)acc+=ws[i];
+  });
+  // 梯子：踩在这一层上的楼梯（pos 决定贴左墙/右墙/房中间）
+  let stairs='';
+  ((lv&&lv.stairs)||[]).forEach(s=>{
+    if(Number(s.fromLayer)!==L)return;
+    const ws2=ws;let a=0;for(let i=0;i<Number(s.fromRoom||0)&&i<ws2.length;i++)a+=ws2[i];
+    const rw=ws2[Number(s.fromRoom||0)]||0;
+    const pos=s.pos||'mid';
+    const lx=pos==='left'?a+22:pos==='right'?a+rw-22:a+rw/2;
+    const x=pad+lx*sc;
+    stairs+=`<g stroke="#7ac4d0" stroke-width="1.6">
+      <line x1="${(x-5).toFixed(1)}" y1="20" x2="${(x-5).toFixed(1)}" y2="62"/>
+      <line x1="${(x+5).toFixed(1)}" y1="20" x2="${(x+5).toFixed(1)}" y2="62"/>
+      <line x1="${(x-5).toFixed(1)}" y1="28" x2="${(x+5).toFixed(1)}" y2="28"/>
+      <line x1="${(x-5).toFixed(1)}" y1="38" x2="${(x+5).toFixed(1)}" y2="38"/>
+      <line x1="${(x-5).toFixed(1)}" y1="48" x2="${(x+5).toFixed(1)}" y2="48"/></g>`;
+  });
+  let dots='';
+  rows.filter(r=>Number(r.layer)===L).forEach(r=>{
+    // 注意：npcLocate 要的是**这一层**（有 widths），不是整关
+    const loc=npcLocate(layers[L],r);if(!loc)return;
+    const x=pad+loc.x*sc,c=npcColor(r.role);
+    dots+=`<circle cx="${x.toFixed(1)}" cy="43" r="8" fill="${c}" stroke="#0c1418" stroke-width="1.5"/>
+      <text x="${x.toFixed(1)}" y="14" fill="${c}" font-size="11" text-anchor="middle">${esc(r.name||r.role)}</text>`;
+  });
+  return `<div class="npcLayer"><div class="cap"><b>楼层 ${L}</b><span>${ws.length} 间房 · 总宽 ${total}</span></div>
+    <svg viewBox="0 0 ${W} ${H}">${rects}${doors}${stairs}${dots}${labels}</svg></div>`;
+}
+
+function npcRowHtml(s,i){
+  const room=(s.room===null||s.room===undefined)?'':s.room;
+  return `<div class="npcRow" data-i="${i}">
+    <span class="role" title="${esc(s.role)}">${esc(s.role)}</span>
+    <input data-k="name" value="${esc(s.name||'')}">
+    <input data-k="line" value="${esc(s.line||'')}">
+    <input data-k="layer" type="number" min="0" max="9" step="1" value="${esc(s.layer)}">
+    <input data-k="room" placeholder="整层" value="${esc(room)}">
+    <input data-k="u" type="number" min="0" max="1" step="0.01" value="${esc(s.u)}">
+    <button class="del" title="删掉这位 NPC" onclick="delNpc(${i})">✕</button></div>`;
+}
+function npcStripsHtml(){
+  const lv=levelOfTrial(npcTrial);
+  const rows=arrOf().filter(s=>Number(s.trial)===npcTrial);
+  if(!lv)return '<div class="empty">读不到关卡布局（levels/ch1.json），这里只显示表格，看不到预览</div>';
+  const ls=[...new Set(rows.map(s=>Number(s.layer)))].sort((a,b)=>a-b);
+  return (ls.length?ls:[0]).map(L=>npcStrip(lv,L,rows)).join('');
+}
+async function renderNpcSlots(){
+  if(!levelDoc){try{levelDoc=await api('/api/config/level');}catch(e){levelDoc=null;}renderNpcTrials();}
+  const rows=arrOf().map((s,i)=>({s,i})).filter(o=>Number(o.s.trial)===npcTrial);
+  const lv=levelOfTrial(npcTrial);
+  $('stage').innerHTML=`<p class="hint">${esc(cfgItem.desc)}　·　当前：<b style="color:var(--brand)">${esc(lv?lv.name:('第 '+npcTrial+' 难'))}</b>
+      · 青色梯子=楼梯 · 金色=门 · 圆点=NPC 实际落点</p>
+    <div id="npcStrips">${npcStripsHtml()}</div>
+    <div class="npcTbl">
+      <div class="npcRow head"><span>role</span><span>名字</span><span>台词</span><span>楼层</span><span>房间</span><span>u（0~1）</span><span></span></div>
+      ${rows.map(o=>npcRowHtml(o.s,o.i)).join('')||'<div class="empty">这一难还没有 NPC</div>'}
+    </div>
+    <button onclick="addNpc()">＋ 给第 ${npcTrial} 难加一位 NPC</button>`;
+  // 表格输入：只改模型 + 刷新预览，不重画表格（否则光标会丢）
+  $('stage').querySelectorAll('.npcRow[data-i] input').forEach(inp=>inp.addEventListener('input',()=>{
+    const row=arrOf()[Number(inp.closest('.npcRow').dataset.i)];
+    if(!row)return;
+    const k=inp.dataset.key||inp.dataset.k,v=inp.value;
+    if(k==='layer'){const n=Math.round(Number(v));if(Number.isFinite(n))row.layer=n;}
+    else if(k==='u'){const n=Number(v);if(v.trim()!==''&&Number.isFinite(n))row.u=n;}
+    else if(k==='room'){row.room=v.trim()===''?'':Math.round(Number(v));}
+    else row[k]=v;
+    markDirty();
+    const box=$('npcStrips');if(box)box.innerHTML=npcStripsHtml();
+  }));
+  $('inspCap').textContent='怎么摆';
+  $('fields').innerHTML=`<div class="frow"><label>楼层</label>
+      <div style="font-size:12px;color:var(--ink)">0 = 最底层，往上数。填到「屋顶」那一层没有房间，NPC 会落在 x=0。</div></div>
+    <div class="frow"><label>房间</label>
+      <div style="font-size:12px;color:var(--ink)">该层第几间房，从 0 数（预览条下方有「房0/房1…」）。<b>留空</b> = 不指定房间，按 u 在整层总宽里落。</div></div>
+    <div class="frow"><label>u</label>
+      <div style="font-size:12px;color:var(--ink)">房内横向位置：0 = 最左墙，1 = 最右墙，0.5 = 房中间。</div></div>
+    <div class="frow"><label>role</label>
+      <div style="font-size:12px;color:var(--ink)">同一难里不能重复。seeker=求助者（金）、witness=知情人（青）、target=目标者（深金）、bystander=旁观者（灰）；新增的 NPC 填别的 role 即可，会自带名字与台词。</div></div>
+    <div class="frow"><label>保存</label>
+      <div style="font-size:12px;color:var(--ink)">改完点右上「保存到工程」，游戏里下一局立即生效，不需要重新构建。</div></div>`;
+}
+function addNpc(){
+  const slots=arrOf(), used=new Set(slots.filter(s=>Number(s.trial)===npcTrial).map(s=>s.role));
+  let n=1,role='npc1';while(used.has(role)){n++;role='npc'+n;}
+  slots.push({trial:npcTrial,role,name:'新 NPC',line:'',layer:0,room:'',u:0.5});
+  markDirty();renderNpcTrials();renderView();
+}
+function delNpc(i){
+  const slots=arrOf(),r=slots[i];
+  if(!r)return;
+  if(!confirm(`删掉第 ${r.trial} 难的「${r.name||r.role}」？`))return;
+  slots.splice(i,1);markDirty();renderNpcTrials();renderView();
+}
 function syncDirty(){if(hash(doc)!==baseHash)markDirty();}
 
 /* ============================================================ 视图路由 */
@@ -277,6 +470,7 @@ function renderView(){
   if(k==='skillCards')return renderSkillCards();
   if(k==='lootTable')return renderLoot();
   if(k==='extractSiege')return renderSiege();
+  if(k==='npcSlots')return renderNpcSlots();
   return renderRaw();
 }
 

@@ -80,6 +80,11 @@ const CATALOG = [
     desc: '关卡搭建平台的产物：房间贴图、门点位、搜索点。与 7458 共用同一份文件。'
   },
   {
+    key: 'npcSlots', group: '场景配置', label: 'NPC 站位', icon: '🧍',
+    file: 'config/npcSlots.json', root: 'slots', editor: 'table',
+    desc: '每关每位 NPC 的站位：layer=楼层（0=底层）、room=房间序号（留空=按 u 在整层里落）、u=房内横向 0~1。'
+  },
+  {
     key: 'minionAnim', group: '人物动作', label: '小兵动作', icon: '🦶',
     file: 'config/minionAnim.json', root: 'anims', editor: 'record',
     desc: '8 类小兵的行走/攻击程序化动作参数，含 crawl（爬行）/ hop（僵尸跳）步态。'
@@ -355,6 +360,36 @@ const VALIDATORS = {
     ok(isObj(d) && Array.isArray(d.catalog), 'catalog 不是数组', bad);
     ok(isObj(d) && Array.isArray(d.slots), 'slots 不是数组', bad);
     (d.catalog || []).forEach((c, i) => ok(isObj(c) && !!c.id, `catalog[${i}].id 缺失`, bad));
+    return bad;
+  },
+  npcSlots(d) {
+    const bad = [];
+    ok(isObj(d) && arr(d.slots), 'slots 不是数组', bad);
+    const seen = new Set();
+    (d.slots || []).forEach((s, i) => {
+      const at = `slots[${i}]`;
+      ok(isObj(s), `${at} 不是对象`, bad);
+      if (!isObj(s)) return;
+      const trial = Number(s.trial);
+      ok(Number.isInteger(trial) && trial >= 1 && trial <= 81,
+        `${at}.trial 必须是 1~81 的整数（当前 ${s.trial}）`, bad);
+      ok(!!s.role, `${at}.role 缺失`, bad);
+      const layer = Number(s.layer);
+      ok(Number.isInteger(layer) && layer >= 0 && layer <= 9,
+        `${at}.layer 必须是 0~9 的整数（0=底层，当前 ${s.layer}）`, bad);
+      const u = Number(s.u);
+      ok(Number.isFinite(u) && u >= 0 && u <= 1,
+        `${at}.u 必须在 0~1 之间（当前 ${s.u}）`, bad);
+      if (s.room !== '' && s.room != null) {
+        const room = Number(s.room);
+        ok(Number.isInteger(room) && room >= 0 && room <= 9,
+          `${at}.room 留空或填 0~9 的整数（当前 ${s.room}）`, bad);
+      }
+      // 同一关同一身份只能有一条，否则游戏里会出现两个同名 NPC
+      const key = trial + '/' + s.role;
+      ok(!seen.has(key), `${at} 与前面的条目重复（关 ${trial} · ${s.role}）`, bad);
+      seen.add(key);
+    });
     return bad;
   },
   extractSiege(d) {

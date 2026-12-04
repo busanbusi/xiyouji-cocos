@@ -92,16 +92,22 @@ export function terrainFromLevel(data: LevelData): LevelTerrainResult {
     const fromT = layerToTerrain[fromLevel];
     const toT = sg.roof ? 0 : layerToTerrain[fromLevel + 1];
     if (toT === undefined || toT < 0) continue;
-    // v38g：梯子投影后的横向中心。
-    // 旧式 (uz0 + wid*0.5) 只对 side 梯子成立（side 的 zTop=uz0/zBase=uz0+wid）；
-    // mid 梯子 uz0=0/wid=0，但绘制时踏面实际落在 z=zAt(y)∈[zTop,zBase]=[0.44,0.62]，
-    // 中点纵深 0.53，屏幕要减 0.53*d ≈ 18px。旧公式减 0 → 玩家爬梯 x 比可视梯子偏右一截，
-    // 即「上楼梯位置偏移」。统一改用 (zTop+zBase)/2，side/mid 两种梯子都精确对齐踏面中心。
-    const ladderZ = (sg.zTop + sg.zBase) * 0.5;
-    const px = sg.gL.off + sg.ux0 + sg.du * sg.run * 0.5 - ladderZ * d + geo.ox;
-    // v51：两端投影。下端用 zBase、上端用 zTop，和底图斜梯的踏面两端对齐。
-    const xBottom = sg.gL.off + sg.ux0 - sg.zBase * d + geo.ox;
-    const xTop = sg.gL.off + sg.ux0 + sg.du * sg.run - sg.zTop * d + geo.ox;
+    /**
+     * v62.2：人物脚踩的纵深 + 爬升轨迹的两个端点。
+     *
+     * 斜梯（left/right）占 z∈[uz0, uz0+wid]，而人物走 z=STAND_Z 这条线，脚必须踩在
+     * **踏面前沿**（zBase）上。旧版顶端用了 zTop（贴墙那一侧），落点比真实踏面偏右
+     * (zBase − zTop)·d ≈ 20px —— 实机表现就是「人悬在楼梯外面」，爬到顶还会拐进墙里。
+     * 现在两端一律用 zBase，轨迹正好压在侧板剖面那条线上。
+     *
+     * 直梯（mid）两端 z 相同（v62.2 起），取**梯身中线**，两端同 x ——
+     * 旧版 xBottom→xTop 横跨整架梯子的宽度，人是斜着穿过梯子的，不是直上直下。
+     */
+    const isMid = sg.pos === 'mid';
+    const zFoot = isMid ? sg.zTop : sg.zBase;
+    const px = sg.gL.off + sg.ux0 + sg.du * sg.run * 0.5 - zFoot * d + geo.ox;
+    const xBottom = isMid ? px : sg.gL.off + sg.ux0 - zFoot * d + geo.ox;
+    const xTop = isMid ? px : sg.gL.off + sg.ux0 + sg.du * sg.run - zFoot * d + geo.ox;
     ladders.push({
       id: lid++,
       x: px,

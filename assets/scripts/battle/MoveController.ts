@@ -1,6 +1,6 @@
 import { BattleState, TrialRuntime, isBattleFrozen } from '../core/BattleTypes';
 import { BattleLayout } from '../core/ThemeTokens';
-import { playerYOf, layerOfY, ladderFor, clampWorldX, clampWalkX } from '../core/Terrain';
+import { playerYOf, layerOfY, ladderFor, ladderXAt, clampWorldX, clampWalkX } from '../core/Terrain';
 
 /**
  * 虚拟摇杆连续移动（剖面侧视 · 大地图版）。
@@ -110,8 +110,10 @@ export class MoveController {
         if (wantClimb && s.climbArmed && s.climbCooldown <= 0) {
           this.resumeClimb(ax.y > 0 ? -1 : 1);
         }
-        s.player.x = ladder.x;
-        s.player.x = clampWalkX(t, s.layer, s.player.x);
+        // v62.2：停在梯子上时，x 按**当前高度**取 —— 斜梯的两端 x 不同，
+        // 统一写 ladder.x 会把人拽回梯段中点，看起来就是浮在半空。
+        // 梯子上不按房间卡边（和 tickClimb 一致），否则梯子贴着墙时会被拽下来。
+        s.player.x = ladderXAt(ladder, s.player.y - BattleLayout.playerRadius);
         return;   // 停留期间 y 不吸附地板线
       }
     }
@@ -228,13 +230,25 @@ export class MoveController {
       return;
     }
 
-    const dx = destX - s.player.x;
+    /**
+     * v62.2：x 每帧都贴回梯子线，不再「从当前位置斜拉向落点」。
+     *
+     * 旧版是 x/y 同时朝 (destX, destY) 推进 —— 只要起点不在梯脚正上方
+     * （比如中途松手后恢复、或者从梯子侧面走进来），连线就会偏离楼梯，
+     * 人看起来悬在踏面外面。现在 y 照常推进，x 直接由当前高度算出
+     * （斜梯插值 / 直梯常数），轨迹恒等于梯子的投影线。
+     *
+     * 速度仍按整段斜线的长度折算，节奏和旧版一致。
+     */
+    const originY = playerYOf(t, s.layer);
+    const spanX = destX - footX;
+    const spanY = destY - originY;
+    const slope = Math.hypot(spanX, spanY) > 1 ? Math.abs(spanY) / Math.hypot(spanX, spanY) : 1;
     const dy = destY - s.player.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist > 4) {
-      const step = Math.min(dist, BattleLayout.playerClimbSpeed * dt);
-      s.player.x += dx / dist * step;
-      s.player.y += dy / dist * step;
+    if (Math.abs(dy) > 4) {
+      const stepY = Math.min(Math.abs(dy), BattleLayout.playerClimbSpeed * dt * slope);
+      s.player.y += Math.sign(dy) * stepY;
+      s.player.x = ladderXAt(ladder, s.player.y - BattleLayout.playerRadius);
       return;
     }
     s.player.x = destX;

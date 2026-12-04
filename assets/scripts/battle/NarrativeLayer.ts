@@ -1,6 +1,7 @@
 import { Color, Graphics, JsonAsset, Label, Node, UITransform, resources } from 'cc';
 import { TerrainDef, clampWalkX } from '../core/Terrain';
 import { BattleState } from '../core/BattleTypes';
+import type { LevelEntity } from '../level/LevelTypes';
 import { Hex, hexColor } from '../core/ThemeTokens';
 import { text } from '../ui/UIKit';
 
@@ -104,9 +105,13 @@ export class NarrativeLayer {
   private rule: NarrativeRule | null = null;
   private doc: NarrativeDoc | null = null;
   private readonly trialId: number;
+  /** 关卡搭建平台里摆的 npc 事件（真源）；没有就退回配置台 npcSlots.json */
+  private readonly npcEnts: LevelEntity[];
 
-  constructor(world: Node, viewport: Node, terrain: TerrainDef, trialId: number, viewH: number) {
+  constructor(world: Node, viewport: Node, terrain: TerrainDef, trialId: number, viewH: number,
+              npcEnts: LevelEntity[] = []) {
     this.trialId = trialId;
+    this.npcEnts = npcEnts;
 
     // 世界层容器：必须排在主角**之前**，否则 NPC 会盖住主角
     this.root = new Node('NarrativeLayer');
@@ -193,13 +198,38 @@ export class NarrativeLayer {
     for (const s of slotDoc?.slots || []) {
       if (Number(s.trial) === this.trialId) slotOf.set(s.role, s);
     }
+    /**
+     * 关卡搭建平台里摆的 npc 事件（真源，按 role 索引）—— 和搜索点一样是「事件点」，
+     * 在搭建平台里拖 u / 选房间就能改。它的 layer 是搭建平台行号（0=底层），
+     * 与 placeNpc 的口径一致，直接传；room 也是房号，不再是「留空」写法。
+     */
+    const entOf = new Map<string, LevelEntity>();
+    for (const e of this.npcEnts) {
+      const role = String(e.role || '').trim();
+      if (role) entOf.set(role, e);
+    }
+    if (entOf.size) {
+      console.log(`[Narrative] 第 ${this.trialId} 难 · 用关卡里的 ${entOf.size} 个 NPC 事件摆位`);
+    }
 
-    /** 叙事文本里的 NPC + 站位表里多出来的 NPC（后者自带 name/line） */
+    /** 叙事文本里的 NPC + 两处站位表里多出来的 NPC */
     const defs: Array<{ def: NarrativeNpcDef; room: number | null }> = [];
     const used = new Set<string>();
     for (const n of this.rule.npcs) {
-      const s = slotOf.get(n.role);
       used.add(n.role);
+      const e = entOf.get(n.role);
+      if (e) {
+        // 关卡事件优先；名字/台词留空才回退叙事文本
+        defs.push({
+          def: {
+            layer: e.layer, u: e.u, role: n.role,
+            name: e.name || n.name, line: e.line || n.line
+          },
+          room: e.room
+        });
+        continue;
+      }
+      const s = slotOf.get(n.role);
       if (!s) { defs.push({ def: n, room: null }); continue; }
       const room = s.room === '' || s.room == null ? null : Number(s.room);
       defs.push({
@@ -211,6 +241,15 @@ export class NarrativeLayer {
           line: s.line || n.line
         },
         room: Number.isFinite(room as number) ? (room as number) : null
+      });
+    }
+    // 关卡事件里多出来的 role（叙事文本没写，但搭建平台摆了）
+    for (const [role, e] of entOf) {
+      if (used.has(role)) continue;
+      used.add(role);
+      defs.push({
+        def: { layer: e.layer, u: e.u, role, name: e.name || role, line: e.line || '' },
+        room: e.room
       });
     }
     for (const [role, s] of slotOf) {

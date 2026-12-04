@@ -164,13 +164,18 @@ export function parseLevel(raw: unknown): LoadResult {
       continue;
     }
     entities.push({
-      type: ['spawn', 'exit', 'chest', 'enemy', 'ad', 'portal', 'spot'].includes(e.type) ? e.type : 'chest',
+      type: ['spawn', 'exit', 'chest', 'enemy', 'ad', 'portal', 'spot', 'npc'].includes(e.type) ? e.type : 'chest',
       layer,
       room: Math.min(int(e.room, 0, MAX_ROOMS - 1, 0), L.count - 1),
       u: num(e.u, 0, 1, 0.5),
       v: num(e.v, 0, 1, 0.5),
       onRoof: e.onRoof === true,
       ...(e.type === 'spot' ? { action: e.action === true } : {}),
+      ...(e.type === 'npc' ? {
+        role: typeof e.role === 'string' ? e.role : 'bystander',
+        name: typeof e.name === 'string' ? e.name : '',
+        line: typeof e.line === 'string' ? e.line : ''
+      } : {}),
       label: typeof e.label === 'string' ? e.label : ''
     });
   }

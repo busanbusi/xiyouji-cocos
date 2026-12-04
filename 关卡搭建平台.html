@@ -384,7 +384,7 @@
 
         <!-- ================= 事件 ================= -->
         <div class="pane" data-p="ents">
-          <div class="hint">在某个房间的某个位置放一个<b>事件点</b>（出生点 / 撤离点 / <b>搜索点</b> / 宝箱 / 敌人 / 广告房 / 传送门）。
+          <div class="hint">在某个房间的某个位置放一个<b>事件点</b>（出生点 / 撤离点 / <b>搜索点</b> / 宝箱 / 敌人 / 广告房 / 传送门 / <b>NPC</b>）。
              坐标用房内归一化值：u 沿房间宽 0→1，v 沿纵深 0→1。导出后 Cocos 直接按这个比例换算世界坐标。</div>
           <div class="row">
             <label>类型</label>
@@ -953,8 +953,20 @@ const ENTITY_TYPES = [
   { k:'enemy',  n:'敌人',   c:'#b03030', g:'妖' },
   { k:'ad',     n:'广告房', c:'#8a4fb0', g:'广' },
   { k:'portal', n:'传送门', c:'#2f8f9e', g:'门' },
-  { k:'spot',   n:'搜索点', c:'#3b8f8f', g:'搜' }
+  { k:'spot',   n:'搜索点', c:'#3b8f8f', g:'搜' },
+  // NPC 叙事点：和搜索点一样摆房间内位置，多带 role/name/line。
+  // 游戏侧 NarrativeLayer 优先读关卡里的这类事件，不再只认配置台的 npcSlots.json。
+  { k:'npc',    n:'NPC',    c:'#c9a23c', g:'人' }
 ];
+
+/** NPC 四种身份：颜色与游戏侧 NarrativeLayer.ROLE_COLOR 一致 */
+const NPC_ROLES = [
+  { k:'seeker',   n:'求助者', c:'#E8C96A' },
+  { k:'witness',  n:'知情人', c:'#7AC4D0' },
+  { k:'target',   n:'目标者', c:'#C9A227' },
+  { k:'bystander',n:'旁观者', c:'#9CA69F' }
+];
+const npcRoleOf = r => NPC_ROLES.find(x => x.k === r) || NPC_ROLES[3];
 
 /** 最近一次 renderSVG 用到的画布几何，供「点画布落点」把屏幕坐标反算回房间 */
 let LAST_CANVAS = null;
@@ -1363,7 +1375,11 @@ function normalizeScene(raw){
     // v47：以前这里把 onRoof 丢了 → 撤离点每存一次就掉回「第 2 层」，
     // 屋顶上的搜索点 / 敌人也没法表示。屋顶 = 该层正上方那块板。
     onRoof: e.onRoof === true,
-    label: typeof e.label === 'string' ? e.label : ''
+    label: typeof e.label === 'string' ? e.label : '',
+    // NPC 叙事点：身份 / 名字 / 台词（非 npc 事件留空，导出时会略掉）
+    role: typeof e.role === 'string' ? e.role : '',
+    name: typeof e.name === 'string' ? e.name : '',
+    line: typeof e.line === 'string' ? e.line : ''
   }));
 
   s.themeId = THEME_PRESETS[raw.themeId] ? raw.themeId : 'wood';
@@ -1868,7 +1884,8 @@ function sceneToStored(s){
       doorStyles: (L.doorStyles || []).slice()
     })),
     stairs: s.stairs.map(st => ({ id: st.id, r: st.r, i: st.i, j: st.j, dir: st.dir, pos: st.pos, width: st.width, steps: st.steps, dx: st.dx || 0 })),
-    entities: s.entities.map(e => ({ id: e.id, type: e.type, layer: e.layer, room: e.room, u: e.u, v: e.v, label: e.label })),
+    entities: s.entities.map(e => ({ id: e.id, type: e.type, layer: e.layer, room: e.room, u: e.u, v: e.v, onRoof: !!e.onRoof, label: e.label,
+      ...(e.type === 'npc' ? { role: e.role || 'bystander', name: e.name || '', line: e.line || '' } : {}) })),
     leafArt: s.leafArt || '',
     artFit: { scale: s.artFit && s.artFit.scale != null ? s.artFit.scale : 1,
               x: s.artFit && s.artFit.x != null ? s.artFit.x : 0,
@@ -1939,12 +1956,21 @@ function toLevelJSON(scene){
     }));
   const entities = scene.entities
     .filter(e => e.layer < scene.layerCount)
-    .map(e => ({
-      type: e.type, layer: e.layer, room: e.room,
-      u: round(e.u, 4), v: round(e.v, 4),
-      onRoof: !!e.onRoof,
-      label: e.label || ''
-    }));
+    .map(e => {
+      const o = {
+        type: e.type, layer: e.layer, room: e.room,
+        u: round(e.u, 4), v: round(e.v, 4),
+        onRoof: !!e.onRoof,
+        label: e.label || ''
+      };
+      // NPC 事件的身份 / 名字 / 台词写进关卡数据，游戏侧直接从这里读
+      if (e.type === 'npc') {
+        o.role = e.role || 'bystander';
+        o.name = e.name || '';
+        o.line = e.line || '';
+      }
+      return o;
+    });
 
   return {
     schema: 'gengking.level/v1',
@@ -3184,8 +3210,15 @@ function renderSVG(scene, opts){
       const ey = (e.onRoof ? g.bh : 0) + 8;
       const p = pj(g, ex, ey, e.v);
       const t = entTypeOf(e.type);
-      s += '<circle cx="' + R(p[0]) + '" cy="' + R(p[1]) + '" r="8" fill="' + t.c + '" stroke="#fff" stroke-width="2"/>';
-      s += '<text x="' + R(p[0]) + '" y="' + (R(p[1]) + 4) + '" text-anchor="middle" font-size="9" fill="#fff" font-weight="700">' + t.g + '</text>';
+      // NPC 用身份色，旁边标名字 —— 摆位时一眼分得出求助者 / 知情人 / 目标者 / 旁观者
+      const dotColor = e.type === 'npc' ? npcRoleOf(e.role).c : t.c;
+      s += '<circle cx="' + R(p[0]) + '" cy="' + R(p[1]) + '" r="8" fill="' + dotColor + '" stroke="#fff" stroke-width="2"/>';
+      s += '<text x="' + R(p[0]) + '" y="' + (R(p[1]) + 4) + '" text-anchor="middle" font-size="9" fill="#fff" font-weight="700">' +
+        (e.type === 'npc' ? '人' : t.g) + '</text>';
+      if (e.type === 'npc' && e.name) {
+        s += '<text x="' + R(p[0]) + '" y="' + (R(p[1]) - 13) + '" text-anchor="middle" font-size="10" fill="#3d2f10" ' +
+             'paint-order="stroke" stroke="#fff" stroke-width="3">' + escapeHtml(e.name) + '</text>';
+      }
     }
   }
 
@@ -4143,6 +4176,15 @@ function renderEnts(){
         ' u <input type="number" class="u" min="0" max="1" step="0.05" value="' + e.u + '" style="width:52px">' +
         ' v <input type="number" class="v" min="0" max="1" step="0.05" value="' + e.v + '" style="width:52px">' +
         (e.type === 'spot' ? '<span class="mini" style="width:100%;color:#3b8f8f">v=0.5 正对人物头顶，往 0/1 各偏 ±22px</span>' : '') +
+        (e.type === 'npc' ? (
+          '<div class="npcRow" style="width:100%;display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:4px">' +
+            '<select class="nr">' + NPC_ROLES.map(r =>
+              '<option value="' + r.k + '"' + (r.k === (e.role || 'bystander') ? ' selected' : '') + '>' + r.n + '</option>').join('') + '</select>' +
+            '<input class="nn" placeholder="名字" value="' + escapeAttr(e.name || '') + '" style="flex:1;min-width:70px">' +
+          '</div>' +
+          '<input class="nl" placeholder="台词（走近才显示）" value="' + escapeAttr(e.line || '') + '" style="width:100%;margin-top:3px">' +
+          '<span class="mini" style="width:100%;color:#9a7d32">u=房内横向 0→1；NPC 只在探索时出现，不参战。玩家与 NPC 重叠时玩家在上层。</span>'
+        ) : '') +
       '</div>';
     const q = (c) => card.querySelector('.' + c);
     q('ly').addEventListener('change', () => {
@@ -4157,6 +4199,11 @@ function renderEnts(){
     });
     q('u').addEventListener('input', () => { e.u = clampNum(q('u').value, 0, 1, 0.5); renderAll(false); markDirty(); });
     q('v').addEventListener('input', () => { e.v = clampNum(q('v').value, 0, 1, 0.5); renderAll(false); markDirty(); });
+    if (e.type === 'npc') {
+      q('nr').addEventListener('change', () => { e.role = q('nr').value; renderEnts(); renderAll(false); markDirty(); });
+      q('nn').addEventListener('input', () => { e.name = q('nn').value; markDirty(); });
+      q('nl').addEventListener('input', () => { e.line = q('nl').value; markDirty(); });
+    }
     card.querySelector('[data-del]').addEventListener('click', () => {
       scene.entities.splice(idx, 1);
       renderEnts(); renderAll(false); markDirty();
@@ -6146,10 +6193,12 @@ function bindTopbar(){
   $('#btnAddEnt').addEventListener('click', () => {
     const r = selectedRoom.layer, rm = selectedRoom.room;
     if (roomCount(r) <= 0){ toast('先给这一层加房间'); return; }
+    const et = el.entType.value;
     scene.entities.push({
-      id: uid('en'), type: el.entType.value,
+      id: uid('en'), type: et,
       layer: Math.min(r, scene.layerCount - 1), room: Math.min(rm, roomCount(r) - 1),
-      u: 0.5, v: 0.5, label: ''
+      u: 0.5, v: 0.5, label: '',
+      ...(et === 'npc' ? { role: 'bystander', name: '路人', line: '' } : {})
     });
     renderEnts(); renderAll(false); markDirty();
   });

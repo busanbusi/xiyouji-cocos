@@ -771,7 +771,8 @@ export class BattleScene extends Component {
       (this.envPreset && this.envPreset.skyBottom) || '#3A4E52');
 
     // v55 叙事层：只讲故事，不改判定。NPC 挂在主角之前，不进任何玩法数组。
-    this.narrative = new NarrativeLayer(world, vp, t, this.trial.id, vh);
+    this.narrative = new NarrativeLayer(world, vp, t, this.trial.id, vh,
+      level ? (level.entities || []).filter(e => e.type === 'npc') : []);
   }
 
   /**

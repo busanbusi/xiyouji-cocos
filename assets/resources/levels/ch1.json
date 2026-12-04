@@ -620,6 +620,54 @@
           "v": 0.5,
           "onRoof": false,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "失物人",
+          "line": "别被相似的物件骗了。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 4,
+          "u": 0.32,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "寺僧",
+          "line": "左边那间摆的是真的，右边是仿的。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 2,
+          "u": 0.04,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "守物人",
+          "line": "拿去吧，别问我是谁。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "香客",
+          "line": "有人花钱买通了看守。"
         }
       ],
       "leafArt": "",
@@ -1847,6 +1895,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受托者",
+          "line": "天亮前必须送到渡口。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 4,
+          "u": 0.32,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "渡口船夫",
+          "line": "追兵从后门来，快走。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.7,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "被护者",
+          "line": "谢谢你没有丢下我。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.72,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "路人",
+          "line": "有人被追着跑，你听见了吗？"
         }
       ],
       "leafArt": "",
@@ -2577,6 +2673,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "失物人",
+          "line": "真假混在一起，我只信自己的眼睛。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "寺僧",
+          "line": "灯芯还剩一小截，说明有人刚来过。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 2,
+          "u": 0.04,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "守物人",
+          "line": "你找的是这个吗？我等了很久。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "香客",
+          "line": "有东西被藏在暗格里。"
         }
       ],
       "leafArt": "",
@@ -3307,6 +3451,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "苦主",
+          "line": "别急着杀，先找到能定罪的证据。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.6,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "老衙役",
+          "line": "官印在东边那间，婚帖压在箱子底下。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 2,
+          "u": 0.04,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "冒名者",
+          "line": "我等这一天等了太久。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "街坊",
+          "line": "冤屈的人，连哭都不敢出声。"
         }
       ],
       "leafArt": "",
@@ -4037,6 +4229,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受难家仆",
+          "line": "我在这楼里转了三圈，只听见铁链响。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.6,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "牢头",
+          "line": "钥匙不在看守身上，在第三个房间。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 2,
+          "u": 0.04,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "被囚之人",
+          "line": "别怕，我还能走。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "邻人",
+          "line": "妖怪把人当牲口使。"
         }
       ],
       "leafArt": "",
@@ -4769,6 +5009,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受难家仆",
+          "line": "他们把人锁在里头，我只能在外头等……你听得见求救声吗？"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 4,
+          "u": 0.32,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "牢头",
+          "line": "别走正门，他们换岗时有半刻空。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.7,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "被囚之人",
+          "line": "慢些，我腿被困麻了。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.72,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "邻人",
+          "line": "这楼里近来常传来哭声。"
         }
       ],
       "leafArt": "",
@@ -5499,6 +5787,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受难家仆",
+          "line": "求你，先别惊动看守。人还活着。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.6,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "牢头",
+          "line": "我看见了——被绑的人还在动。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 2,
+          "u": 0.04,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "被囚之人",
+          "line": "我以为再也见不到天亮了。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "邻人",
+          "line": "造孽啊，好端端的人。"
         }
       ],
       "leafArt": "",
@@ -6208,6 +6544,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "求援者",
+          "line": "别杀他，打到他服气就行。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.6,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "知情童子",
+          "line": "血线降到一半，他才会听。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.7,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "守山者",
+          "line": "早如此，何必动手。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "山民",
+          "line": "这位爷脾气大，但心不坏。"
         }
       ],
       "leafArt": "",
@@ -6938,6 +7322,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "求援者",
+          "line": "他要的是个能说服他的人。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "知情童子",
+          "line": "他等的是一句承诺，不是一刀。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 2,
+          "u": 0.04,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "守山者",
+          "line": "你是来杀我的？"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "山民",
+          "line": "他守在这儿好多年了。"
         }
       ],
       "leafArt": "",
@@ -7649,6 +8081,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.66,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受灾百姓",
+          "line": "水在涨，得往高处走。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "幸存者",
+          "line": "我看见水位又涨了一寸。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.7,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "受困者",
+          "line": "再撑一会儿，就快过去了。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "老人",
+          "line": "夜里不要靠近水边。"
         }
       ],
       "leafArt": "",
@@ -8319,6 +8799,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.66,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "挑战者",
+          "line": "他有一样你破不了的东西，先去弄明白。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "旁观小妖",
+          "line": "别贪刀，贪刀的人都没能走出去。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.7,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "守关者",
+          "line": "再来。这次我不会让你。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.86,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "樵夫",
+          "line": "楼里火光不断，他从不睡觉。"
         }
       ],
       "leafArt": "",
@@ -9117,6 +9645,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "求援者",
+          "line": "他要的是个能说服他的人。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.6,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "知情童子",
+          "line": "他等的是一句承诺，不是一刀。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.7,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "守山者",
+          "line": "你是来杀我的？"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "山民",
+          "line": "他守在这儿好多年了。"
         }
       ],
       "leafArt": "",
@@ -9810,6 +10386,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "挑战者",
+          "line": "这楼里的规矩，得先按他的来。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.16,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "旁观小妖",
+          "line": "他每隔一阵就会露出破绽，就在那时动手。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.7,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "守关者",
+          "line": "你以为这就是我的真身？"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "樵夫",
+          "line": "听说他有九条命。"
         }
       ],
       "leafArt": "",
@@ -10480,6 +11104,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.66,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受托者",
+          "line": "天亮前必须送到渡口。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "渡口船夫",
+          "line": "追兵从后门来，快走。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.7,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "被护者",
+          "line": "谢谢你没有丢下我。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "路人",
+          "line": "有人被追着跑，你听见了吗？"
         }
       ],
       "leafArt": "",
@@ -11191,6 +11863,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.66,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "挑战者",
+          "line": "硬拼没用，得找他的破绽。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.6,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "旁观小妖",
+          "line": "那些假身，打中了也不算。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "守关者",
+          "line": "有点意思，你居然找到这儿了。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.86,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "樵夫",
+          "line": "看他打架，我腿都软了。"
         }
       ],
       "leafArt": "",
@@ -11920,6 +12640,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.66,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "求援者",
+          "line": "收服比击败更难。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.6,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "知情童子",
+          "line": "他身上有盾，先破盾再说话。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.02,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "守山者",
+          "line": "我服了。往后跟你走。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "山民",
+          "line": "有人来过，都没能劝动他。"
         }
       ],
       "leafArt": "",
@@ -12631,6 +13399,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "引路人",
+          "line": "别急着答，先看清楚。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "犹豫的侍从",
+          "line": "三家看着都一样，只有一家灯火是暖的。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "待辨之人",
+          "line": "答错了，可没有第二次。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "看客",
+          "line": "有人来验证过，没一个留下的。"
         }
       ],
       "leafArt": "",
@@ -13342,6 +14158,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受托者",
+          "line": "跟紧我，别让他们发现。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "渡口船夫",
+          "line": "前面有灯的地方才安全。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "被护者",
+          "line": "到了，就到这里吧。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "路人",
+          "line": "这条路人迹罕至，反倒安全。"
         }
       ],
       "leafArt": "",
@@ -14076,6 +14940,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受灾百姓",
+          "line": "水在涨，得往高处走。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.6,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "幸存者",
+          "line": "我看见水位又涨了一寸。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.02,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "受困者",
+          "line": "再撑一会儿，就快过去了。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "老人",
+          "line": "夜里不要靠近水边。"
         }
       ],
       "leafArt": "",
@@ -14828,6 +15740,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.66,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "引路人",
+          "line": "别急着答，先看清楚。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "犹豫的侍从",
+          "line": "三家看着都一样，只有一家灯火是暖的。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.7,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "待辨之人",
+          "line": "答错了，可没有第二次。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "看客",
+          "line": "有人来验证过，没一个留下的。"
         }
       ],
       "leafArt": "",
@@ -15580,6 +16540,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.66,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "挑战者",
+          "line": "硬拼没用，得找他的破绽。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "旁观小妖",
+          "line": "那些假身，打中了也不算。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.7,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "守关者",
+          "line": "有点意思，你居然找到这儿了。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.86,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "樵夫",
+          "line": "看他打架，我腿都软了。"
         }
       ],
       "leafArt": "",
@@ -16286,6 +17294,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受托者",
+          "line": "路我熟，但你得替我挡一挡。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.16,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "渡口船夫",
+          "line": "他们看不见你，只要你不弄出声响。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.02,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "被护者",
+          "line": "我能跟上，别为我担心。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 1,
+          "u": 0.86,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "路人",
+          "line": "夜里过江，冷得很。"
         }
       ],
       "leafArt": "",
@@ -17020,6 +18076,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "引路人",
+          "line": "别急着答，先看清楚。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "犹豫的侍从",
+          "line": "三家看着都一样，只有一家灯火是暖的。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "待辨之人",
+          "line": "答错了，可没有第二次。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "看客",
+          "line": "有人来验证过，没一个留下的。"
         }
       ],
       "leafArt": "",
@@ -17731,6 +18835,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "挑战者",
+          "line": "硬拼没用，得找他的破绽。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "旁观小妖",
+          "line": "那些假身，打中了也不算。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "守关者",
+          "line": "有点意思，你居然找到这儿了。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "樵夫",
+          "line": "看他打架，我腿都软了。"
         }
       ],
       "leafArt": "",
@@ -18442,6 +19594,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.66,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受难家仆",
+          "line": "求你，先别惊动看守。人还活着。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "牢头",
+          "line": "我看见了——被绑的人还在动。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.7,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "被囚之人",
+          "line": "我以为再也见不到天亮了。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.86,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "邻人",
+          "line": "造孽啊，好端端的人。"
         }
       ],
       "leafArt": "",
@@ -19112,6 +20312,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "引路人",
+          "line": "别急着答，先看清楚。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "犹豫的侍从",
+          "line": "三家看着都一样，只有一家灯火是暖的。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "待辨之人",
+          "line": "答错了，可没有第二次。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "看客",
+          "line": "有人来验证过，没一个留下的。"
         }
       ],
       "leafArt": "",
@@ -19892,6 +21140,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "引路人",
+          "line": "这里不选边，选错了要重来。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.6,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "犹豫的侍从",
+          "line": "他们问话的方式不一样，仔细听。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.7,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "待辨之人",
+          "line": "为什么是你来选？"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "看客",
+          "line": "这楼里的人，都戴着面具。"
         }
       ],
       "leafArt": "",
@@ -20736,6 +22032,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "挑战者",
+          "line": "这楼里的规矩，得先按他的来。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 4,
+          "u": 0.32,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "旁观小妖",
+          "line": "他每隔一阵就会露出破绽，就在那时动手。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.7,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "守关者",
+          "line": "你以为这就是我的真身？"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.72,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "樵夫",
+          "line": "听说他有九条命。"
         }
       ],
       "leafArt": "",
@@ -21580,6 +22924,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受灾百姓",
+          "line": "撑过去就好，别硬来。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 4,
+          "u": 0.32,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "幸存者",
+          "line": "火墙挡路，先想办法弄开。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.7,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "受困者",
+          "line": "这楼在考验人，不是在杀人。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "老人",
+          "line": "老人们说，这是劫。"
         }
       ],
       "leafArt": "",
@@ -22378,6 +23770,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受灾百姓",
+          "line": "这里热得反常，别在空地上久站。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.6,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "幸存者",
+          "line": "水下有东西在拽人。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "受困者",
+          "line": "你还能走吗？"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "老人",
+          "line": "今年怪事特别多。"
         }
       ],
       "leafArt": "",
@@ -23181,6 +24621,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.32,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受托者",
+          "line": "路我熟，但你得替我挡一挡。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "渡口船夫",
+          "line": "他们看不见你，只要你不弄出声响。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 2,
+          "u": 0.04,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "被护者",
+          "line": "我能跟上，别为我担心。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 3,
+          "u": 0.72,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "路人",
+          "line": "夜里过江，冷得很。"
         }
       ],
       "leafArt": "",
@@ -24025,6 +25513,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "挑战者",
+          "line": "他有一样你破不了的东西，先去弄明白。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.6,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "旁观小妖",
+          "line": "别贪刀，贪刀的人都没能走出去。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 2,
+          "u": 0.04,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "守关者",
+          "line": "再来。这次我不会让你。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "樵夫",
+          "line": "楼里火光不断，他从不睡觉。"
         }
       ],
       "leafArt": "",
@@ -24782,6 +26318,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受灾百姓",
+          "line": "这里热得反常，别在空地上久站。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.6,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "幸存者",
+          "line": "水下有东西在拽人。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.7,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "受困者",
+          "line": "你还能走吗？"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "老人",
+          "line": "今年怪事特别多。"
         }
       ],
       "leafArt": "",
@@ -25585,6 +27169,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.32,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "引路人",
+          "line": "你要的是真，还是看起来像真的？"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.6,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "犹豫的侍从",
+          "line": "我曾选错一次，代价很大。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.7,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "待辨之人",
+          "line": "你确定吗？想清楚再答。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "看客",
+          "line": "真假难辨，连我自己都分不清。"
         }
       ],
       "leafArt": "",
@@ -26452,6 +28084,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "挑战者",
+          "line": "他有一样你破不了的东西，先去弄明白。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 4,
+          "u": 0.32,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "旁观小妖",
+          "line": "别贪刀，贪刀的人都没能走出去。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 2,
+          "u": 0.04,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "守关者",
+          "line": "再来。这次我不会让你。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "樵夫",
+          "line": "楼里火光不断，他从不睡觉。"
         }
       ],
       "leafArt": "",
@@ -27227,6 +28907,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受灾百姓",
+          "line": "这里热得反常，别在空地上久站。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "幸存者",
+          "line": "水下有东西在拽人。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "受困者",
+          "line": "你还能走吗？"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "老人",
+          "line": "今年怪事特别多。"
         }
       ],
       "leafArt": "",
@@ -28066,6 +29794,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.32,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受灾百姓",
+          "line": "水在涨，得往高处走。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "幸存者",
+          "line": "我看见水位又涨了一寸。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "受困者",
+          "line": "再撑一会儿，就快过去了。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 3,
+          "u": 0.72,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "老人",
+          "line": "夜里不要靠近水边。"
         }
       ],
       "leafArt": "",
@@ -28887,6 +30663,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受托者",
+          "line": "天亮前必须送到渡口。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "渡口船夫",
+          "line": "追兵从后门来，快走。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 2,
+          "u": 0.04,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "被护者",
+          "line": "谢谢你没有丢下我。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "路人",
+          "line": "有人被追着跑，你听见了吗？"
         }
       ],
       "leafArt": "",
@@ -29708,6 +31532,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "挑战者",
+          "line": "硬拼没用，得找他的破绽。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 4,
+          "u": 0.32,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "旁观小妖",
+          "line": "那些假身，打中了也不算。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.7,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "守关者",
+          "line": "有点意思，你居然找到这儿了。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "樵夫",
+          "line": "看他打架，我腿都软了。"
         }
       ],
       "leafArt": "",
@@ -30570,6 +32442,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受灾百姓",
+          "line": "水在涨，得往高处走。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 4,
+          "u": 0.32,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "幸存者",
+          "line": "我看见水位又涨了一寸。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "受困者",
+          "line": "再撑一会儿，就快过去了。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.72,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "老人",
+          "line": "夜里不要靠近水边。"
         }
       ],
       "leafArt": "",
@@ -31432,6 +33352,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受托者",
+          "line": "天亮前必须送到渡口。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.6,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "渡口船夫",
+          "line": "追兵从后门来，快走。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.7,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "被护者",
+          "line": "谢谢你没有丢下我。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "路人",
+          "line": "有人被追着跑，你听见了吗？"
         }
       ],
       "leafArt": "",
@@ -32253,6 +34221,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受灾百姓",
+          "line": "这里热得反常，别在空地上久站。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 4,
+          "u": 0.32,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "幸存者",
+          "line": "水下有东西在拽人。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.7,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "受困者",
+          "line": "你还能走吗？"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.72,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "老人",
+          "line": "今年怪事特别多。"
         }
       ],
       "leafArt": "",
@@ -33138,6 +35154,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "引路人",
+          "line": "你要的是真，还是看起来像真的？"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.6,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "犹豫的侍从",
+          "line": "我曾选错一次，代价很大。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 2,
+          "u": 0.04,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "待辨之人",
+          "line": "你确定吗？想清楚再答。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "看客",
+          "line": "真假难辨，连我自己都分不清。"
         }
       ],
       "leafArt": "",
@@ -33918,6 +35982,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "挑战者",
+          "line": "他有一样你破不了的东西，先去弄明白。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.6,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "旁观小妖",
+          "line": "别贪刀，贪刀的人都没能走出去。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.7,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "守关者",
+          "line": "再来。这次我不会让你。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "樵夫",
+          "line": "楼里火光不断，他从不睡觉。"
         }
       ],
       "leafArt": "",
@@ -34757,6 +36869,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "引路人",
+          "line": "这里不选边，选错了要重来。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.6,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "犹豫的侍从",
+          "line": "他们问话的方式不一样，仔细听。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "待辨之人",
+          "line": "为什么是你来选？"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "看客",
+          "line": "这楼里的人，都戴着面具。"
         }
       ],
       "leafArt": "",
@@ -35468,6 +37628,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.44,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "引路人",
+          "line": "你要的是真，还是看起来像真的？"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "犹豫的侍从",
+          "line": "我曾选错一次，代价很大。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.02,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "待辨之人",
+          "line": "你确定吗？想清楚再答。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "看客",
+          "line": "真假难辨，连我自己都分不清。"
         }
       ],
       "leafArt": "",
@@ -36126,6 +38334,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受灾百姓",
+          "line": "撑过去就好，别硬来。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.16,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "幸存者",
+          "line": "火墙挡路，先想办法弄开。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.02,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "受困者",
+          "line": "这楼在考验人，不是在杀人。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "老人",
+          "line": "老人们说，这是劫。"
         }
       ],
       "leafArt": "",
@@ -36814,6 +39070,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.66,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受灾百姓",
+          "line": "这里热得反常，别在空地上久站。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 1,
+          "u": 0.44,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "幸存者",
+          "line": "水下有东西在拽人。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 0,
+          "u": 0.68,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "受困者",
+          "line": "你还能走吗？"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 1,
+          "u": 0.24,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "老人",
+          "line": "今年怪事特别多。"
         }
       ],
       "leafArt": "",
@@ -37502,6 +39806,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.66,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "挑战者",
+          "line": "这楼里的规矩，得先按他的来。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 1,
+          "u": 0.44,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "旁观小妖",
+          "line": "他每隔一阵就会露出破绽，就在那时动手。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 0,
+          "u": 0.68,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "守关者",
+          "line": "你以为这就是我的真身？"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.86,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "樵夫",
+          "line": "听说他有九条命。"
         }
       ],
       "leafArt": "",
@@ -38205,6 +40557,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.66,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受难家仆",
+          "line": "我在这楼里转了三圈，只听见铁链响。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 1,
+          "u": 0.44,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "牢头",
+          "line": "钥匙不在看守身上，在第三个房间。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.02,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "被囚之人",
+          "line": "别怕，我还能走。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 1,
+          "u": 0.24,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "邻人",
+          "line": "妖怪把人当牲口使。"
         }
       ],
       "leafArt": "",
@@ -38924,6 +41324,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.66,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受托者",
+          "line": "跟紧我，别让他们发现。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.16,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "渡口船夫",
+          "line": "前面有灯的地方才安全。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "被护者",
+          "line": "到了，就到这里吧。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.86,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "路人",
+          "line": "这条路人迹罕至，反倒安全。"
         }
       ],
       "leafArt": "",
@@ -39597,6 +42045,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.66,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受灾百姓",
+          "line": "水在涨，得往高处走。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 1,
+          "u": 0.44,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "幸存者",
+          "line": "我看见水位又涨了一寸。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "受困者",
+          "line": "再撑一会儿，就快过去了。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 1,
+          "u": 0.24,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "老人",
+          "line": "夜里不要靠近水边。"
         }
       ],
       "leafArt": "",
@@ -40293,6 +42789,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.66,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受灾百姓",
+          "line": "撑过去就好，别硬来。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "幸存者",
+          "line": "火墙挡路，先想办法弄开。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.02,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "受困者",
+          "line": "这楼在考验人，不是在杀人。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.86,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "老人",
+          "line": "老人们说，这是劫。"
         }
       ],
       "leafArt": "",
@@ -40989,6 +43533,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.66,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受灾百姓",
+          "line": "这里热得反常，别在空地上久站。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.16,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "幸存者",
+          "line": "水下有东西在拽人。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "受困者",
+          "line": "你还能走吗？"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 1,
+          "u": 0.86,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "老人",
+          "line": "今年怪事特别多。"
         }
       ],
       "leafArt": "",
@@ -41677,6 +44269,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.44,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受灾百姓",
+          "line": "水在涨，得往高处走。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.16,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "幸存者",
+          "line": "我看见水位又涨了一寸。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "受困者",
+          "line": "再撑一会儿，就快过去了。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.24,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "老人",
+          "line": "夜里不要靠近水边。"
         }
       ],
       "leafArt": "",
@@ -42365,6 +45005,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.66,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受灾百姓",
+          "line": "撑过去就好，别硬来。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 1,
+          "u": 0.44,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "幸存者",
+          "line": "火墙挡路，先想办法弄开。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "受困者",
+          "line": "这楼在考验人，不是在杀人。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 1,
+          "u": 0.24,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "老人",
+          "line": "老人们说，这是劫。"
         }
       ],
       "leafArt": "",
@@ -43084,6 +45772,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "挑战者",
+          "line": "硬拼没用，得找他的破绽。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.16,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "旁观小妖",
+          "line": "那些假身，打中了也不算。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.02,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "守关者",
+          "line": "有点意思，你居然找到这儿了。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "樵夫",
+          "line": "看他打架，我腿都软了。"
         }
       ],
       "leafArt": "",
@@ -43803,6 +46539,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受难家仆",
+          "line": "求你，先别惊动看守。人还活着。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "牢头",
+          "line": "我看见了——被绑的人还在动。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.02,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "被囚之人",
+          "line": "我以为再也见不到天亮了。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "邻人",
+          "line": "造孽啊，好端端的人。"
         }
       ],
       "leafArt": "",
@@ -44476,6 +47260,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "挑战者",
+          "line": "他有一样你破不了的东西，先去弄明白。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.16,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "旁观小妖",
+          "line": "别贪刀，贪刀的人都没能走出去。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 0,
+          "u": 0.68,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "守关者",
+          "line": "再来。这次我不会让你。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "樵夫",
+          "line": "楼里火光不断，他从不睡觉。"
         }
       ],
       "leafArt": "",
@@ -45149,6 +47981,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.44,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "引路人",
+          "line": "这里不选边，选错了要重来。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 1,
+          "u": 0.44,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "犹豫的侍从",
+          "line": "他们问话的方式不一样，仔细听。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "待辨之人",
+          "line": "为什么是你来选？"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 1,
+          "u": 0.24,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "看客",
+          "line": "这楼里的人，都戴着面具。"
         }
       ],
       "leafArt": "",
@@ -45807,6 +48687,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "挑战者",
+          "line": "这楼里的规矩，得先按他的来。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.16,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "旁观小妖",
+          "line": "他每隔一阵就会露出破绽，就在那时动手。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 0,
+          "u": 0.68,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "守关者",
+          "line": "你以为这就是我的真身？"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "樵夫",
+          "line": "听说他有九条命。"
         }
       ],
       "leafArt": "",
@@ -46495,6 +49423,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.44,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "挑战者",
+          "line": "他有一样你破不了的东西，先去弄明白。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 1,
+          "u": 0.44,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "旁观小妖",
+          "line": "别贪刀，贪刀的人都没能走出去。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "守关者",
+          "line": "再来。这次我不会让你。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 1,
+          "u": 0.24,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "樵夫",
+          "line": "楼里火光不断，他从不睡觉。"
         }
       ],
       "leafArt": "",
@@ -47183,6 +50159,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.44,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受难家仆",
+          "line": "他们把人锁在里头，我只能在外头等……你听得见求救声吗？"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.16,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "牢头",
+          "line": "别走正门，他们换岗时有半刻空。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.02,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "被囚之人",
+          "line": "慢些，我腿被困麻了。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.24,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "邻人",
+          "line": "这楼里近来常传来哭声。"
         }
       ],
       "leafArt": "",
@@ -48009,6 +51033,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受托者",
+          "line": "路我熟，但你得替我挡一挡。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "渡口船夫",
+          "line": "他们看不见你，只要你不弄出声响。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "被护者",
+          "line": "我能跟上，别为我担心。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "路人",
+          "line": "夜里过江，冷得很。"
         }
       ],
       "leafArt": "",
@@ -48919,6 +51991,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受难家仆",
+          "line": "我在这楼里转了三圈，只听见铁链响。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "牢头",
+          "line": "钥匙不在看守身上，在第三个房间。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.7,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "被囚之人",
+          "line": "别怕，我还能走。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "邻人",
+          "line": "妖怪把人当牲口使。"
         }
       ],
       "leafArt": "",
@@ -49745,6 +52865,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "引路人",
+          "line": "这里不选边，选错了要重来。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "犹豫的侍从",
+          "line": "他们问话的方式不一样，仔细听。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "待辨之人",
+          "line": "为什么是你来选？"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "看客",
+          "line": "这楼里的人，都戴着面具。"
         }
       ],
       "leafArt": "",
@@ -50594,6 +53762,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受难家仆",
+          "line": "求你，先别惊动看守。人还活着。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.6,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "牢头",
+          "line": "我看见了——被绑的人还在动。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.7,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "被囚之人",
+          "line": "我以为再也见不到天亮了。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "邻人",
+          "line": "造孽啊，好端端的人。"
         }
       ],
       "leafArt": "",
@@ -51451,6 +54667,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受灾百姓",
+          "line": "撑过去就好，别硬来。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.6,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "幸存者",
+          "line": "火墙挡路，先想办法弄开。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.7,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "受困者",
+          "line": "这楼在考验人，不是在杀人。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "老人",
+          "line": "老人们说，这是劫。"
         }
       ],
       "leafArt": "",
@@ -52193,6 +55457,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.66,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受难家仆",
+          "line": "他们把人锁在里头，我只能在外头等……你听得见求救声吗？"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "牢头",
+          "line": "别走正门，他们换岗时有半刻空。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "被囚之人",
+          "line": "慢些，我腿被困麻了。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.86,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "邻人",
+          "line": "这楼里近来常传来哭声。"
         }
       ],
       "leafArt": "",
@@ -53019,6 +56331,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受托者",
+          "line": "路我熟，但你得替我挡一挡。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.6,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "渡口船夫",
+          "line": "他们看不见你，只要你不弄出声响。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "被护者",
+          "line": "我能跟上，别为我担心。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "路人",
+          "line": "夜里过江，冷得很。"
         }
       ],
       "leafArt": "",
@@ -53799,6 +57159,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "引路人",
+          "line": "别急着答，先看清楚。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.16,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "犹豫的侍从",
+          "line": "三家看着都一样，只有一家灯火是暖的。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "待辨之人",
+          "line": "答错了，可没有第二次。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "看客",
+          "line": "有人来验证过，没一个留下的。"
         }
       ],
       "leafArt": "",
@@ -54625,6 +58033,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受灾百姓",
+          "line": "这里热得反常，别在空地上久站。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "幸存者",
+          "line": "水下有东西在拽人。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "受困者",
+          "line": "你还能走吗？"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "老人",
+          "line": "今年怪事特别多。"
         }
       ],
       "leafArt": "",
@@ -55451,6 +58907,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受难家仆",
+          "line": "求你，先别惊动看守。人还活着。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "牢头",
+          "line": "我看见了——被绑的人还在动。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.7,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "被囚之人",
+          "line": "我以为再也见不到天亮了。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "邻人",
+          "line": "造孽啊，好端端的人。"
         }
       ],
       "leafArt": "",
@@ -56254,6 +59758,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.66,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受难家仆",
+          "line": "我在这楼里转了三圈，只听见铁链响。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.6,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "牢头",
+          "line": "钥匙不在看守身上，在第三个房间。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "被囚之人",
+          "line": "别怕，我还能走。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "邻人",
+          "line": "妖怪把人当牲口使。"
         }
       ],
       "leafArt": "",
@@ -57118,6 +60670,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "挑战者",
+          "line": "硬拼没用，得找他的破绽。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "旁观小妖",
+          "line": "那些假身，打中了也不算。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "守关者",
+          "line": "有点意思，你居然找到这儿了。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 3,
+          "u": 0.1,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "樵夫",
+          "line": "看他打架，我腿都软了。"
         }
       ],
       "leafArt": "",
@@ -57936,6 +61536,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "挑战者",
+          "line": "这楼里的规矩，得先按他的来。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "旁观小妖",
+          "line": "他每隔一阵就会露出破绽，就在那时动手。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.02,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "守关者",
+          "line": "你以为这就是我的真身？"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "樵夫",
+          "line": "听说他有九条命。"
         }
       ],
       "leafArt": "",
@@ -58670,6 +62318,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.66,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受托者",
+          "line": "天亮前必须送到渡口。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "渡口船夫",
+          "line": "追兵从后门来，快走。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.02,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "被护者",
+          "line": "谢谢你没有丢下我。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 1,
+          "u": 0.86,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "路人",
+          "line": "有人被追着跑，你听见了吗？"
         }
       ],
       "leafArt": "",
@@ -59435,6 +63131,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "引路人",
+          "line": "这里不选边，选错了要重来。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "犹豫的侍从",
+          "line": "他们问话的方式不一样，仔细听。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.02,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "待辨之人",
+          "line": "为什么是你来选？"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "看客",
+          "line": "这楼里的人，都戴着面具。"
         }
       ],
       "leafArt": "",
@@ -60261,6 +64005,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "受托者",
+          "line": "路我熟，但你得替我挡一挡。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "渡口船夫",
+          "line": "他们看不见你，只要你不弄出声响。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "被护者",
+          "line": "我能跟上，别为我担心。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "路人",
+          "line": "夜里过江，冷得很。"
         }
       ],
       "leafArt": "",
@@ -61026,6 +64818,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "渡口老人",
+          "line": "把经书收好，别让它沾水。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "摆渡童子",
+          "line": "有人会来讨经书，小心。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.36,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "接引者",
+          "line": "我等你很久了。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "行脚僧",
+          "line": "过河的人，回来时都变了。"
         }
       ],
       "leafArt": "",
@@ -61768,6 +65608,54 @@
           "u": 0.67,
           "v": 0.5,
           "label": ""
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 0,
+          "u": 0.88,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "渡口老人",
+          "line": "这一程，你走得比谁都远。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 2,
+          "u": 0.16,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "witness",
+          "name": "摆渡童子",
+          "line": "船在下面等，别犹豫。"
+        },
+        {
+          "type": "npc",
+          "layer": 2,
+          "room": 1,
+          "u": 0.02,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "接引者",
+          "line": "经书给我，你该回去了。"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 2,
+          "u": 0.48,
+          "v": 0.5,
+          "onRoof": false,
+          "label": "",
+          "role": "bystander",
+          "name": "行脚僧",
+          "line": "有人空手来，满载而归。"
         }
       ],
       "leafArt": "",

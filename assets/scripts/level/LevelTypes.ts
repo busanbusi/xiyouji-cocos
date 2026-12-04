@@ -13,7 +13,7 @@
  */
 
 /** 单个事件点类型 */
-export type LevelEntityType = 'spawn' | 'exit' | 'chest' | 'enemy' | 'ad' | 'portal' | 'spot';
+export type LevelEntityType = 'spawn' | 'exit' | 'chest' | 'enemy' | 'ad' | 'portal' | 'spot' | 'npc';
 
 /** 旧字段，仅为兼容老存档保留；现在朝向由 pos 决定 */
 export type StairDir = 'auto' | 'L' | 'R';
@@ -140,6 +140,10 @@ export interface LevelEntity {
   onRoof: boolean;
   /** spot 专用：true = 动作点（打坐 / 诵经，需要读条），false = 普通搜索点 */
   action?: boolean;
+  /** npc 专用：身份（seeker/witness/target/bystander）、名字、走近时显示的台词 */
+  role?: string;
+  name?: string;
+  line?: string;
   label: string;
 }
 

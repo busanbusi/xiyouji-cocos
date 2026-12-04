@@ -2,6 +2,9 @@ import { Color, Graphics, JsonAsset, Label, Node, UITransform, resources } from 
 import { TerrainDef, clampWalkX } from '../core/Terrain';
 import { BattleState } from '../core/BattleTypes';
 import type { LevelEntity } from '../level/LevelTypes';
+import { STAND_Z } from '../level/LevelBoxLayout';
+import { planNpcPlacements } from './NpcPlacement';
+import type { NpcSlotRow } from './NpcPlacement';
 import { Hex, hexColor } from '../core/ThemeTokens';
 import { text } from '../ui/UIKit';
 
@@ -30,6 +33,8 @@ const NPC_SLOTS_PATH = 'config/npcSlots';
 interface NarrativeNpcDef {
   layer: number;      // 搭建平台行号（0=底层 … 2=顶层）
   u: number;          // 房间内横向比例
+  /** 房间内纵深比例（0=贴后墙，1=最前沿）；缺省 = 站立线 STAND_Z */
+  v?: number;
   role: string;
   name: string;
   line: string;
@@ -167,9 +172,8 @@ export class NarrativeLayer {
     // 运行时地形层 = 行数 - 用户行号（见 LevelTerrain 的 layerToTerrain）
     const maxLayer = Math.max(...t.floorLines.map((_, i) => i));
     const layer = Math.max(0, Math.min(maxLayer, maxLayer - def.layer));
-    const y = t.floorLines[layer];
     const rooms = t.rooms.filter(r => r.layer === layer).sort((a, b) => a.x - b.x);
-    if (!rooms.length) return { x: 0, y, layer };
+    if (!rooms.length) return { x: 0, y: t.floorLines[layer], layer };
 
     let target: { r: typeof rooms[number]; local: number };
     if (room !== null && room >= 0 && room < rooms.length) {
@@ -188,81 +192,41 @@ export class NarrativeLayer {
     }
     // 房间中心已是「站立线」口径（LevelTerrain 里减过 STAND_Z·d），这里不要再减
     const x = target.r.x + (Math.max(0, Math.min(1, target.local)) - 0.5) * target.r.w;
-    return { x: clampWalkX(t, layer, x), y, layer };
+    /**
+     * 纵深：搭建平台里 v 就是投影 z（0=贴后墙，1=最前沿），0.5 = 人物站立线。
+     *
+     * 以前这里把 v 直接丢了 —— 台面上把 NPC 拖进房间深处，游戏里还是死死站在
+     * 房间前缘，看着就是「放到房间里了，游戏里还在房间外」。投影里 z 差多少，
+     * x、y 就各挪 (STAND_Z − z)·d（和搭建平台 pj() 完全同一个口径）。
+     */
+    const z = Math.max(0, Math.min(1, def.v == null ? STAND_Z : def.v));
+    const dz = (STAND_Z - z) * (t.depth ?? 44);
+    // 脚底线口径：floorLines 就是「角色脚底 y」，人形图也按脚底画（见 buildNpcs），
+    // 所以节点 y 直接落在地板线上，别再叠加 playerRadius（那是主角碰撞中心的口径）。
+    const y = t.floorLines[layer] + dz;
+    return { x: clampWalkX(t, layer, x) + dz, y, layer };
   }
 
   private buildNpcs(t: TerrainDef, slotDoc: NpcSlotDoc | null): void {
     if (!this.rule || !this.root) return;
-    /** 本关在站位表里的行，按 role 索引（校验器已保证同关同 role 只有一条） */
-    const slotOf = new Map<string, NpcSlotDef>();
+    /** 本关在旧站位表里的行（只剩兜底作用） */
+    const rows: NpcSlotRow[] = [];
     for (const s of slotDoc?.slots || []) {
-      if (Number(s.trial) === this.trialId) slotOf.set(s.role, s);
+      if (Number(s.trial) === this.trialId) rows.push(s);
     }
     /**
-     * 关卡搭建平台里摆的 npc 事件（真源，按 role 索引）—— 和搜索点一样是「事件点」，
-     * 在搭建平台里拖 u / 选房间就能改。它的 layer 是搭建平台行号（0=底层），
-     * 与 placeNpc 的口径一致，直接传；room 也是房号，不再是「留空」写法。
+     * 谁出场、站在哪：全交给 planNpcPlacements（纯函数，可离线验证）。
+     * 关卡搭建平台里摆的 npc 事件是真源（同一关可以摆多个、同角色也可以多个）；
+     * 叙事文本只提供名字 / 台词 / 兜底位置，旧站位表排最后。
      */
-    const entOf = new Map<string, LevelEntity>();
-    for (const e of this.npcEnts) {
-      const role = String(e.role || '').trim();
-      if (role) entOf.set(role, e);
+    if (this.npcEnts.length) {
+      console.log(`[Narrative] 第 ${this.trialId} 难 · 用关卡里的 ${this.npcEnts.length} 个 NPC 事件摆位`);
     }
-    if (entOf.size) {
-      console.log(`[Narrative] 第 ${this.trialId} 难 · 用关卡里的 ${entOf.size} 个 NPC 事件摆位`);
-    }
-
-    /** 叙事文本里的 NPC + 两处站位表里多出来的 NPC */
-    const defs: Array<{ def: NarrativeNpcDef; room: number | null }> = [];
-    const used = new Set<string>();
-    for (const n of this.rule.npcs) {
-      used.add(n.role);
-      const e = entOf.get(n.role);
-      if (e) {
-        // 关卡事件优先；名字/台词留空才回退叙事文本
-        defs.push({
-          def: {
-            layer: e.layer, u: e.u, role: n.role,
-            name: e.name || n.name, line: e.line || n.line
-          },
-          room: e.room
-        });
-        continue;
-      }
-      const s = slotOf.get(n.role);
-      if (!s) { defs.push({ def: n, room: null }); continue; }
-      const room = s.room === '' || s.room == null ? null : Number(s.room);
-      defs.push({
-        def: {
-          layer: Number(s.layer ?? n.layer),
-          u: Number(s.u ?? n.u),
-          role: n.role,
-          name: s.name || n.name,
-          line: s.line || n.line
-        },
-        room: Number.isFinite(room as number) ? (room as number) : null
-      });
-    }
-    // 关卡事件里多出来的 role（叙事文本没写，但搭建平台摆了）
-    for (const [role, e] of entOf) {
-      if (used.has(role)) continue;
-      used.add(role);
-      defs.push({
-        def: { layer: e.layer, u: e.u, role, name: e.name || role, line: e.line || '' },
-        room: e.room
-      });
-    }
-    for (const [role, s] of slotOf) {
-      if (used.has(role)) continue;
-      const room = s.room === '' || s.room == null ? null : Number(s.room);
-      defs.push({
-        def: {
-          layer: Number(s.layer ?? 0), u: Number(s.u ?? 0.5), role,
-          name: s.name || role, line: s.line || ''
-        },
-        room: Number.isFinite(room as number) ? (room as number) : null
-      });
-    }
+    const defs = planNpcPlacements(
+      this.rule.npcs.map(n => ({ ...n })),
+      rows,
+      this.npcEnts
+    );
 
     for (const { def, room } of defs) {
       const p = this.placeNpc(def, room, t);
@@ -273,25 +237,28 @@ export class NarrativeLayer {
       n.addComponent(UITransform).setContentSize(26, 62);
       n.setPosition(p.x, p.y, 0);
 
-      // 程序化人形：头 + 身 + 底座，不用贴图也能看出「这里站了个人」
+      // 程序化人形：头 + 身 + 底座，不用贴图也能看出「这里站了个人」。
+      // **脚底必须落在节点 y 上**（= 地板线）：人形图以前整块往下压了 26px，
+      // 身子底边在 −26、影子在 −30 —— 站着就像陷进地板里 / 站到房间前缘外面。
+      // 现在 0 = 脚底，身 0…32，头心 41（顶 50），和 groundYOf 的脚底口径一致。
       const g = n.addComponent(Graphics);
       g.fillColor = new Color(12, 22, 26, 130);
-      g.ellipse(0, -30, 15, 4); g.fill();                    // 脚下影
+      g.ellipse(0, -3, 15, 4); g.fill();                     // 脚下影
       g.fillColor = c;
-      g.circle(0, 14, 9); g.fill();                          // 头
+      g.circle(0, 41, 9); g.fill();                          // 头
       g.fillColor = new Color(c.r, c.g, c.b, 210);
-      g.rect(-9, -26, 18, 32); g.fill();                     // 身
+      g.rect(-9, 0, 18, 32); g.fill();                       // 身
       g.fillColor = new Color(24, 34, 36, 230);
-      g.rect(-9, -26, 18, 6); g.fill();                      // 衣摆
+      g.rect(-9, 0, 18, 6); g.fill();                        // 衣摆
 
       // 头顶名字（常驻，小字）
-      text(n, 'Name', def.name, 10, ROLE_COLOR[def.role] || '#9CA69F', 0, 36, 84, 16);
+      text(n, 'Name', def.name, 10, ROLE_COLOR[def.role] || '#9CA69F', 0, 62, 84, 16);
 
       // 对话气泡：默认隐藏，走近才显示
       const bubble = new Node('Bubble');
       bubble.setParent(n);
       bubble.addComponent(UITransform).setContentSize(360, 44);
-      bubble.setPosition(0, 82, 0);
+      bubble.setPosition(0, 108, 0);
       const bg = bubble.addComponent(Graphics);
       bg.fillColor = new Color(16, 28, 32, 232);
       bg.rect(-180, -21, 360, 42); bg.fill();
@@ -305,7 +272,7 @@ export class NarrativeLayer {
     }
   }
 
-  /** 开场 / 撤离横幅（纯展示，6 秒自动收起） */
+  /** 开场 / 撤离横幅（纯展示，6 秒自动收起；v63.1 起 NPC 落点吃 v 纵深） */
   showBanner(msg: string, seconds = 4): void {
     if (!this.banner || !this.bannerLabel) return;
     this.bannerLabel.string = msg;

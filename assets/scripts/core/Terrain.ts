@@ -113,6 +113,11 @@ export interface TerrainDef {
   cameraW?: number;
   cameraH?: number;
   floorLines: number[];        // 由高到低，角色脚底 y
+  /**
+   * 箱体纵深 d（一间房从后墙到最前沿的投影像素）。搭建平台的 v 就是纵深比例，
+   * 换算成屏幕偏移要乘它：Δ = (STAND_Z − v)·d。缺省 44（LevelBoxLayout 的默认深度）。
+   */
+  depth?: number;
   rooms: TerrainRoom[];
   ladders: TerrainLadder[];
   gate: TerrainGate;

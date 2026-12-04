@@ -383,6 +383,7 @@ export function terrainFromLevel(data: LevelData): LevelTerrainResult {
     cameraW: geo.worldW + 40,
     cameraH: geo.worldH + 40 + 800,
     floorLines,
+    depth: d,
     rooms,
     ladders,
     gate,

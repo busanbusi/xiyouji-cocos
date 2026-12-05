@@ -75,6 +75,8 @@ interface NarrativeDoc { version: number; rules: Record<string, NarrativeRule>; 
 interface NpcView {
   def: NarrativeNpcDef;
   node: Node;
+  /** 头顶常驻名字（气泡一出来就让位，避免两个字叠在一起糊成一片） */
+  nameNode: Node | null;
   bubble: Node;
   label: Label;
   x: number;
@@ -99,6 +101,16 @@ function colorOf(hex: string): Color {
     parseInt(h.slice(2, 4), 16),
     parseInt(h.slice(4, 6), 16)
   );
+}
+
+/**
+ * 估算一行文字宽度（Label 还没排版时的兜底）：中文 / 全角按 1em，西文按 0.56em。
+ * 只在 `updateRenderData` 没算出尺寸（节点刚建、还没进渲染批次）时用到。
+ */
+function estimateTextWidth(s: string, fontSize: number): number {
+  let w = 0;
+  for (const ch of s) w += /[\u2E80-\uFFEF]/.test(ch) ? fontSize : fontSize * 0.56;
+  return w;
 }
 
 export class NarrativeLayer {
@@ -253,22 +265,56 @@ export class NarrativeLayer {
 
       // 头顶名字（常驻，小字）
       text(n, 'Name', def.name, 10, ROLE_COLOR[def.role] || '#9CA69F', 0, 62, 84, 16);
+      const nameNode = n.getChildByName('Name');
 
-      // 对话气泡：默认隐藏，走近才显示
+      /**
+       * 对话气泡：默认隐藏，走近才显示。
+       *
+       * **宽度跟着文字走、贴着人物头顶**（以前写死 360×44、挂在头顶上方 58px，
+       * 五个字也拉出半个房间的横条，把整间房挡掉了）。
+       * 量宽用 Label 自己的 auto-size：先临时显示、强制排一次版拿到文字尺寸，
+       * 再按尺寸画圆角底、最后收起来；拿不到（未排版）就按字数估一个。
+       */
       const bubble = new Node('Bubble');
       bubble.setParent(n);
-      bubble.addComponent(UITransform).setContentSize(360, 44);
-      bubble.setPosition(0, 108, 0);
+      const bubUi = bubble.addComponent(UITransform);
+      bubble.active = true;                       // 量尺寸时得是激活的，否则不排版
+      const label = text(bubble, 'Line', def.line, 12, Hex.paper2, 0, 0, 0, 0);
+      label.overflow = Label.Overflow.NONE;       // 单行、节点跟着文字长
+      label.lineHeight = 16;
+      label.updateRenderData(true);
+      const txt = label.node.getComponent(UITransform)!;
+      let tw = txt.width;
+      let th = txt.height;
+      if (!(tw > 1) || !(th > 1)) {               // 兜底：按字数估（中文 1em，西文 0.56em）
+        tw = estimateTextWidth(def.line, 12);
+        th = 16;
+      }
+      // 太长就折行，别横向铺开
+      const MAX_TEXT_W = 150;
+      if (tw > MAX_TEXT_W) {
+        label.overflow = Label.Overflow.RESIZE_HEIGHT;
+        txt.width = MAX_TEXT_W;
+        label.updateRenderData(true);
+        tw = MAX_TEXT_W;
+        th = Math.max(th, txt.height);
+      }
+      const bw = Math.max(56, tw) + 18;
+      const bh = Math.max(22, th) + 8;
+      bubUi.setContentSize(bw, bh);
+      txt.setContentSize(tw, th);
+      // 气泡就在头顶：人形 0…50（见上面的画法），留 6px 再往上
+      bubble.setPosition(0, 50 + 6 + bh / 2, 0);
+
       const bg = bubble.addComponent(Graphics);
       bg.fillColor = new Color(16, 28, 32, 232);
-      bg.rect(-180, -21, 360, 42); bg.fill();
+      bg.roundRect(-bw / 2, -bh / 2, bw, bh, 6); bg.fill();
       bg.lineWidth = 1.2;
       bg.strokeColor = c;
-      bg.rect(-180, -21, 360, 42); bg.stroke();
-      const label = text(bubble, 'Line', def.line, 12, Hex.paper2, 0, 0, 344, 38);
+      bg.roundRect(-bw / 2, -bh / 2, bw, bh, 6); bg.stroke();
       bubble.active = false;
 
-      this.npcs.push({ def, node: n, bubble, label, x: p.x, y: p.y, layer: p.layer, shown: false });
+      this.npcs.push({ def, node: n, nameNode, bubble, label, x: p.x, y: p.y, layer: p.layer, shown: false });
     }
   }
 
@@ -298,6 +344,8 @@ export class NarrativeLayer {
       if (near === v.shown) continue;
       v.shown = near;
       v.bubble.active = near;
+      // 气泡贴着脑袋（底部只离头顶 6px），名字正好占着那块地方 —— 说话时先让名字收起来
+      if (v.nameNode && v.nameNode.isValid) v.nameNode.active = !near;
     }
   }
 

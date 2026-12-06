@@ -156,6 +156,8 @@ export interface StairGeo {
   zBase: number;
   /** 压到了楼下那段梯子的洞口（真堵路）；渲染器只用来标红 */
   blocked: boolean;
+  /** 贴素材的爬升折线（相对梯脚的 [dx,dy]），由 LevelTerrain 转成 ladder.path */
+  artPath?: number[][];
   /** 梯身左沿，绝对 x */
   xa: number;
   /** 参与本层墙体排序用的 x */
@@ -558,6 +560,8 @@ export function buildGeometry(data: LevelData): LevelGeometry {
       gL, gU, pos: posUse, N, sw, sh, bh,
       run, du, ux0, uz0, wid, zTop, zBase,
       blocked, xa: xaL, sortX,
+      artPath: Array.isArray((st as unknown as { artPath?: unknown }).artPath)
+        ? (st as unknown as { artPath: number[][] }).artPath : undefined,
       hole: hres ? { a: hres.a, b: hres.b, z0: hz0, z1: hz1 } : null
     });
     if (hres) {

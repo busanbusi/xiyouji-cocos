@@ -69,6 +69,11 @@ export interface TerrainLadder {
    */
   xBottom?: number;
   xTop?: number;
+  /**
+   * 贴素材的爬升折线（脚底口径，按 y 升序）。没有就用 xBottom→xTop 的直线。
+   * AI 重绘的底图里楼梯斜率和箱体几何常常对不上，折线让整个人贴着画出来的踏面走。
+   */
+  path?: Array<{ x: number; y: number }>;
 }
 
 export interface TerrainGate { x: number; y: number; w: number; h: number; ladder: number }
@@ -298,6 +303,17 @@ export function ladderFor(t: TerrainDef, from: number, dir: number, x: number): 
  * 否则斜梯上的人会被拉回梯段中点，看着像贴在半空。
  */
 export function ladderXAt(l: TerrainLadder, y: number): number {
+  if (l.path && l.path.length >= 2) {
+    const p = l.path;
+    if (y <= p[0].y) return p[0].x;
+    if (y >= p[p.length - 1].y) return p[p.length - 1].x;
+    for (let i = 1; i < p.length; i++) {
+      if (y > p[i].y) continue;
+      const a = p[i - 1], b = p[i];
+      const f = (y - a.y) / Math.max(1e-3, b.y - a.y);
+      return a.x + (b.x - a.x) * f;
+    }
+  }
   const xb = l.xBottom ?? l.x;
   const xt = l.xTop ?? l.x;
   const span = l.yTop - l.yBottom;

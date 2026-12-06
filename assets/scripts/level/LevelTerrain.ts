@@ -111,15 +111,28 @@ export function terrainFromLevel(data: LevelData): LevelTerrainResult {
     const px = sg.gL.off + sg.ux0 + sg.du * sg.run * 0.5 - zFoot * d + geo.ox;
     const xBottom = isMid ? px : sg.gL.off + sg.ux0 - zFoot * d + geo.ox;
     const xTop = isMid ? px : sg.gL.off + sg.ux0 + sg.du * sg.run - zFoot * d + geo.ox;
+    const yBottom = floorLines[Math.max(fromT, toT)];
+    const yTop = floorLines[Math.min(fromT, toT)];
+    // artPath：相对梯脚 (xBottom,yBottom) 的偏移点，用来让爬升折线贴住底图里画出来的楼梯。
+    // 老关卡没有这个字段就走原来的直线，行为完全不变。
+    const rawPath = (sg as unknown as { artPath?: unknown }).artPath;
+    let path: TerrainLadder['path'] | undefined;
+    if (Array.isArray(rawPath) && rawPath.length >= 2) {
+      const pts = rawPath
+        .filter(q => Array.isArray(q) && q.length >= 2 && q.slice(0, 2).every(Number.isFinite))
+        .map(q => ({ x: xBottom + Number(q[0]), y: yBottom + Number(q[1]) }))
+        .sort((a, b) => a.y - b.y);
+      if (pts.length >= 2) path = pts;
+    }
     ladders.push({
       id: lid++,
       x: px,
       xBottom, xTop,
       from: fromT,
       to: toT,
-      yTop: floorLines[Math.min(fromT, toT)],
-      yBottom: floorLines[Math.max(fromT, toT)],
-      gate: false
+      yTop, yBottom,
+      gate: false,
+      ...(path ? { path } : {})
     });
   }
 

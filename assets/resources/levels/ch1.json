@@ -1,7 +1,7 @@
 {
   "schema": "gengking.chapter/v1",
   "schemaVersion": 1,
-  "exportedAt": "2026-11-29T13:42:43.664Z",
+  "exportedAt": "2026-12-06T02:49:54.251Z",
   "source": "浏览器 localStorage gengking.levelStudio.v1（用户在 7458 搭建的完整 81 关）",
   "levels": [
     {
@@ -266,7 +266,9 @@
           "dir": "auto",
           "pos": "right",
           "width": 30,
-          "steps": 8
+          "steps": 8,
+          "dx": 0,
+          "artPath": [[0, 0], [-49, 23], [182, 136], [160, 180]]
         }
       ],
       "entities": [
@@ -625,8 +627,8 @@
           "type": "npc",
           "layer": 0,
           "room": 1,
-          "u": 0.1,
-          "v": 0.5,
+          "u": 0.5,
+          "v": 0.2,
           "onRoof": false,
           "label": "",
           "role": "seeker",
@@ -648,9 +650,9 @@
         {
           "type": "npc",
           "layer": 2,
-          "room": 2,
-          "u": 0.04,
-          "v": 0.5,
+          "room": 3,
+          "u": 0.45,
+          "v": 0.2,
           "onRoof": false,
           "label": "",
           "role": "target",
@@ -662,12 +664,36 @@
           "layer": 0,
           "room": 3,
           "u": 0.1,
-          "v": 0.5,
+          "v": 0.2,
           "onRoof": false,
           "label": "",
           "role": "bystander",
           "name": "香客",
           "line": "有人花钱买通了看守。"
+        },
+        {
+          "type": "npc",
+          "layer": 1,
+          "room": 1,
+          "u": 0.55,
+          "v": 0.2,
+          "onRoof": false,
+          "label": "",
+          "role": "seeker",
+          "name": "小旋风",
+          "line": "呵呵哈哈哈"
+        },
+        {
+          "type": "npc",
+          "layer": 0,
+          "room": 2,
+          "u": 0.45,
+          "v": 0.2,
+          "onRoof": false,
+          "label": "",
+          "role": "target",
+          "name": "大旋风",
+          "line": "大王叫我来选山哟"
         }
       ],
       "leafArt": "",

@@ -1313,7 +1313,13 @@ function normalizeScene(raw){
       width: st.width == null ? null : clampNum(st.width, 22, 64, 30),
       steps: st.steps == null ? null : clampInt(st.steps, 4, 16, 8),
       // v47：横向微调（世界像素），对不准底图的梯子就填几像素推过去
-      dx: st.dx == null ? 0 : clampInt(st.dx, -240, 240, 0)
+      dx: st.dx == null ? 0 : clampInt(st.dx, -240, 240, 0),
+      // 贴素材爬升折线：相对梯脚的 [dx,dy] 偏移，平台不编辑但保存时要原样带回，
+      // 否则在平台里存一次，人物又不贴画出来的楼梯了。
+      artPath: Array.isArray(st.artPath)
+        ? st.artPath.filter(q => Array.isArray(q) && q.length >= 2 && q.slice(0, 2).every(n => typeof n === 'number' && isFinite(n)))
+            .map(q => [q[0], q[1]])
+        : undefined
     };
   });
 
@@ -1906,7 +1912,8 @@ function sceneToStored(s){
       doorHeights: (L.doorHeights || []).slice(),
       doorStyles: (L.doorStyles || []).slice()
     })),
-    stairs: s.stairs.map(st => ({ id: st.id, r: st.r, i: st.i, j: st.j, dir: st.dir, pos: st.pos, width: st.width, steps: st.steps, dx: st.dx || 0 })),
+    stairs: s.stairs.map(st => ({ id: st.id, r: st.r, i: st.i, j: st.j, dir: st.dir, pos: st.pos, width: st.width, steps: st.steps, dx: st.dx || 0,
+      ...(Array.isArray(st.artPath) && st.artPath.length >= 2 ? { artPath: st.artPath } : {}) })),
     entities: s.entities.map(e => ({ id: e.id, type: e.type, layer: e.layer, room: e.room, u: e.u, v: e.v, onRoof: !!e.onRoof, label: e.label,
       ...(e.type === 'npc' ? { role: e.role || 'bystander', name: e.name || '', line: e.line || '' } : {}) })),
     leafArt: s.leafArt || '',

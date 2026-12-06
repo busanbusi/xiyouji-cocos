@@ -136,7 +136,15 @@ export function parseLevel(raw: unknown): LoadResult {
       // 老存档的 in/out 表示纵深，已废弃；统一归到「贴左墙」
       pos: (s.pos === 'mid' || s.pos === 'right') ? s.pos : 'left',
       width: num(s.width, 22, 64, box.stairWidth),
-      steps: int(s.steps, 4, 16, box.stairSteps)
+      steps: int(s.steps, 4, 16, box.stairSteps),
+      // v47/v63：这两个字段是「把几何梯对准 AI 底图梯」的旋钮。
+      // 以前漏了 dx，台面上调完导出，游戏里根本没生效 —— 人物自然对不上素材楼梯。
+      dx: Number.isFinite(Number(s.dx)) ? Number(s.dx) : undefined,
+      artPath: Array.isArray(s.artPath)
+        ? s.artPath
+            .filter((q: unknown) => Array.isArray(q) && q.length >= 2 && q.slice(0, 2).every((n: unknown) => Number.isFinite(Number(n))))
+            .map((q: number[]) => [Number(q[0]), Number(q[1])])
+        : undefined
     };
     const lo = layers[st.fromLayer];
     const up = layers[st.toLayer];

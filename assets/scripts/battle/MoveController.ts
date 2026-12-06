@@ -214,8 +214,12 @@ export class MoveController {
     const destY = playerYOf(t, dest);
     // 上行到 xTop（上层落点）、下行到 xBottom（下层梯脚）；旧档没有这两字段就退回中点
     const up = dest < s.layer;             // 地形层号小 = 更高层
-    const destX = up ? (ladder.xTop ?? ladder.x) : (ladder.xBottom ?? ladder.x);
-    const footX = up ? (ladder.xBottom ?? ladder.x) : (ladder.xTop ?? ladder.x);
+    // 有贴素材折线时，两端也按折线取（折线末点通常就在上层梯口，不能再用几何中点）
+    const path = ladder.path;
+    const xLo = path ? path[0].x : (ladder.xBottom ?? ladder.x);
+    const xHi = path ? path[path.length - 1].x : (ladder.xTop ?? ladder.x);
+    const destX = up ? xHi : xLo;
+    const footX = up ? xLo : xHi;
 
     /**
      * v52b：先走到**本层梯脚**再沿斜梯爬。

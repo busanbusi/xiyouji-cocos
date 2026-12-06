@@ -1,18 +1,25 @@
 #!/usr/bin/env node
 /**
- * 统一工作台门户 · 一个入口整合三个界面
+ * 统一工作台 · 单端口单进程入口
  * ===========================================================================
- * http://localhost:7470/
- *   · 关卡搭建  → 代理 7458「关卡搭建平台.html」（你在 7458 搭的 81 关原样可编辑）
- *   · 小兵预览  → 本服务直接托管「小兵动作-预览.html / 小兵序列帧-预览.html」
- *   · 配置管理  → 代理 7460「游戏配置管理平台」
+ * http://localhost:7470/          统一首页
+ *   · /studio/…   → 关卡搭建平台（7458 的路由处理器，进程内直接调用）
+ *   · /config/…   → 游戏配置管理（7460 的路由处理器，进程内直接调用）
+ *   · /minion     → 小兵预览静态页
+ *   · /api/chapter|level|art|recache → 关卡服务接口
+ *   · /api/config|catalog|generate   → 配置服务接口
  *
- * 为什么不改原页面：关卡搭建平台是一个 26 万字节的成熟单文件应用，门点位、
- * 搜索点、圆顶门、贴图都已调好。原样内嵌，你的关卡和交互一个都不动。
+ * 历史版本是 7470 门户 + 7458 / 7460 两个后端 + 本地 HTTP 反向代理。
+ * 现在三个服务的**路由处理器**都挂进同一个 Node 进程，不再有 7458 / 7460 监听端口，
+ * 也不再有进程间代理：页面路径照旧，接口路径照旧，少两个进程要保活。
  *
- * 只用 Node 内置模块。启动：
- *   node tools/portal/server.js
- *   PORT=8080 node tools/portal/server.js
+ * 为什么接口要按前缀分流：搭建页和配置页都把接口写成根路径 /api/*，
+ * 但两者的接口不重叠（关卡用 chapter/level/art/recache，配置用 config/catalog/generate）。
+ * /api/health 两边都会调，统一返回合并后的健康信息。
+ *
+ * 启动：node tools/portal/server.js
+ *       PORT=8080 node tools/portal/server.js
+ * 只用 Node 内置模块，无需 npm install。
  * ===========================================================================
  */
 'use strict';
@@ -23,8 +30,9 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..');
 const PORTAL_HTML = path.join(__dirname, 'index.html');
 const PORT = Number(process.env.PORT || 7470);
-const STUDIO_PORT = Number(process.env.STUDIO_PORT || 7458);   // 关卡搭建
-const CONFIG_PORT = Number(process.env.CONFIG_PORT || 7460);   // 配置管理
+
+const level = require('../level-server/server.js');
+const config = require('../config-server/server.js');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -39,49 +47,62 @@ function warm() {
 }
 function send(res, code, body, type) {
   const buf = Buffer.isBuffer(body) ? body : Buffer.from(String(body), 'utf8');
-  res.writeHead(code, { 'Content-Type': type || 'application/json; charset=utf-8',
-    'Content-Length': buf.length, 'Cache-Control': 'no-store' });
+  res.writeHead(code, {
+    'Content-Type': type || 'application/json; charset=utf-8',
+    'Content-Length': buf.length,
+    'Cache-Control': 'no-store'
+  });
   res.end(buf);
 }
 function json(res, code, obj) { send(res, code, JSON.stringify(obj)); }
 
 /**
- * 反向代理到本地端口。iframe 里页面的相对路径 /api/... 会打到本服务，
- * 这里按前缀转发到对应后端，并把响应原样回传。
+ * 进程内调用子服务的路由处理器。
+ * 直接改 req.url 再交给它 —— 每个请求对象独立，处理器只读一次 url，
+ * 之后的 body 读取仍走同一个 IncomingMessage，stream 语义不变。
  */
-function proxy(req, res, targetPort, pathPrefix) {
-  const target = pathPrefix ? req.url.slice(pathPrefix.length) || '/' : req.url;
-  const opts = {
-    host: '127.0.0.1', port: targetPort, path: target,
-    method: req.method, headers: Object.assign({}, req.headers, { host: '127.0.0.1:' + targetPort })
-  };
-  const upstream = http.request(opts, up => {
-    res.writeHead(up.statusCode || 502, up.headers);
-    up.pipe(res);
-  });
-  upstream.on('error', e => {
-    console.warn('[portal] 代理失败 :' + targetPort + target, e.message);
-    if (!res.headersSent) json(res, 502, { error: '后端服务未启动（端口 ' + targetPort + '）', detail: e.message });
-    else res.end();
-  });
-  if (req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH') req.pipe(upstream);
-  else upstream.end();
+function dispatch(handler, req, res, prefix) {
+  if (prefix) req.url = req.url.slice(prefix.length) || '/';
+  return handler(req, res);
 }
+
+/** 关卡 / 配置的接口前缀（互不重叠） */
+const LEVEL_API = new Set(['/api/chapter', '/api/level', '/api/art', '/api/recache']);
+const CONFIG_API = new Set(['/api/config', '/api/catalog', '/api/generate']);
 
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://localhost');
   const p = decodeURIComponent(u.pathname);
   try {
-    // 门户自身的存活探针（带 portal 前缀，不跟搭建平台的 /api/* 冲突）
-    if (p === '/portal/health') return json(res, 200, { ok: true, port: PORT, studio: STUDIO_PORT, config: CONFIG_PORT });
+    // 门户存活探针
+    if (p === '/portal/health') {
+      return json(res, 200, {
+        ok: true, port: PORT, mode: 'unified',
+        studio: 'in-process', config: 'in-process',
+        chapter: 'ch1', levels: 81
+      });
+    }
 
-    // ⚠ 关卡搭建平台页面里的 fetch 全是「相对根路径」：/api/health、/api/chapter、
-    //   /api/level、/api/art 等。iframe 的 src 是 /studio/，但浏览器地址栏是门户域名，
-    //   这些相对路径会打到 7470 的根 /api/*，而不是 /studio/api/*。
-    //   若不转发：页面探测服务失败 → 退回 7470 这个全新 origin 的空 localStorage →
-    //   现场 seed 一套默认关卡，看起来就是「素材/门框全丢、关卡像新生成的」。
-    //   所以根 /api/* 必须原样转发到 7458，让搭建页读到真实工程 ch1.json。
-    if (p.startsWith('/api/')) return proxy(req, res, STUDIO_PORT, '');
+    // 两边都会调 /api/health：返回合并信息，页面各取所需字段
+    if (p === '/api/health') {
+      return json(res, 200, {
+        ok: true, root: ROOT, chapter: 'ch1', levels: 81,
+        studio: true, cached: true,
+        authRequired: false, keys: 0
+      });
+    }
+
+    // 根 /api/* 分流到两个子服务的处理器
+    if (p.startsWith('/api/')) {
+      if (LEVEL_API.has(p) || p.startsWith('/api/art/') || p.startsWith('/api/level/') || p.startsWith('/api/chapter/')) {
+        if (p === '/api/recache') config.warmCache();   // 两边缓存一起刷
+        return dispatch(level.handler, req, res, '');
+      }
+      for (const k of CONFIG_API) {
+        if (p === k || p.startsWith(k + '/')) return dispatch(config.handler, req, res, '');
+      }
+      return json(res, 404, { error: '未知接口：' + p });
+    }
 
     // 统一首页
     if (p === '/' || p === '/index.html') {
@@ -89,11 +110,15 @@ const server = http.createServer((req, res) => {
       return send(res, 200, MEM.home, MIME['.html']);
     }
 
-    // 关卡搭建（7458）：/studio/... → 7458/...
-    if (p === '/studio' || p.startsWith('/studio/')) return proxy(req, res, STUDIO_PORT, '/studio');
+    // 关卡搭建（7458 的处理器，去掉 /studio 前缀）
+    if (p === '/studio' || p.startsWith('/studio/')) {
+      return dispatch(level.handler, req, res, '/studio');
+    }
 
-    // 配置管理（7460）：/config/... → 7460/...
-    if (p === '/config' || p.startsWith('/config/')) return proxy(req, res, CONFIG_PORT, '/config');
+    // 配置管理（7460 的处理器，去掉 /config 前缀）
+    if (p === '/config' || p.startsWith('/config/')) {
+      return dispatch(config.handler, req, res, '/config');
+    }
 
     // 小兵预览：本服务直接托管工程根目录的静态页
     if (p === '/minion-seq' || p === '/minion-seq.html') {
@@ -105,7 +130,7 @@ const server = http.createServer((req, res) => {
       if (fs.existsSync(f)) return send(res, 200, fs.readFileSync(f), MIME['.html']);
     }
 
-    // 美术资源：小兵预览页会请求 assets/resources/...
+    // 美术资源
     if (p.startsWith('/assets/resources/')) {
       const f = path.resolve(ROOT, '.' + p);
       if (f.startsWith(path.join(ROOT, 'assets', 'resources')) && fs.existsSync(f) && fs.statSync(f).isFile()) {
@@ -121,16 +146,25 @@ const server = http.createServer((req, res) => {
 });
 
 warm();
+level.warmCache();
+config.warmCache();
+
 server.on('error', err => {
-  if (err.code === 'EADDRINUSE') console.error(`\n  ✗ 端口 ${PORT} 已占用。打开 http://localhost:${PORT}/ 复用，或先停掉旧进程。\n`);
-  else console.error('  ✗ 启动失败：', err.message);
+  if (err.code === 'EADDRINUSE') {
+    console.error(`\n  ✗ 启动失败：端口 ${PORT} 已被占用。\n    先停旧进程，或换个端口：PORT=8080 node tools/portal/server.js\n`);
+  } else console.error('  ✗ 启动失败：', err.message);
   process.exit(1);
 });
-server.listen(PORT, '0.0.0.0', () => {
+
+server.listen(PORT, '127.0.0.1', () => {
   console.log('');
-  console.log('  统一工作台已启动');
+  console.log('  统一工作台已启动（单进程 / 单端口）');
   console.log('  ────────────────────────────────────────────');
   console.log(`  打开：  http://localhost:${PORT}/`);
-  console.log(`  关卡搭建 → ${STUDIO_PORT} · 配置管理 → ${CONFIG_PORT} · 小兵预览 → 本地静态页`);
+  console.log(`  关卡：  /studio/  → 进程内关卡服务（81 关）`);
+  console.log(`  配置：  /config/  → 进程内配置服务`);
+  console.log(`  预览：  /minion`);
+  console.log(`  工程：  ${ROOT}`);
+  console.log('  停止：  Ctrl + C');
   console.log('');
 });

@@ -269,7 +269,7 @@ function mergeLevel(chapterDoc, level) {
 
 /* ---------------------------------------------------------------- 路由 */
 
-const server = http.createServer(async (req, res) => {
+const handler = async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const p = decodeURIComponent(url.pathname);
 
@@ -407,11 +407,14 @@ const server = http.createServer(async (req, res) => {
     console.error('[studio] 处理失败：', e && e.message);
     return json(res, 500, { error: e && e.message });
   }
-});
+};
+
+const server = http.createServer(handler);
 
 // 启动即预热（趁 fs 句柄有效）
 warmCache();
 
+if (require.main === module) {
 server.on('error', err => {
   if (err.code === 'EADDRINUSE') {
     console.error(`\n  ✗ 启动失败：端口 127.0.0.1:${PORT} 已被占用。`);
@@ -431,3 +434,7 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log('  停止：  Ctrl + C');
   console.log('');
 });
+}
+
+/** 统一服务：作为模块引入时只拿 handler，不监听端口 */
+module.exports = { handler, warmCache };

@@ -1,30 +1,27 @@
 #!/usr/bin/env bash
-# 统一工作台 · 启动指引
+# 统一工作台 · 单进程启动指引
 # ============================================================
-# 三个服务各占一个端口，各自独立启动（不要在同一终端前台连起三个）。
-# 打开统一入口：http://localhost:7470/
+# 现在只有一个端口，一条命令：
+#   cd xiyouji-cocos && node tools/portal/server.js
 #
-# 终端 1（关卡搭建，含你真实的 81 关）：
-#   cd xiyouji-cocos && PORT=7458 node tools/level-server/server.js
-# 终端 2（配置管理）：
-#   cd xiyouji-cocos && PORT=7460 node tools/config-server/server.js
-# 终端 3（统一门户）：
-#   cd xiyouji-cocos && PORT=7470 node tools/portal/server.js
+# 页面入口（都在 7470 下）：
+#   http://localhost:7470/          统一首页
+#   http://localhost:7470/studio/   关卡搭建（81 关）
+#   http://localhost:7470/config/   配置管理
+#   http://localhost:7470/minion    小兵预览
 #
-# 或者用 PM2 一次起三个（推荐服务器部署）：
+# 常驻部署（推荐）：
 #   pm2 start tools/portal/ecosystem.config.js && pm2 save
+#
+# 原 7458 / 7460 两个服务已并入本进程，不再监听端口。
 # ============================================================
 set -e
 cd "$(dirname "$0")/../.."
 
-echo "检查端口占用："
-for port in 7458 7460 7470; do
-  if lsof -tiTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
-    echo "  ✓ $port 已在运行"
-  else
-    echo "  ✗ $port 未启动"
-  fi
-done
-echo ""
-echo "统一工作台：http://localhost:7470/"
-echo "（若某端口未启动，按本文件顶部说明在单独终端启动，或用 PM2 一键起）"
+PORT="${PORT:-7470}"
+if lsof -tiTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+  echo "✓ $PORT 已在运行：http://localhost:$PORT/"
+else
+  echo "✗ $PORT 未启动。执行：node tools/portal/server.js"
+fi
+echo "统一工作台：http://localhost:$PORT/"

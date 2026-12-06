@@ -434,7 +434,7 @@ function generateCharacters(data) {
 
 /* ---------------------------------------------------------------- 路由 */
 
-const server = http.createServer(async (req, res) => {
+const handler = async (req, res) => {
   const u = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const p = decodeURIComponent(u.pathname);
 
@@ -583,12 +583,15 @@ const server = http.createServer(async (req, res) => {
     console.error('[config] 处理失败：', e && e.message);
     return json(res, 500, { error: e && e.message });
   }
-});
+};
+
+const server = http.createServer(handler);
 
 // 启动即预热：趁 fs 句柄有效，把页面 / 配置 / 图片 / 备份全读进内存
 warmCache();
 
 /** 端口被占用时给一句人话，而不是甩一屏 Node 堆栈（用户报「启动失败」的根因） */
+if (require.main === module) {
 server.on('error', err => {
   if (err.code === 'EADDRINUSE') {
     console.error('');
@@ -616,3 +619,7 @@ server.listen(PORT, HOST, () => {
   console.log('  停止：  Ctrl + C  或  bash tools/config-server/stop.sh');
   console.log('');
 });
+}
+
+/** 统一服务：作为模块引入时只拿 handler，不监听端口 */
+module.exports = { handler, warmCache };

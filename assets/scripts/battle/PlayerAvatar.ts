@@ -257,6 +257,9 @@ export class PlayerAvatar {
   private lastAttackSeq = 0;
   private lastHp = 100;
   private hurtT = 0;
+  /** 持续掉血是每帧几分之一，不能每帧都把染红时间重置成满值（那就会一直红） */
+  private hurtAccum = 0;
+  private hurtFlashCd = 0;
   private mode: AvatarMode = 'idle';
   /**
    * 整体身体缩放（在 AvatarLayout.scale 之上再乘一次）。
@@ -753,8 +756,16 @@ export class PlayerAvatar {
     this.lastPlayerY = py;
     this.hasLastPos = true;
     if (this.hurtT > 0) this.hurtT = Math.max(0, this.hurtT - dt);
-    if (s.hp < this.lastHp) this.hurtT = AvatarLayout.hurtSeconds;
+    if (this.hurtFlashCd > 0) this.hurtFlashCd = Math.max(0, this.hurtFlashCd - dt);
+    // 小兵伤害是按 dt 连续扣的，hp 每帧都在掉。累计到一次「像样的命中」才闪一次，
+    // 并且两次闪之间留冷却 —— 受到攻击时才变红，但不会长红 / 高频闪。
+    if (s.hp < this.lastHp) this.hurtAccum += this.lastHp - s.hp;
     this.lastHp = s.hp;
+    if (this.hurtAccum >= 5 && this.hurtFlashCd <= 0) {
+      this.hurtAccum = 0;
+      this.hurtFlashCd = 0.9;
+      this.hurtT = AvatarLayout.hurtSeconds;
+    }
 
     const moving = Math.abs(s.moveAxis.x) > AvatarLayout.moveDead;
     if (moving) this.facing = s.moveAxis.x > 0 ? 1 : -1;

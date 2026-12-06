@@ -758,11 +758,16 @@ export class PlayerAvatar {
 
     const moving = Math.abs(s.moveAxis.x) > AvatarLayout.moveDead;
     if (moving) this.facing = s.moveAxis.x > 0 ? 1 : -1;
-    // 站着不动时摇杆归零，靠「命中事件」把朝向拨到目标那一侧：
-    // 近战自动攻击选中谁、技能打中谁，就朝谁挥（根节点的 x 缩放会连带翻转挥杖特效）。
+    /**
+     * 攻击时朝向目标，不跟摇杆走。站桩时 moveAxis=0 不会自己翻面；边走边打时
+     * 如果按摇杆朝向，人往右走、怪在左边还是要朝右边挥。整个 cast 窗口都锁在目标侧，
+     * 挥完再交回摇杆（否则同一击里每帧来回翻）。根节点 x 缩放会连带翻转挥杖帧里的斩击。
+     */
     const newHit = s.attackSeq > this.lastAttackSeq;
     this.lastAttackSeq = s.attackSeq;
-    if (!moving && newHit && s.attackFace) this.facing = s.attackFace > 0 ? 1 : -1;
+    if (s.attackFace && ((s.castT || 0) > 0 || (!moving && newHit))) {
+      this.facing = s.attackFace > 0 ? 1 : -1;
+    }
 
     // 新的一击：换下一套攻击模组（只有一套时恒为 0，多套时轮播，肉眼看得出差别）
     const casting = (s.castT || 0) > 0;

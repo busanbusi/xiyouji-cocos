@@ -320,8 +320,21 @@ export class AutoCombat {
 
     // 自动攻击：每 0.45s 打同层水平距离最近的目标
     s.atkCd -= dt;
-    const candidates = s.enemies.filter(e => e.layer === s.layer);
-    if (s.atkCd <= 0 && candidates.length > 0) {
+    /**
+     * 自动挥杖：只打**同一层、同一高度**的小兵。
+     *
+     * 以前只比 e.layer === s.layer，而爬梯途中 s.layer 还是出发层，
+     * 人已经悬在梯段半空，脚下的怪还在它那一层 —— 看着就是「没敌人也在空中挥杖」。
+     * 玩家脚底 = player.y − playerRadius，怪站在地板线上，两者差 16px；
+     * 限制在 2 倍半径内，斜梯中途（离地几十像素）自然不再命中。
+     * 停在梯子上（ladderId 非 null）时也一律不挥杖。
+     */
+    const onLadder = s.ladderId !== null || s.climbDir !== 0;
+    const myFootY = s.player.y - BattleLayout.playerRadius;
+    const candidates = s.enemies.filter(e =>
+      e.layer === s.layer && Math.abs(e.y - myFootY) <= BattleLayout.playerRadius * 2
+    );
+    if (s.atkCd <= 0 && candidates.length > 0 && !onLadder) {
       s.atkCd = 0.45;
       let nearest = candidates[0];
       let nd = Math.abs(nearest.x - s.player.x);

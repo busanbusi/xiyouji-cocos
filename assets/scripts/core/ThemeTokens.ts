@@ -241,6 +241,7 @@ export const BattleLayout = {
   // v37e：已移除搜索点磁吸辅助（会把玩家钉死在点上、导致走不动 + 搜索反复启停）
   playerAttackRange: 64,  // 玩家自动攻击触发范围；只有小兵进圈才挥杖
   enemyAttackRange: 50,   // 小兵攻击触发范围；同时也是贴身停步距离（36 时两人身体会叠在一起）
+  autoClimbReach: 96,     // 按上下时允许自动走到梯脚的最大距离，超出就提示玩家自己走过去
   dwellSeconds: 0.6,      // 走到道具下、静止停留多久自动开始解锁（无需点击）
   dwellMoveTol: 2,        // 单帧位移超过该设计像素视为「还在走」，停留计时归零
   playerSpeed: 210,       // 设计像素 / 秒

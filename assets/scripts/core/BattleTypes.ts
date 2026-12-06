@@ -109,6 +109,8 @@ export interface BattleState {
   target: Point | null;
   /** 摇杆方向，分量范围 [-1,1]，y 向上为正；松杆归零 */
   moveAxis: Point;
+  /** 爬梯时给角色朝向的提示（MoveController 按梯段走向写入，PlayerAvatar 优先采用） */
+  faceHint?: number;
   climbDir: number;         // 0=未在攀爬（可能停在梯子上）；-1=去更高层；+1=去更低层
   climbCooldown: number;    // 换层完成后的短暂垂直输入冷却（游戏时间秒）
   climbArmed: boolean;      // 垂直输入需「松开再推」才发起下一次换层，防止一直推着连爬/刷提示

@@ -180,9 +180,25 @@ export class MoveController {
       s.climbCooldown = 0.4;
       return;
     }
+    /**
+     * 只自动走一小段到梯脚。以前不管差多远都自动跑过去，
+     * 于是在房间另一头按「下」，人会以 1.4 倍步速横穿几间房钻进另一个梯口 ——
+     * 用户眼里就是「从楼梯上直接掉下来、瞬移到另一个梯子口」。
+     * 超出这个距离就明确提示，由玩家自己走到梯口再按。
+     */
+    const entryX = ladder.from === s.layer ? (ladder.xBottom ?? ladder.x) : (ladder.xTop ?? ladder.x);
+    if (Math.abs(entryX - s.player.x) > BattleLayout.autoClimbReach) {
+      this.toast('离梯口太远，先走到梯子旁再换层');
+      s.climbCooldown = 0.35;
+      return;
+    }
     s.ladderId = ladder.id;
     s.ladderFrom = s.layer;
     s.climbDir = dir;
+    // 爬梯朝向按梯段走向给 PlayerAvatar 用（右梯向上 = 向右，向下 = 向左）
+    const xLo = ladder.path ? ladder.path[0].x : (ladder.xBottom ?? ladder.x);
+    const xHi = ladder.path ? ladder.path[ladder.path.length - 1].x : (ladder.xTop ?? ladder.x);
+    s.faceHint = (xHi - xLo) >= 0 ? (dir < 0 ? 1 : -1) : (dir < 0 ? -1 : 1);
   }
 
   /** 先横向走到梯子口，再沿梯子垂直移动到目标层地板线 */
@@ -228,7 +244,10 @@ export class MoveController {
      * 中途松手停在斜面上时 y 已离开地板，恢复后直接接着爬，不会退回梯脚。
      */
     const onFloor = Math.abs(s.player.y - playerYOf(t, s.layer)) < 8;
-    if (onFloor && Math.abs(footX - s.player.x) > 6) {
+    // 「先走到梯脚」只适用于刚从地板发起攀爬；中途停在梯上再往下时，
+    // 人本来就在梯线上，继续按这段逻辑会让他沿地板又走回另一端的梯口。
+    const onLadderLine = Math.abs(s.player.x - ladderXAt(ladder, s.player.y - BattleLayout.playerRadius)) < 8;
+    if (onFloor && !onLadderLine && Math.abs(footX - s.player.x) > 6) {
       const d = footX - s.player.x;
       s.player.x += Math.sign(d) * Math.min(Math.abs(d), BattleLayout.playerSpeed * 1.4 * dt);
       return;
@@ -244,9 +263,13 @@ export class MoveController {
      *
      * 速度仍按整段斜线的长度折算，节奏和旧版一致。
      */
-    const originY = playerYOf(t, s.layer);
+    /**
+     * 斜率必须按**梯子自身的两端**算，不能用 (destY − playerYOf(t,s.layer))。
+     * 中途松手后往下走时 dest === s.layer（还没换层），那个式子恒等于 0，
+     * stepY 就永远是 0 —— 人卡在梯段半空，按「下」完全没反应。
+     */
     const spanX = destX - footX;
-    const spanY = destY - originY;
+    const spanY = ladder.yTop - ladder.yBottom;
     const slope = Math.hypot(spanX, spanY) > 1 ? Math.abs(spanY) / Math.hypot(spanX, spanY) : 1;
     const dy = destY - s.player.y;
     if (Math.abs(dy) > 4) {
@@ -286,6 +309,9 @@ export class MoveController {
     }
     s.climbArmed = false;
     s.climbDir = dir;
+    const xLo = ladder.path ? ladder.path[0].x : (ladder.xBottom ?? ladder.x);
+    const xHi = ladder.path ? ladder.path[ladder.path.length - 1].x : (ladder.xTop ?? ladder.x);
+    s.faceHint = (xHi - xLo) >= 0 ? (dir < 0 ? 1 : -1) : (dir < 0 ? -1 : 1);
   }
 
   private stopClimb(snap: boolean): void {

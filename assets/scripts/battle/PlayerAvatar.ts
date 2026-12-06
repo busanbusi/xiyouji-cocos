@@ -769,6 +769,8 @@ export class PlayerAvatar {
 
     const moving = Math.abs(s.moveAxis.x) > AvatarLayout.moveDead;
     if (moving) this.facing = s.moveAxis.x > 0 ? 1 : -1;
+    // 人在梯上时朝向按梯段走向，不按摇杆/攻击目标 —— 否则斜梯上会变成「倒着走」
+    if ((s.ladderId !== null || s.climbDir !== 0) && s.faceHint) this.facing = s.faceHint > 0 ? 1 : -1;
     /**
      * 攻击时朝向目标，不跟摇杆走。站桩时 moveAxis=0 不会自己翻面；边走边打时
      * 如果按摇杆朝向，人往右走、怪在左边还是要朝右边挥。整个 cast 窗口都锁在目标侧，

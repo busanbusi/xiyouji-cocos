@@ -129,6 +129,13 @@ export interface BattleState {
   /** 施法动作剩余时间（游戏时间秒）：AutoCombat 命中时置起，驱动唐僧挥杖序列帧；
    *  由 BattleScene.update(dt) 递减，全局时停时随 update 早退一起冻结 */
   castT: number;
+  /**
+   * 最近一次命中的目标在角色哪一侧（+1 右 / −1 左），attackSeq 每次命中 +1。
+   * 站桩自动攻击时 moveAxis=0，光靠摇杆翻不了面 —— 后面来怪还会朝前面挥杖。
+   * PlayerAvatar 靠 attackSeq 的上升沿把朝向切到目标一侧（见 tick）。
+   */
+  attackFace: number;
+  attackSeq: number;
   nextWaveIn: number;
   bossSpawned: boolean;
   lastShown: number;
@@ -207,6 +214,8 @@ export function createBattleState(trial: TrialRuntime): BattleState {
     enemies: [],
     atkCd: 0,
     castT: 0,
+    attackFace: 1,
+    attackSeq: 0,
     nextWaveIn: 6,
     bossSpawned: false,
     lastShown: 0,

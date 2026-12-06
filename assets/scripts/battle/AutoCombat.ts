@@ -346,6 +346,10 @@ export class AutoCombat {
   hurt(e: Enemy, dmg: number): void {
     if (!e || e.hp <= 0) return;
     const s = this.state;
+    // 攻击朝向跟着目标：近战 / 技能 / 分身都走这个统一伤害入口，
+    // 站桩挨打时 moveAxis=0，角色原来不会翻面，怪摸到背后还在朝前面挥杖。
+    s.attackSeq++;
+    if (e.x !== s.player.x) s.attackFace = e.x > s.player.x ? 1 : -1;
     e.hp -= dmg;
     this.hooks.damage(e.x, e.y, dmg);
     if (e.hp <= 0) {

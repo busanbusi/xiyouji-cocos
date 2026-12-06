@@ -340,6 +340,30 @@ export function terrainFromLevel(data: LevelData): LevelTerrainResult {
   widenTo(extract.layer, extract.x);
   widenTo(start.layer, start.x);
 
+  /**
+   * 梯段两端也一样要放宽 —— 这是「爬到梯顶瞬移到别处」的真凶。
+   *
+   * 第 1 关屋顶梯顶端 xTop=899，而屋顶层外沿按「墙厚+半身+余量」只算到 860：
+   * 人沿梯段爬到 899 的那一帧被 clampWalkX 硬夹回 860，横着跳 39px，
+   * 再往下爬又要先走回 899 —— 看着就是「从梯口 1 瞬移到隔壁 2」，
+   * 也正好解释「人没踩在画出来的梯子上」。搜索点 / 撤离点早就有这层保护，梯子漏了。
+   * band 一起收：clampWalkX 是先 band 再 limit，只放宽后者仍会被前者抢先夹住。
+   */
+  const widenBandTo = (layer: number, x: number): void => {
+    const b = walkBands.find(w => w.layer === layer);
+    if (!b || !Number.isFinite(x)) return;
+    if (x < b.x0) b.x0 = x;
+    if (x > b.x1) b.x1 = x;
+  };
+  for (const l of ladders) {
+    const xb = l.xBottom ?? l.x;
+    const xt = l.xTop ?? l.x;
+    widenTo(l.from, xb);
+    widenTo(l.to, xt);
+    widenBandTo(l.from, xb);
+    widenBandTo(l.to, xt);
+  }
+
   /* ---------- 人工边界覆盖（v45，搭建平台「楼体左右边界」拖出来的） ----------
      放在最后一步：人工值必须压过上面所有自动计算（含 widenTo），
      否则玩家拖到哪都会被安全放宽再改回去，白调。

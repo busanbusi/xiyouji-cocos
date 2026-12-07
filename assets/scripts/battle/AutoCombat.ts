@@ -413,5 +413,6 @@ export class AutoCombat {
     this.state.enemies = [];
     this.avatars.forEach(a => a.destroy());
     this.avatars.clear();
+    this.lockedTargetId = null;
   }
 }

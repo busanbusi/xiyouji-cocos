@@ -37,6 +37,11 @@ export class AutoCombat {
   private rndState: number;
   /** 小兵立绘播放器：按敌人 id 索引，随敌人死亡 / clear 一起回收 */
   private avatars = new Map<number, MinionAvatar>();
+  /**
+   * 自动攻击当前锁定目标。左右都有怪时若每 0.45s 重选「水平最近」，谁抖一下就换边，
+   * 角色朝向跟着 attackFace 左右翻。锁定后只在目标死亡 / 离开可打范围时才换。
+   */
+  private lockedTargetId: number | null = null;
 
   constructor(
     private state: BattleState,
@@ -337,11 +342,26 @@ export class AutoCombat {
     if (s.atkCd <= 0 && candidates.length > 0) {
       s.atkCd = 0.45;
       let nearest = candidates[0];
-      let nd = Math.abs(nearest.x - s.player.x);
-      candidates.forEach(e => {
-        const d = Math.abs(e.x - s.player.x);
-        if (d < nd) { nd = d; nearest = e; }
-      });
+      const locked = this.lockedTargetId !== null
+        ? candidates.find(e => e.id === this.lockedTargetId)
+        : undefined;
+      if (locked) {
+        // 沿用当前目标，除非另一只怪明显更近；纯粹的距离抖动不换边。
+        nearest = locked;
+        const keepD = Math.abs(locked.x - s.player.x);
+        for (const e of candidates) {
+          if (Math.abs(e.x - s.player.x) + BattleLayout.targetLockHysteresis < keepD) {
+            nearest = e;
+            break;
+          }
+        }
+      } else {
+        candidates.forEach(e => {
+          if (Math.abs(e.x - s.player.x) < Math.abs(nearest.x - s.player.x)) nearest = e;
+        });
+      }
+      this.lockedTargetId = nearest.id;
+      const nd = Math.abs(nearest.x - s.player.x);
       if (nd <= BattleLayout.playerAttackRange) {
         // attack = 本局走过捡到的装备攻击加成；与局外 damageBonus 叠加
         const dmg = 12 + s.damageBonus + this.progress.attack;
@@ -362,7 +382,10 @@ export class AutoCombat {
     // 攻击朝向跟着目标：近战 / 技能 / 分身都走这个统一伤害入口，
     // 站桩挨打时 moveAxis=0，角色原来不会翻面，怪摸到背后还在朝前面挥杖。
     s.attackSeq++;
-    if (e.x !== s.player.x) s.attackFace = e.x > s.player.x ? 1 : -1;
+    if (e.x !== s.player.x) {
+      s.attackFace = e.x > s.player.x ? 1 : -1;
+      s.attackFaceX = e.x;
+    }
     e.hp -= dmg;
     this.hooks.damage(e.x, e.y, dmg);
     if (e.hp <= 0) {

@@ -137,6 +137,8 @@ export interface BattleState {
    * PlayerAvatar 靠 attackSeq 的上升沿把朝向切到目标一侧（见 tick）。
    */
   attackFace: number;
+  /** 最近一次命中的目标 x；只有贴近到 faceFollowRange 内才让角色转头 */
+  attackFaceX?: number;
   attackSeq: number;
   nextWaveIn: number;
   bossSpawned: boolean;

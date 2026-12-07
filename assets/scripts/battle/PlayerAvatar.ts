@@ -776,9 +776,17 @@ export class PlayerAvatar {
      * 如果按摇杆朝向，人往右走、怪在左边还是要朝右边挥。整个 cast 窗口都锁在目标侧，
      * 挥完再交回摇杆（否则同一击里每帧来回翻）。根节点 x 缩放会连带翻转挥杖帧里的斩击。
      */
+    const onLadder = s.ladderId !== null || s.climbDir !== 0;
     const newHit = s.attackSeq > this.lastAttackSeq;
     this.lastAttackSeq = s.attackSeq;
-    if (s.attackFace && ((s.castT || 0) > 0 || (!moving && newHit))) {
+    /**
+     * 攻击转身只在**地面**生效，且目标必须贴到 faceFollowRange 内。
+     * 左右都有小怪时，远处那只（技能命中/另一侧的近战）也会改 attackFace，
+     * 原来每 0.45s 轮换目标，人就左右来回翻面 —— 梯上还会覆盖 faceHint 变成倒着走。
+     */
+    const nearHit = Number.isFinite(s.attackFaceX)
+      && Math.abs((s.attackFaceX as number) - s.player.x) <= BattleLayout.faceFollowRange;
+    if (!onLadder && nearHit && s.attackFace && ((s.castT || 0) > 0 || (!moving && newHit))) {
       this.facing = s.attackFace > 0 ? 1 : -1;
     }
 

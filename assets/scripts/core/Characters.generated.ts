@@ -95,7 +95,8 @@ export const CHARACTERS_DATA: readonly CharDef[] = [
       "count": 25,
       "w": 171,
       "h": 172,
-      "pad": 8
+      "pad": 8,
+      "stridePx": 6.4
     },
     "attacks": [
       {

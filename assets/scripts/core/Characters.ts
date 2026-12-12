@@ -59,6 +59,13 @@ export interface Clip {
   to?: number;
   /** 是否用 FrameRect 的实测表补横向偏移（只对唐僧成立：trim 帧的 bbox 会随袍摆摆动） */
   dxTable?: boolean;
+  /**
+   * 本片段的步幅（世界像素 / 动画帧），目前只对 walk 有意义。
+   * 缺省时用全局 `BattleLayout.walkStridePx`（7）。四套走路素材的脚下行程不同
+   * （一个循环 18~28px），共用同一个步幅时后出的角色会重新显得「脚在原地滑、人在飘」。
+   * 调参：预览地址加 `?wstride=4.2` 现场试，满意后把数写进 config/charAnim.json。
+   */
+  stridePx?: number;
 }
 
 export interface CharDef {

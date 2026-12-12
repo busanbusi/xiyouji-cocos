@@ -1,4 +1,5 @@
 import { Color, Graphics, Node, resources, Sprite, SpriteFrame, UITransform, Vec3 } from 'cc';
+import { DEV } from 'cc/env';
 import { Avatar, AvatarLayout, BattleLayout, Hex, hexColor } from '../core/ThemeTokens';
 import { frameCenterDx } from '../core/FrameRect';
 import { BattleState, isBattleFrozen } from '../core/BattleTypes';
@@ -112,6 +113,33 @@ const FOOT_ANCHOR = 0;                            // 锚点 y=0 = contentSize �
 // 改为按真实 root 缩放动态计算，大厅(bodyScale=1)与战斗(0.58)都精确贴地。
 const footOffsetOf = (bodyScale: number): number =>
   -BattleLayout.playerRadius / (AvatarLayout.scale * bodyScale);
+
+/**
+ * 走路步幅的最终取值：DEV 的 `?wstride=` → 角色自己的 `walk.stridePx` → 全局默认。
+ *
+ * 调参流程（不用改代码）：预览地址后面加 `?wstride=5`、`?wstride=4`、`?wstride=6`…
+ * 数值小 = 每前进更少像素就换一帧 = 步频更快、脚更贴地；数值大 = 步频慢、看着更飘。
+ * 试出满意的数之后写进 `config/charAnim.json` 的 `walk.stridePx`（管理台保存会保留该字段），
+ * 再生成一次 Characters.generated.ts 即可对所有平台生效。
+ */
+function resolveWalkStride(walk: Clip): number {
+  const fromQ = DEV ? devStrideOverride() : 0;
+  if (fromQ > 0) return fromQ;
+  const own = walk.stridePx ?? 0;
+  return own > 0 ? own : BattleLayout.walkStridePx;
+}
+
+/** 读一次预览页 URL 上的 wstride；读不到 / 非法值返回 0 */
+function devStrideOverride(): number {
+  try {
+    const q = (globalThis as { location?: { search?: string } }).location?.search ?? '';
+    if (!q) return 0;
+    const v = Number(new URLSearchParams(q).get('wstride'));
+    return Number.isFinite(v) && v > 0 ? v : 0;
+  } catch {
+    return 0;
+  }
+}
 
 export type AvatarMode = 'idle' | 'walk' | 'climb' | 'cast' | 'search' | 'extract' | 'hurt';
 
@@ -242,6 +270,12 @@ export class PlayerAvatar {
    */
   private cursorWalk = 0;
   private gaitPhase = 0;
+  /**
+   * 本角色的步幅（世界像素 / 动画帧）。取值优先级：
+   *   DEV 的 URL 参数 `?wstride=4.2` → 该角色 `walk.stridePx` → 全局 `BattleLayout.walkStridePx`。
+   * 数值越小步频越快、脚越“贴地”；越大越慢越飘。调定后写进 config/charAnim.json。
+   */
+  private readonly stridePx: number;
   /** 上一帧世界坐标，用于算本帧实际位移（首次 tick 只记不算，避免闪帧） */
   private lastPlayerX = 0;
   private lastPlayerY = 0;
@@ -274,6 +308,7 @@ export class PlayerAvatar {
   constructor(parent: Node, x: number, y: number, charId: CharId = HeroSelect.id) {
     this.def = charDef(charId);
     this.artK = ART_TARGET_H / this.def.bodyH;
+    this.stridePx = resolveWalkStride(this.def.walk);
     // 片段登记：idle / walk / 攻击若干套，按 seq 建索引
     for (const c of [this.def.idle, this.def.walk, ...this.def.attacks]) {
       this.clips.set(c.seq, c);
@@ -740,6 +775,10 @@ export class PlayerAvatar {
     // 会平移 210*3.83≈805px（近 9 个身位），脚原地踏、人滑走 —— 用户反馈的「飘」。
     // 改成每前进 walkStridePx 世界像素才推进 1 帧：步频 = 速度 / 步幅，
     // 于是「移动速度提高 → 动作帧自动变快」，停下时位移为 0、脚自然停住。
+    //
+    // v39：步幅从「全局常数」改为「片段可覆盖」。四套走路素材的步频不同
+    // （一个循环 23~25 帧、脚下行程 18~28px），共用 7px 时后出的角色会重新变飘。
+    // 取值优先级：DEV 的 ?wstride= → 该角色 walk.stridePx → 全局 walkStridePx。
     const px = s.player.x, py = s.player.y;
     if (this.hasLastPos) {
       const dx = px - this.lastPlayerX;
@@ -747,7 +786,7 @@ export class PlayerAvatar {
       // 水平为主；垂直（爬梯）折算 0.35，斜向移动不会让步频翻倍
       const traveled = Math.abs(dx) + Math.abs(dy) * 0.35;
       // 单帧推进上限：防止复活 / 场景切换 / 极端倍速造成瞬移把动画转飞
-      const step = Math.min(traveled / BattleLayout.walkStridePx,
+      const step = Math.min(traveled / this.stridePx,
         BattleLayout.walkFpsMax * dt);
       this.gaitPhase = (this.gaitPhase + step) % this.def.walk.count;
       this.cursorWalk = this.gaitPhase;

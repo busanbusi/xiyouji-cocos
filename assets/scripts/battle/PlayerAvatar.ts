@@ -693,14 +693,18 @@ export class PlayerAvatar {
    * 悟空关掉程序化 bob/arm——序列帧自带呼吸，再叠正弦就是抖动的来源（见常量处 v37 注释）。
    */
   private idlePlan(): { from: number; count: number; fps: number; bob: number; arm: number } {
+    // 播放帧率按片段读：96 帧的素材是 24fps 抽的，用全局 6fps 播会变成 16 秒慢放。
+    // 悟空的 24fps 历史上写死在代码里，现在配置里也写了 fps，两处一致即可。
+    const fps = this.def.idle.fps && this.def.idle.fps > 0
+      ? this.def.idle.fps
+      : (this.def.id === 'wukong' ? IDLE_FPS_WUKONG : IDLE_FPS);
     const full: { from: number; count: number; fps: number; bob: number; arm: number } =
-      { from: 0, count: this.def.idle.count, fps: IDLE_FPS, bob: 1.2, arm: 3 };
-    if (this.def.id === 'wukong') {
-      full.fps = IDLE_FPS_WUKONG;   // 95 帧按 24fps 播放，贴合原视频节奏
-      if (IDLE_WUKONG_NO_PROCEDURAL) {
-        full.bob = 0;               // 序列帧自带呼吸，不再叠程序化起伏
-        full.arm = 0;
-      }
+      { from: 0, count: this.def.idle.count, fps, bob: 1.2, arm: 3 };
+    // 采样 ≥24fps 的待机素材本身就带完整呼吸，再叠程序化正弦会「两个节拍打架」，
+    // 结果就是用户看到的上下颤。悟空的 95 帧、八戒的 96 帧都属于这一类。
+    if (fps >= 24 && IDLE_WUKONG_NO_PROCEDURAL) {
+      full.bob = 0;
+      full.arm = 0;
     }
     return full;
   }

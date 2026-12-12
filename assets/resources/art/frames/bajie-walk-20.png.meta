@@ -2,7 +2,7 @@
   "ver": "1.0.27",
   "importer": "image",
   "imported": true,
-  "uuid": "7c783582-4016-4887-9757-592e181c307f",
+  "uuid": "f7cd1b50-7767-4f6a-b62f-4af4f454fc4a",
   "files": [
     ".json",
     ".png"
@@ -10,14 +10,14 @@
   "subMetas": {
     "6c48a": {
       "importer": "texture",
-      "uuid": "7c783582-4016-4887-9757-592e181c307f@6c48a",
+      "uuid": "f7cd1b50-7767-4f6a-b62f-4af4f454fc4a@6c48a",
       "displayName": "bajie-walk-20",
       "id": "6c48a",
       "name": "texture",
       "userData": {
         "wrapModeS": "clamp-to-edge",
         "wrapModeT": "clamp-to-edge",
-        "imageUuidOrDatabaseUri": "7c783582-4016-4887-9757-592e181c307f",
+        "imageUuidOrDatabaseUri": "f7cd1b50-7767-4f6a-b62f-4af4f454fc4a",
         "isUuid": true,
         "visible": false,
         "minfilter": "linear",
@@ -34,7 +34,7 @@
     },
     "f9941": {
       "importer": "sprite-frame",
-      "uuid": "7c783582-4016-4887-9757-592e181c307f@f9941",
+      "uuid": "f7cd1b50-7767-4f6a-b62f-4af4f454fc4a@f9941",
       "displayName": "bajie-walk-20",
       "id": "f9941",
       "name": "spriteFrame",
@@ -45,9 +45,9 @@
         "offsetY": 0,
         "trimX": 0,
         "trimY": 0,
-        "width": 148,
+        "width": 171,
         "height": 172,
-        "rawWidth": 148,
+        "rawWidth": 171,
         "rawHeight": 172,
         "borderTop": 0,
         "borderBottom": 0,
@@ -60,16 +60,16 @@
         "meshType": 0,
         "vertices": {
           "rawPosition": [
-            -74.0,
+            -85.5,
             -86.0,
             0,
-            74.0,
+            85.5,
             -86.0,
             0,
-            -74.0,
+            -85.5,
             86.0,
             0,
-            74.0,
+            85.5,
             86.0,
             0
           ],
@@ -84,11 +84,11 @@
           "uv": [
             0,
             172,
-            148,
+            171,
             172,
             0,
             0,
-            148,
+            171,
             0
           ],
           "nuv": [
@@ -102,18 +102,18 @@
             1
           ],
           "minPos": [
-            -74.0,
+            -85.5,
             -86.0,
             0
           ],
           "maxPos": [
-            74.0,
+            85.5,
             86.0,
             0
           ]
         },
         "isUuid": true,
-        "imageUuidOrDatabaseUri": "7c783582-4016-4887-9757-592e181c307f@6c48a",
+        "imageUuidOrDatabaseUri": "f7cd1b50-7767-4f6a-b62f-4af4f454fc4a@6c48a",
         "atlasUuid": "",
         "trimType": "none"
       },
@@ -129,6 +129,6 @@
     "type": "sprite-frame",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": true,
-    "redirect": "7c783582-4016-4887-9757-592e181c307f@6c48a"
+    "redirect": "f7cd1b50-7767-4f6a-b62f-4af4f454fc4a@6c48a"
   }
 }

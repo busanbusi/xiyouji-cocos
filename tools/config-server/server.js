@@ -423,7 +423,7 @@ function generateCharacters(data) {
   return [
     '/**',
     ' * ⚠️ 本文件由「游戏配置管理平台」从 config/charAnim.json 生成，请勿手改。',
-    ' * 改配置：http://localhost:7460 → 人物动作 → 角色动作 → 保存 → 生成客户端数据。',
+    ' * 改配置：http://localhost:7470/config/ → 人物动作 → 角色动作 → 保存 → 生成客户端数据。',
     ' */',
     "import type { CharDef } from './Characters';",
     '',

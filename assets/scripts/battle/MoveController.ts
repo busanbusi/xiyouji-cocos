@@ -1,6 +1,32 @@
 import { BattleState, TrialRuntime, isBattleFrozen } from '../core/BattleTypes';
+import { DEV } from 'cc/env';
 import { BattleLayout } from '../core/ThemeTokens';
 import { playerYOf, layerOfY, ladderFor, ladderXAt, clampWorldX, clampWalkX } from '../core/Terrain';
+
+/**
+ * 水平移动速度（世界像素/秒）。
+ *
+ * 走路的「飘不飘」有两个等价旋钮：提高步频（`Clip.stridePx` 调小）或降低移动速度。
+ * 打滑量 = 每循环走过的距离 − 素材每循环真实步幅，两者怎么组合结果都一样，
+ * 区别只在「动观感」还是「动手感」。这里留一个 DEV 开关，方便现场对比：
+ *
+ *   预览地址加 `?wspeed=190`（默认 210）→ 只降速、不改步频
+ *   预览地址加 `?wstride=5.5`         → 只提步频、不改速
+ *   两个一起加也能叠加，用来找手感与贴地的平衡点
+ */
+function devSpeedOverride(): number {
+  if (!DEV) return 0;
+  try {
+    const q = (globalThis as { location?: { search?: string } }).location?.search ?? '';
+    if (!q) return 0;
+    const v = Number(new URLSearchParams(q).get('wspeed'));
+    return Number.isFinite(v) && v > 0 ? v : 0;
+  } catch {
+    return 0;
+  }
+}
+
+const MOVE_SPEED = devSpeedOverride() || BattleLayout.playerSpeed;
 
 /**
  * 虚拟摇杆连续移动（剖面侧视 · 大地图版）。
@@ -102,7 +128,7 @@ export class MoveController {
           // 按当前 y 就近吸附楼层，而不是掉回出发层（可能已爬到接近目标层）
           s.layer = layerOfY(t, s.player.y);
           this.stopClimb(true);
-          s.player.x += ax.x * BattleLayout.playerSpeed * dt;
+          s.player.x += ax.x * MOVE_SPEED * dt;
           s.player.x = clampWalkX(t, s.layer, s.player.x);
           return;
         }
@@ -131,7 +157,7 @@ export class MoveController {
     // v38b：只在靠近可用搜索点时降低水平速度，帮玩家停稳；不吸附、不钉位、不改
     // player.x 目标值，玩家仍能正常走过搜索点。能否停下仍由玩家松杆时机决定。
     if (Math.abs(ax.x) > BattleLayout.joystickDead) {
-      const speed = BattleLayout.playerSpeed * this.searchBrakeFactor();
+      const speed = MOVE_SPEED * this.searchBrakeFactor();
       s.player.x += ax.x * speed * dt;
     }
     s.player.y = playerYOf(t, s.layer);
@@ -249,7 +275,7 @@ export class MoveController {
     const onLadderLine = Math.abs(s.player.x - ladderXAt(ladder, s.player.y - BattleLayout.playerRadius)) < 8;
     if (onFloor && !onLadderLine && Math.abs(footX - s.player.x) > 6) {
       const d = footX - s.player.x;
-      s.player.x += Math.sign(d) * Math.min(Math.abs(d), BattleLayout.playerSpeed * 1.4 * dt);
+      s.player.x += Math.sign(d) * Math.min(Math.abs(d), MOVE_SPEED * 1.4 * dt);
       return;
     }
 

@@ -50,7 +50,11 @@ function send(res, code, body, type) {
   res.writeHead(code, {
     'Content-Type': type || 'application/json; charset=utf-8',
     'Content-Length': buf.length,
-    'Cache-Control': 'no-store'
+    'Cache-Control': 'no-store',
+    // 编辑器预览在 7456，读这里的 /studio/api/chapter 是跨域，必须放行
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type'
   });
   res.end(buf);
 }
@@ -63,6 +67,10 @@ function json(res, code, obj) { send(res, code, JSON.stringify(obj)); }
  */
 function dispatch(handler, req, res, prefix) {
   if (prefix) req.url = req.url.slice(prefix.length) || '/';
+  // 子服务的 json() 自己写响应头，这里先 setHeader；writeHead 会保留未覆盖的 header
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   return handler(req, res);
 }
 
@@ -74,6 +82,7 @@ const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://localhost');
   const p = decodeURIComponent(u.pathname);
   try {
+    if (req.method === 'OPTIONS') return send(res, 204, '');
     // 门户存活探针
     if (p === '/portal/health') {
       return json(res, 200, {

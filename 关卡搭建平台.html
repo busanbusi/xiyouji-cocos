@@ -1877,8 +1877,8 @@ const SERVER = {
       const el = $('#saveStat');
       el.className = 'stat';
       el.textContent = '已写入工程';
-      el.title = j.file + ' · ' + j.levels + ' 关 · 回 Cocos 重新预览即可看到';
-      if (manual) toast('已写入 ' + j.file + '，回 Cocos 重新预览即可');
+      el.title = j.file + ' · ' + j.levels + ' 关 · 刷新预览即可看到（预览直接读磁盘章包）';
+      if (manual) toast('已写入 ' + j.file + '，刷新预览即可看到');
     } catch (e) {
       setSaveStat('err', '未写入工程：' + e.message);
       if (manual) toast('写入失败：' + e.message);

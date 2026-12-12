@@ -693,16 +693,22 @@ export class PlayerAvatar {
    * 悟空关掉程序化 bob/arm——序列帧自带呼吸，再叠正弦就是抖动的来源（见常量处 v37 注释）。
    */
   private idlePlan(): { from: number; count: number; fps: number; bob: number; arm: number } {
-    // 播放帧率按片段读：96 帧的素材是 24fps 抽的，用全局 6fps 播会变成 16 秒慢放。
-    // 悟空的 24fps 历史上写死在代码里，现在配置里也写了 fps，两处一致即可。
-    const fps = this.def.idle.fps && this.def.idle.fps > 0
-      ? this.def.idle.fps
+    // 播放帧率按片段读：密集素材（72/95/96 帧）用全局 6fps 播会变成十几秒慢放。
+    const own = this.def.idle.fps && this.def.idle.fps > 0 ? this.def.idle.fps : 0;
+    const fps = own > 0
+      ? own
       : (this.def.id === 'wukong' ? IDLE_FPS_WUKONG : IDLE_FPS);
     const full: { from: number; count: number; fps: number; bob: number; arm: number } =
       { from: 0, count: this.def.idle.count, fps, bob: 1.2, arm: 3 };
-    // 采样 ≥24fps 的待机素材本身就带完整呼吸，再叠程序化正弦会「两个节拍打架」，
-    // 结果就是用户看到的上下颤。悟空的 95 帧、八戒的 96 帧都属于这一类。
-    if (fps >= 24 && IDLE_WUKONG_NO_PROCEDURAL) {
+    /**
+     * 素材自带呼吸时**必须**关掉程序化正弦，否则两条不同周期的上下运动叠加，
+     * 会周期性互相抵消/放大 —— 看起来就是「一阵一阵地抖」，而大厅（只播帧、
+     * 没有这一层）反而是平稳的，同一个角色两处表现不一致。
+     *
+     * 判据用「配置里有没有写 fps」而不是「fps ≥ 24」：八戒这版素材按 18fps 抽，
+     * 帧密度和 24fps 版一样够，用帧率当判据会在换采样率时重新打开起伏。
+     */
+    if (own > 0 && IDLE_WUKONG_NO_PROCEDURAL) {
       full.bob = 0;
       full.arm = 0;
     }

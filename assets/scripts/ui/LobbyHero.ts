@@ -42,6 +42,12 @@ const { ccclass } = _decorator;
 export class LobbyHero extends Component {
   /** 当前播放的 idle 片段帧数（来自注册表） */
   private frameCount = 25;
+  /**
+   * 本片段播放帧率（来自注册表 `clip.fps`，缺省回落到全局 `BattleLayout.idleFps`）。
+   * 必须按片段读：96 帧 @6fps 要 16 秒才循环完，而 23 帧 @24fps 会变抽搐。
+   * 大厅与战场共用同一份 idle 素材，两边帧率也必须同源，否则同一个角色在两处速度不一致。
+   */
+  private clipFps = BattleLayout.idleFps;
 
   private sprite: Sprite | null = null;
   private frames: Array<SpriteFrame | null> = [];
@@ -101,6 +107,7 @@ export class LobbyHero extends Component {
     hero.def = def;
     hero.clip = def.idle;
     hero.frameCount = def.idle.count;
+    hero.clipFps = def.idle.fps && def.idle.fps > 0 ? def.idle.fps : BattleLayout.idleFps;
     hero.frames = new Array(hero.frameCount).fill(null);
     hero.targetH = targetH;
     // 缩放基准：**本体高**（不含武器、不含画布留白）。四个角色的本体高都在注册表里实测过，
@@ -279,7 +286,7 @@ export class LobbyHero extends Component {
     if (!this.sprite || !this.sprite.enabled) return;
     // 只有一帧（其余还在路上）就不播，省掉无意义的取模与重绘
     if (this.loadedCount < 2) return;
-    this.cursor = (this.cursor + dt * BattleLayout.idleFps) % this.frameCount;
+    this.cursor = (this.cursor + dt * this.clipFps) % this.frameCount;
     const idx = this.nearest(Math.floor(this.cursor));
     if (idx !== this.shown) this.apply(idx);
   }

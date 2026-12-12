@@ -86,11 +86,11 @@ export const CHARACTERS_DATA: readonly CharDef[] = [
     "bodyH": 158,
     "idle": {
       "seq": "idle",
-      "count": 96,
-      "w": 147,
-      "h": 173,
+      "count": 72,
+      "w": 148,
+      "h": 171,
       "pad": 7,
-      "fps": 24
+      "fps": 18
     },
     "walk": {
       "seq": "walk",
